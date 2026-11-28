@@ -124,12 +124,21 @@ export async function syncCanvasFeed(
   const byUid = new Map(existing.filter((t) => t.externalId).map((t) => [t.externalId!, t]));
   const legacy = existing.filter((t) => !t.externalId);
 
+  const linkFixes: { id: string; url: string }[] = [];
   for (const item of Object.values(parsed)) {
     if (!item || item.type !== "VEVENT") continue;
     const event = item as VEvent;
     if (!event.start) continue;
     const { date, time } = isAllDay(event) ? allDayDateTime(event.start) : toTaskDateTime(event.start, timeZone);
-    if (date < cutoff) continue;
+    if (date < cutoff) {
+      // Older than the import window: not re-imported, but a task saved with
+      // the broken "[object Object]" link gets its real link (live 2026-11-28:
+      // 112 older tasks kept the broken one after the first fixed sync).
+      const old = event.uid ? byUid.get(String(event.uid)) : undefined;
+      const oldUrl = canvasEventUrl(event.url);
+      if (old && oldUrl && hasBrokenCanvasLink(old)) linkFixes.push({ id: old.id, url: oldUrl });
+      continue;
+    }
     total++;
 
     const title = textValue(event.summary).trim() || "Canvas assignment";
@@ -176,6 +185,12 @@ export async function syncCanvasFeed(
     // The same event again later in this feed matches this task, not a new one.
     if (uid && !result.wasDuplicate) byUid.set(uid, result);
   }
+
+  // Older tasks' links, ten at a time so a first repair of ~100 fits the request.
+  for (let i = 0; i < linkFixes.length; i += 10) {
+    await Promise.all(linkFixes.slice(i, i + 10).map((f) => updateTask(f.id, { resources: [{ label: "View in Canvas", url: f.url }] })));
+  }
+  updated += linkFixes.length;
 
   return { total, added, updated, skipped };
 }

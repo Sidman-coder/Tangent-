@@ -37,6 +37,16 @@ test("alerts older than three days go; question sets never expire", () => {
   assert.deepEqual(expiredNotificationIds(list as unknown as Notification[], NOW, TZ), ["old"]);
 });
 
+test("overdue summaries: only the newest stays; one-task alerts are left alone", () => {
+  const list = [
+    n("s1", { title: "2 things are overdue", timestamp: "2026-11-26T15:33:00Z" }),
+    n("s2", { title: "2 things are overdue", timestamp: "2026-11-27T15:33:00Z" }),
+    n("s3", { title: "2 things are past due", timestamp: "2026-11-28T15:33:00Z" }),
+    n("one", { title: "Still open: TEDx", actionData: { taskId: "t" } }),
+  ];
+  assert.deepEqual(expiredNotificationIds(list as unknown as Notification[], NOW, TZ).sort(), ["s1", "s2"]);
+});
+
 test("the fallback brief has nothing to say", () => {
   assert.equal(briefHasContent("Here is your day. Priority: Check your tasks."), false);
   assert.equal(briefHasContent("Chem final Monday. Priority: unit 4 review."), true);

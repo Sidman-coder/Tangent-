@@ -25,6 +25,7 @@ export function expiredNotificationIds(list: readonly Notification[], now: Date,
   const here = localNow(now, timeZone);
   const out = new Set<string>();
   let newestBrief: Notification | null = null;
+  let newestSummary: Notification | null = null;
   for (const n of list) {
     const data = (n.actionData ?? {}) as { kind?: string; suggestedDate?: string; suggestedTime?: string };
     if (data.kind === "questions") continue;
@@ -39,6 +40,15 @@ export function expiredNotificationIds(list: readonly Notification[], now: Date,
       else if (!newestBrief || n.timestamp > newestBrief.timestamp) {
         if (newestBrief) out.add(newestBrief.id);
         newestBrief = n;
+      } else out.add(n.id);
+      continue;
+    }
+    // "2 things are overdue" is a summary of the whole list, not one task:
+    // the newest replaces the rest (live 2026-11-28 showed three at once).
+    if (n.type === "overdue_task" && !(n.actionData as { taskId?: unknown } | undefined)?.taskId) {
+      if (!newestSummary || n.timestamp > newestSummary.timestamp) {
+        if (newestSummary) out.add(newestSummary.id);
+        newestSummary = n;
       } else out.add(n.id);
       continue;
     }

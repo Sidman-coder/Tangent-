@@ -56,8 +56,10 @@ export function isValidTimezone(timeZone: unknown): timeZone is string {
  *  field yet, so the import (components/settings/CalendarImport.tsx) stores
  *  09:00 with an "All day" note; review 2026-11-28 found SAT, MATHCOUNTS and
  *  others showing "9:00 AM". Read the note until a real column exists. */
-export function isAllDayTask(task: { notes?: string | null }): boolean {
-  return /^All day\b/.test(task.notes ?? "");
+export function isAllDayTask(task: { notes?: string | null; time?: string | null }): boolean {
+  // Only while it still has the import's 09:00 placeholder: once the student
+  // gives it a time (TEDx moved to 4 PM, live 2026-11-28), that time shows.
+  return /^All day\b/.test(task.notes ?? "") && (task.time ?? "09:00") === "09:00";
 }
 
 export function isDueOnly(task: { source?: string | null; time?: string | null }): boolean {

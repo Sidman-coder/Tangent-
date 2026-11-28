@@ -97,6 +97,10 @@ export default function TodayRow({ task, plans, now, today, timezone, busy, hasQ
         : time;
 
   const showNotToday = !done && flexible && split.state === "closed";
+  // Review 2026-11-28 (live): "Not today" on a Coming up row (already on
+  // Monday) said "Set … aside for today" and hid the step from the list. It's
+  // only offered for today's and missed steps; Too big stays on every row.
+  const canPutOff = task.date <= today;
   const showDismiss = !done && overdue === "hard" && earlier;
   const hasActions = showNotToday || showDismiss;
   const emphasis = !done && !flexible ? (overdue === "hard" ? "deadline" : "must") : undefined;
@@ -144,9 +148,11 @@ export default function TodayRow({ task, plans, now, today, timezone, busy, hasQ
             <div className="ui-task-actions today-row-actions" data-reveal="hover" data-open={moreOpen || undefined}>
               {showNotToday && (
                 <>
-                  <button type="button" className="today-row-btn" onClick={() => { setMoreOpen(false); onNotToday(task); }} disabled={busy}>
-                    <Redo2 size={14} strokeWidth={1.75} aria-hidden="true" /> Not today
-                  </button>
+                  {canPutOff && (
+                    <button type="button" className="today-row-btn" onClick={() => { setMoreOpen(false); onNotToday(task); }} disabled={busy}>
+                      <Redo2 size={14} strokeWidth={1.75} aria-hidden="true" /> Not today
+                    </button>
+                  )}
                   <button type="button" className="today-row-btn" onClick={() => void preview()} disabled={busy}>
                     <Scissors size={14} strokeWidth={1.75} aria-hidden="true" /> Too big
                   </button>

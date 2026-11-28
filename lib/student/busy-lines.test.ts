@@ -38,5 +38,7 @@ void (import("./busy-lines") as Promise<Mod>).then(({ busyLines, timeForModel })
     assert.equal(timeForModel({ time: "09:00", notes: "All day · From my.ics" }), " (all day)");
     assert.equal(timeForModel({ time: "23:59" }), "");
     assert.equal(timeForModel({ time: "16:15" }), " 16:15");
+    // An imported all-day event the student later put at 4 PM is at 4 PM (live 2026-11-28).
+    assert.equal(timeForModel({ time: "16:00", notes: "All day · From my.ics" }), " 16:00");
   });
 });
