@@ -45,6 +45,9 @@ type Props = TodayRowActions & {
   freshStart?: React.ReactNode;
   /** The question strip: shown under the first day section, never above the day. */
   afterFirst?: React.ReactNode;
+  /** A view tab (School, Projects, Personal) is hiding today's other tasks:
+   *  the empty state names the tab and offers All instead of "Nothing planned". */
+  filtered?: { label: string; onShowAll: () => void } | null;
 };
 
 /** Put the cursor in the main composer so "Tell me what's due" is one tap. */
@@ -64,7 +67,7 @@ function NowRule({ now, timezone }: { now: Date; timezone: string }) {
   );
 }
 
-export default function TodaySections({ groups, plans, now, today, timezone, busyTaskId, questionTaskIds, splitTaskId, onSplitAsked, freshStart, afterFirst, ...actions }: Props) {
+export default function TodaySections({ groups, plans, now, today, timezone, busyTaskId, questionTaskIds, splitTaskId, onSplitAsked, freshStart, afterFirst, filtered, ...actions }: Props) {
   const [comingOpen, setComingOpen] = useState(() => !(nothingOnDay(groups) && groups.pastDue.length === 0 && nextAhead(groups)));
   const [pastOpen, setPastOpen] = useState(false);
   const [toggled, setToggled] = useState<Partial<Record<DayPart, boolean>>>({});
@@ -157,6 +160,20 @@ export default function TodaySections({ groups, plans, now, today, timezone, bus
               onDone={actions.onDone}
               onNotToday={actions.onNotToday}
             />
+          ) : filtered ? (
+            // Review 2026-11-28: the Projects tab, remembered from last time,
+            // said "Nothing planned today" under "4 left today" in the greeting.
+            <EmptyState
+              icon={<Sun size={20} strokeWidth={1.75} aria-hidden="true" />}
+              title={`Nothing in ${filtered.label} today.`}
+              action={
+                <button type="button" className="today-calm-action" onClick={filtered.onShowAll}>
+                  Show everything
+                </button>
+              }
+            >
+              The rest of today is under All.
+            </EmptyState>
           ) : (
             <EmptyState icon={<Sun size={20} strokeWidth={1.75} aria-hidden="true" />} title="Nothing planned today.">Say what&apos;s coming up above and I&apos;ll plan it.</EmptyState>
           )}

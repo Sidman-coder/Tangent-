@@ -97,8 +97,23 @@ void (import("./context-pack") as Promise<Pack>).then((p) => {
   });
 
   test("factLine: guesses are never stated as true", () => {
-    assert.equal(factLine(fact("a", "You like mornings")), "- You like mornings");
+    // Review 2026-11-28: with the day it was said, so relative words read from then.
+    assert.equal(factLine(fact("a", "You like mornings")), "- You like mornings (said 2026-11-01)");
     assert.match(factLine(fact("b", "You like mornings", { factSource: "guessed" })), /guess, not confirmed/);
+  });
+
+  test("a fact tied to a moment expires after it; lasting facts don't (review 2026-11-28)", () => {
+    const now = new Date("2026-11-28T12:00:00Z");
+    const said = (text: string, iso: string) => ({ ...fact(text, text), timestamp: iso });
+    assert.equal(p.isExpiredFact(said("Taking Super Chem class with a final next week", "2026-10-21T00:00:00Z"), now), true);
+    assert.equal(p.isExpiredFact(said("GRITS robotics tournament on Saturday", "2026-10-09T00:00:00Z"), now), true);
+    assert.equal(p.isExpiredFact(said("Taking Super Chem class with a final next week", "2026-11-25T00:00:00Z"), now), false);
+    assert.equal(p.isExpiredFact(said("You prefer to start studying early rather than waiting", "2026-09-01T00:00:00Z"), now), false);
+    const kept = p.rankFacts(
+      [said("Taking Super Chem class with a final next week", "2026-10-21T00:00:00Z"), said("You prefer to start early", "2026-10-21T00:00:00Z")],
+      { purpose: "plan", now },
+    ).map((f) => f.text);
+    assert.deepEqual(kept, ["You prefer to start early"]);
   });
 
   test("fitBudget: drops the least important first, never the kept ones", () => {

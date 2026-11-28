@@ -5,6 +5,7 @@ import { CalendarPlus, Check } from "lucide-react";
 import type { Task } from "@/lib/types";
 import TaskTitle from "@/components/ui/TaskTitle";
 import { isCanvasCleared } from "@/lib/canvas-clear";
+import { isAllDayTask } from "@/lib/dates";
 
 // What's coming, as a list: every day in the range that has anything on it,
 // with its tasks in time order. The fastest way to answer "what do I have this
@@ -85,7 +86,7 @@ export default function AgendaView({ days, todayYmd, tasksForDay, colorFor, onOp
                   >
                     {t.completed && <Check size={12} strokeWidth={3} aria-hidden="true" />}
                   </button>
-                  <span className="ag-time">{t.source === "canvas" || t.time === "23:59" ? "Due" : time12(t.time)}</span>
+                  <span className="ag-time">{t.source === "canvas" || t.time === "23:59" ? "Due" : isAllDayTask(t) ? "All day" : time12(t.time)}</span>
                   <button type="button" className="ag-title" onClick={() => (onOpenTask ? onOpenTask(ymd, t.id) : onOpenDay(ymd))}>
                     <TaskTitle task={t} />
                   </button>

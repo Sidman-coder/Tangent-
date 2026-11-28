@@ -372,6 +372,25 @@
 }
 .plan-brief-why > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-md); }
 .plan-brief-why[open] > summary { margin-bottom: var(--s-2); }
+/* Review 2026-11-28: `display: flex` drops the browser's disclosure arrow, so
+   "Why this plan" read as a heading for the line under it, not something that
+   opens. A chevron that turns when it's open, like the other folds. */
+.plan-brief-why > summary { list-style: none; gap: 6px; }
+.plan-brief-why > summary::-webkit-details-marker { display: none; }
+.plan-brief-why > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-top: -3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.plan-brief-why[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
+@media (hover: hover) and (pointer: fine) {
+  .plan-brief-why > summary:hover { color: var(--text); }
+}
 .plan-brief-why section + section { margin-top: var(--s-3); }
 
 /* Title fields while editing a draft (overnight C12). */

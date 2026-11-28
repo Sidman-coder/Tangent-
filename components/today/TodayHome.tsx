@@ -22,10 +22,10 @@ import { todayQueue } from "@/lib/grill-queue";
 import { riseIn, staggerChildren } from "@/lib/motion";
 import { prefsOf } from "@/lib/personalize";
 import { isOnboardingSchoolTask } from "@/lib/school-block";
-import { inView } from "@/lib/task-filters";
+import { inView, TASK_VIEWS } from "@/lib/task-filters";
 import { addDaysYMD, getUserToday, localNow, wallClockNow } from "@/lib/time";
 import { bumpPutOff, readReplanDay, readSetAside, writeReplanDay, writeSetAside } from "@/lib/today-local";
-import { glanceLine, groupTodayTasks } from "@/lib/today-sections";
+import { glanceLine, groupTodayTasks, nothingOnDay } from "@/lib/today-sections";
 import { MAX_AUTO_MOVES, canMoveStep, dayTwoStep, freshStartSteps, missedSteps, nextStepAfter, type SmallerStep } from "@/lib/today-steps";
 import type { ActionRecord, Task } from "@/lib/types";
 import TodayFilter, { useTodayView } from "./TodayFilter";
@@ -283,11 +283,16 @@ export default function TodayHome() {
       result = await postJson("/api/today", { action: "not_today", taskId: task.id, reason });
     }).then((ok) => {
       if (!ok) return showReceipt("That didn't move. Try again.");
-      const { actionId, date, note } = result;
+      const { actionId, date, note, others, lastDate } = result;
       if (typeof actionId !== "string") return setAsideForToday(task);
       const day = typeof date === "string" ? shortDay(date, today) : "the days ahead";
       const why = note === "the lightest day coming up" ? `, ${note}` : typeof note === "string" ? `. Next: ${note}` : "";
-      showReceipt(`Moved “${task.title}” to ${day}${why}`, () => void undoAction(actionId));
+      // Review 2026-11-28: the steps after it move too, so say so (Undo puts all of them back).
+      const later =
+        typeof others === "number" && others > 0
+          ? `, and ${others} later step${others === 1 ? "" : "s"}${typeof lastDate === "string" && lastDate !== date ? ` (last one now ${shortDay(lastDate, today)})` : ""}`
+          : "";
+      showReceipt(`Moved “${task.title}” to ${day}${later}${why}`, () => void undoAction(actionId));
     });
   };
 
@@ -459,6 +464,11 @@ export default function TodayHome() {
             splitTaskId={splitAsk}
             onSplitAsked={() => setSplitAsk(null)}
             freshStart={view === "all" && clearedSteps.length > 0 ? <FreshStart count={clearedSteps.length} backlog={missedCount > MAX_AUTO_MOVES} onConfirm={freshStart} /> : null}
+            filtered={
+              view !== "all" && !nothingOnDay(groups)
+                ? { label: TASK_VIEWS.find((v) => v.id === view)?.label ?? "this view", onShowAll: () => setView("all") }
+                : null
+            }
             // Overnight 2, N16: the question strip sits under the first day
             // section, and asks nothing before the first confirmed project.
             afterFirst={

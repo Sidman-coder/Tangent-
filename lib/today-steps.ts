@@ -274,12 +274,18 @@ export function placeSmallerSteps(
   { now, cap }: Context
 ): Omit<Task, "id">[] {
   let working = tasks.filter((t) => t.id !== original.id);
-  let earliest = now.date;
+  // Review 2026-11-28: a step already moved off today ("Not today" to Sunday)
+  // had its first piece put back on today, and the next pieces six days on.
+  // The pieces start no earlier than the step's own day and stay within two
+  // days of each other when there's room.
+  let earliest = original.date > now.date ? original.date : now.date;
   return pieces.map((piece, i) => {
-    const placed = placeTask(working, { now, cap, minutes: piece.minutes, earliest, preferredDate: earliest }) ?? {
-      date: addDaysYMD(earliest, 1),
-      time: "16:00",
-    };
+    const near = { now, cap, minutes: piece.minutes, earliest, preferredDate: earliest };
+    const placed = placeTask(working, { ...near, latest: addDaysYMD(earliest, 2) }) ??
+      placeTask(working, near) ?? {
+        date: addDaysYMD(earliest, 1),
+        time: "16:00",
+      };
     earliest = placed.date;
     const next: Omit<Task, "id"> = {
       title: piece.title,

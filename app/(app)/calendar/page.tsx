@@ -29,6 +29,7 @@ import { noteParts } from "@/lib/note-parts";
 import { canDragTask } from "@/lib/calendar-drag";
 import { coversDay, formatDuration, shiftedEndDate } from "@/lib/task-span";
 import { useMonthDrag } from "@/components/calendar/useMonthDrag";
+import { monthLinesThatFit, splitForCell } from "@/lib/month-fit";
 import { isOnboardingSchoolTask } from "@/lib/school-block";
 import { baseTitle, useShortTitles } from "@/lib/short-titles";
 import "./calendar.css";
@@ -152,7 +153,7 @@ export default function CalendarPage() {
   /** Master fix Phase 5: Remove on a busy day picks tasks with the B6 chips;
    *  this is the task that was clicked (chosen to start with). */
   const [removePick, setRemovePick] = useState<string | null>(null);
-  /** Month cells show this many tasks before "+N more" (at least 3; 4 on desktop). */
+  /** Month cells have room for this many lines, "+N more" included (lib/month-fit.ts). */
   const [perCell, setPerCell] = useState(3);
   const [openNotes, setOpenNotes] = useState<Set<string>>(new Set());
   const [showAddModal, setShowAddModal] = useState(false);
@@ -324,20 +325,23 @@ export default function CalendarPage() {
     setRemovePick(null);
   }, [selectedDay]);
 
-  // Master fix Phase 5: as many tasks per month cell as the viewport's row
-  // height fits, never fewer than 3 (4 on desktop). From the window size, not
-  // the cells, so showing more never makes the cells grow into showing more.
+  // Review 2026-11-28: as many lines per month cell as a row really has room
+  // for, measured from the grid (5- or 6-week months, any window). The old
+  // guess (window height / 6, one 22px line per task, never fewer than 4 on
+  // desktop) let two-line chips spill into the next week. The cells clip
+  // (calendar.css "month-fit"), so the rows never grow with their contents.
+  const [monthGridEl, setMonthGridEl] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
+    if (!monthGridEl) return;
     const fit = () => {
-      const floor = window.matchMedia("(min-width: 1024px)").matches ? 4 : 3;
-      const rowHeight = (window.innerHeight - 190) / 6; // toolbar, weekday row; six week rows
-      const rows = Math.floor((rowHeight - 58) / 22); // date number and "+N more"; one task line
-      setPerCell(Math.min(8, Math.max(floor, rows)));
+      const weeks = Math.max(1, Math.round(monthGridEl.children.length / 7));
+      setPerCell(monthLinesThatFit(monthGridEl.clientHeight / weeks));
     };
     fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, []);
+    const ro = new ResizeObserver(fit);
+    ro.observe(monthGridEl);
+    return () => ro.disconnect();
+  }, [monthGridEl]);
 
   // Master fix B3: the day chat shows Tangent's questions and previews as the
   // same cards as the AI page, and answers them the same way (app/(app)/ai).
@@ -725,6 +729,7 @@ export default function CalendarPage() {
           </div>
           <m.div
             key={`${year}-${month}`}
+            ref={setMonthGridEl}
             className="cal-month-grid"
             initial={reduced || monthDir === 0 ? false : { opacity: 0, x: monthDir * 28 }}
             animate={{ opacity: 1, x: 0 }}
@@ -739,10 +744,9 @@ export default function CalendarPage() {
               // The day's own tasks, in time order, shown as chips: the grid
               // answers "what's on" without opening every day.
               const ordered = [...dayTasks].sort((a, b) => (a.time || "").localeCompare(b.time || ""));
-              // As many as the cell fits (at least 3, 4 on desktop); the rest
-              // is "+N more", which opens the day.
-              const shown = ordered.slice(0, ordered.length > perCell ? perCell - 1 : perCell);
-              const more = ordered.length - shown.length;
+              // As many as the cell fits (measured above); the rest is
+              // "+N more", which opens the day.
+              const { shown, more } = splitForCell(ordered, perCell);
               let className = "cal-cell";
               if (!inMonth) className += " is-outside";
               if (isToday) className += " is-today";
@@ -757,21 +761,22 @@ export default function CalendarPage() {
                   key={`${ymd}-${idx}`}
                   className={`${className}${monthDrag.drag?.overYmd === ymd ? " is-drop-target" : ""}`}
                   style={{ "--load": load.toFixed(2) } as React.CSSProperties}
-                  data-ymd={inMonth ? ymd : undefined}
+                  data-ymd={ymd}
                 >
                   <button
                     type="button"
                     className="cal-day"
                     onClick={() => {
                       if (monthDrag.tookClick()) return;
-                      if (!inMonth) return;
                       setSelectedDay(ymd === selectedDay ? null : ymd);
                     }}
                     aria-label={`${d.toDateString()}${dayTasks.length ? `, ${dayTasks.length} tasks` : ""}`}
-                    disabled={!inMonth}
                   >
                     <span className="d">{d.getDate()}</span>
-                    {inMonth && shown.length > 0 && (
+                    {/* Review 2026-11-28: days from the next or last month show
+                        their tasks too (quieter, calendar.css), so the last
+                        week of a month doesn't look empty when it isn't. */}
+                    {shown.length > 0 && (
                       <span className="cal-events">
                         {shown.map((t) => {
                           // Canvas items and 11:59 PM are due dates, not times

@@ -28,6 +28,7 @@ import { projectContext, taskContext } from "@/lib/chat/server";
 import { getChatSession } from "@/lib/store";
 import { logStepEvent, logStepEvents } from "@/lib/student/step-events";
 import { classifyAsk, toCode } from "@/lib/student/observations";
+import { isRecurringBusyOnly } from "@/lib/busy-offer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -72,6 +73,10 @@ async function logProgressReport(text: string): Promise<Record<string, unknown> 
 /** Saves a quick capture: spacing brain for the when, no model. */
 async function saveQuickCapture(quick: QuickCapture): Promise<Record<string, unknown>> {
   const placed = await placeNewTask({ date: quick.date ?? null, time: quick.time ?? null, deadline: quick.deadline ?? null });
+  // Review 2026-11-28: "essay due friday" was placed on Tuesday with no DUE
+  // line, so the background tidy wrote "DUE: <Tuesday>". Keep the due day on
+  // it, as saveQuickCaptures already does for several items.
+  const due = !quick.date && quick.deadline ? quick.deadline : null;
   const task = await addTask({
     // Same lead-in cleanup as every other single add ("I have a ..." → "...").
     title: cleanTitle(quick.title),
@@ -79,6 +84,7 @@ async function saveQuickCapture(quick: QuickCapture): Promise<Record<string, unk
     time: placed.time,
     completed: false,
     calendarId: inferCalendarGroup(quick.title),
+    ...(due ? { notes: `DUE: ${dayName(due)} ${due}` } : {}),
   });
   if (task.wasDuplicate) {
     return { ok: true, action: "add_task", message: `Already have "${task.title}" around then.` };
@@ -96,7 +102,7 @@ async function saveQuickCapture(quick: QuickCapture): Promise<Record<string, unk
     action: "add_task",
     message: placeholder
       ? `Added ${task.title} to ${day} for now. When is it? Open it and tell me the date, and I'll move it and plan study time before it.`
-      : `Added ${task.title} for ${day} at ${formatTime12(task.time)}.${placed.note ? ` ${placed.note}` : ""}`,
+      : `Added ${task.title} for ${day} at ${formatTime12(task.time)}${due && due !== task.date ? `, due ${dayName(due)}` : ""}.${placed.note ? ` ${placed.note}` : ""}`,
     actionId: record.id,
     taskId: task.id,
     taskDate: task.date,
@@ -324,6 +330,17 @@ export const POST = withUser(async (req: Request) => {
       }
       homeKind = routed.kind;
       if (routed.projectId && !projectId) projectId = routed.projectId;
+      // Review 2026-11-28: a repeating busy time ("soccer practice every
+      // wednesday 5-7pm") gets the busy-time offer under this reply, not a
+      // one-step project plan as well.
+      if (routed.kind === "add" && !planThis && isRecurringBusyOnly(userText)) {
+        const reply = { ok: true, action: "chat_reply", message: "That sounds like a regular commitment. Add it as busy time and I'll keep every plan out of it." };
+        console.log("[api/chat] talk route: recurring busy time (offer only)");
+        if (body.stream !== true) return NextResponse.json(reply);
+        return new Response(JSON.stringify({ type: "result", ...reply }) + "\n", {
+          headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
+        });
+      }
       console.log("[api/chat] talk route:", routed.kind, scope, routed.projectId ? "(project)" : "", routed.schedulable ? "schedulable" : "");
       if (routed.kind === "plan" || (routed.kind === "extend" && planThis)) {
         // Explicit: the brief, one question at most, then a draft to confirm

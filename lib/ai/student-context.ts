@@ -25,6 +25,7 @@ import { isBusyBlock } from "@/lib/schedule-slots";
 import { studentCapacity, studentNow } from "@/lib/spacing";
 import { addDaysYMD } from "@/lib/time";
 import { formatTime12 } from "@/lib/dates";
+import { busyLines, timeForModel } from "@/lib/student/busy-lines";
 
 const LOOKAHEAD_DAYS = 14;
 const MAX_DEADLINES = 15;
@@ -195,10 +196,16 @@ export async function buildStudentContext(opts: ContextPackOptions = {}): Promis
       75,
       `OPEN THIS WEEK (${week.length}):\n${week
         .slice(0, MAX_LISTED)
-        .map((t) => `- ${t.date}${t.time && t.time !== "23:59" ? ` ${t.time}` : ""}: ${clipTitle(t.title)}${t.source === "canvas" ? " (due)" : ""}`)
+        .map((t) => `- ${t.date}${timeForModel(t)}: ${clipTitle(t.title)}${t.source === "canvas" ? " (due)" : ""}`)
         .join("\n")}`,
     );
   }
+  // Their other commitments (practice, work, clubs): busy, not work, and not
+  // School (its own line above). Review 2026-11-28: without this, the week
+  // answer said "free after 5" over soccer practice 5-7.
+  const busy = busyLines(tasks, now.date, weekEnd);
+  if (busy.length > 0) push("busy", 74, `ALREADY BUSY THIS WEEK (commitments, not work; never plan over these):\n${busy.join("\n")}`);
+
   // Deadlines further out; ones already in the week list are not repeated.
   const laterDue = dueNotInWeek(due, week);
   if (laterDue.length > 0) push("due", 60, `COMING UP FOR SCHOOL:\n${laterDue.map((t) => `- ${t.date}: ${clipTitle(t.title)}`).join("\n")}`);

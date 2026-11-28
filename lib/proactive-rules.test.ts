@@ -86,5 +86,11 @@ void (import("./proactive-rules") as Promise<typeof import("./proactive-rules")>
       assert.equal(n.body, "It was for yesterday. Today at 4:30 PM is open.");
       assert.deepEqual(n.actionData, { taskId: "s", suggestedDate: "2026-11-23", suggestedTime: "16:30" });
     });
+
+    test("notification titles drop the bracketed Canvas course, as Home does (review 2026-11-28)", () => {
+      const n = rescheduleNotice(task({ id: "c", title: "Minor: CSWA Certification Preparation [P2-Engineer Concepts-SMITH]", date: "2026-11-22", source: "canvas" }), { date: "2026-11-23", time: "16:30" }, day, clock);
+      assert.ok(!n.title.includes("["), n.title);
+      assert.match(n.title, /CSWA/);
+    });
   }
 );

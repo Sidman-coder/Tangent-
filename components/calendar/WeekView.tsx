@@ -8,6 +8,8 @@ import TaskTitle from "@/components/ui/TaskTitle";
 import { isCanvasCleared } from "@/lib/canvas-clear";
 import { canDragTask, columnAt, dropTarget, minutesToTime, nudge, overlapAt } from "@/lib/calendar-drag";
 import { addDays, blockMinutes, dayDiff, formatDuration, isMultiDay, resizeTarget, spanDates, spanEnd } from "@/lib/task-span";
+import { splitForCell } from "@/lib/month-fit";
+import { isAllDayTask } from "@/lib/dates";
 
 // The week as a time grid: seven day columns, hours down the side, each task a
 // block at its time. This is the view people now expect from a calendar - you
@@ -28,6 +30,8 @@ const DRAG_THRESHOLD_PX = 5;
 const TOUCH_SLOP_PX = 8;
 const EDGE_SCROLL_PX = 40;
 const DUE_KEY = "tangent-cal-due-open";
+/** Lines per day in the Due row, "+N more" included. */
+const DUE_LINES = 3;
 
 type Gesture = {
   task: Task;
@@ -85,8 +89,9 @@ function time12(time: string): string {
 
 /** Side-by-side lanes for tasks that would overlap within one block's height. */
 /** A due date, not an appointment: Canvas items and 11:59 PM. */
+/** The row above the grid: due dates, and all-day events (not 9 AM blocks). */
 function isDue(t: Task): boolean {
-  return t.source === "canvas" || t.time === "23:59";
+  return t.source === "canvas" || t.time === "23:59" || isAllDayTask(t);
 }
 
 function lanes(tasks: Task[]): { task: Task; lane: number; of: number }[] {
@@ -406,6 +411,10 @@ export default function WeekView({ days, todayYmd, tasksForDay, colorFor, onOpen
           {days.map((d) => {
             const ymd = toYMD(d);
             const due = tasksForDay(ymd).filter(isDue);
+            // Review 2026-11-28: three lines a day at most, then "+N more"
+            // (as in the month), instead of a half-cut fourth chip in a row
+            // that scrolled on its own under the page's scroll.
+            const { shown: dueShown, more: dueMore } = splitForCell(due, DUE_LINES);
             return (
               <div key={ymd} className="wk-due-col">
                 {!dueOpen && due.length > 0 && (
@@ -413,7 +422,7 @@ export default function WeekView({ days, todayYmd, tasksForDay, colorFor, onOpen
                     {due.length} due
                   </button>
                 )}
-                {dueOpen && due.map((t) => (
+                {dueOpen && dueShown.map((t) => (
                   <button
                     key={t.id}
                     type="button"
@@ -426,6 +435,11 @@ export default function WeekView({ days, todayYmd, tasksForDay, colorFor, onOpen
                     <span className="wk-due-title">{labelFor ? labelFor(t) : <TaskTitle task={t} chip={false} />}</span>
                   </button>
                 ))}
+                {dueOpen && dueMore > 0 && (
+                  <button type="button" className="wk-due-count wk-due-more" onClick={() => onOpenDay(ymd)}>
+                    +{dueMore} more
+                  </button>
+                )}
               </div>
             );
           })}
@@ -499,7 +513,11 @@ export default function WeekView({ days, todayYmd, tasksForDay, colorFor, onOpen
                       // Seen every time a week is opened: a quick fade, no stagger
                       // or bounce to wait through.
                       initial={reduced ? false : { opacity: 0 }}
-                      animate={{ opacity: 1 }}
+                      // Review 2026-11-28: fade to the block's resting opacity.
+                      // Motion leaves its end value inline, so `opacity: 1`
+                      // beat calendar.css and done, cleared and held blocks
+                      // looked like open ones. Same values as calendar.css.
+                      animate={{ opacity: held ? 0.35 : task.completed ? 0.4 : isCanvasCleared(task, todayYmd) ? 0.45 : 1 }}
                       transition={{ duration: 0.16, ease: "easeOut" }}
                       aria-label={`${time12(task.time)}${task.durationMin ? ` to ${time12(endTime)}` : ""} ${task.title}${multi ? `, day ${dayNo} of ${dayCount}` : ""}`}
                       data-task-tip={dragging ? undefined : task.id}

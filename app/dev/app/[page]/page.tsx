@@ -3,7 +3,7 @@
 // Development-only: a page of the app inside the real shell, with sample data
 // (lib/dev/sample-state.ts), for design review without an account.
 // /dev/app/today, /dev/app/calendar, /dev/app/projects, /dev/app/project, /dev/app/school, /dev/app/settings, /dev/app/settings-account (…-security, -schedule,
-// -notifications, -context (sample facts on the map; -context-dense has ~150), -activity, -data),
+// -notifications, -context (sample facts on the map; -context-dense has ~150), -activity, -data), /dev/app/calendar-dense (busy days),
 // /dev/app/tangents, /dev/app/notifications (…-empty), /dev/app/draft (an unconfirmed plan; leave the page and the draft pill shows), /dev/app/preview, /dev/app/color, /dev/app/grill, /dev/app/review-mockup (static, overnight 4.5). 404s in production. API calls fail here (no session), so
 // anything loaded from the server shows its empty or error state.
 
@@ -45,7 +45,7 @@ import ContextSettings from "@/app/(app)/settings/context/page";
 import ActivitySettings from "@/app/(app)/settings/activity/page";
 import DataSettings from "@/app/(app)/settings/data/page";
 import TangentsPage from "@/app/(app)/tangents/page";
-import { SAMPLE_STATE } from "@/lib/dev/sample-state";
+import { DENSE_STATE, SAMPLE_STATE } from "@/lib/dev/sample-state";
 import { addDaysYMD, getUserToday } from "@/lib/time";
 
 function PreviewCalendarSample() {
@@ -256,11 +256,17 @@ export default function AppPreview() {
   const notifSample = useMemo(() => NOTIFICATION_PAGES[page]?.() ?? null, [page]);
   const knowsSample = useMemo(() => KNOWS_PAGES[page]?.() ?? null, [page]);
   if (process.env.NODE_ENV !== "development") notFound();
-  const Page = notifSample ? TodayHome : page === "settings-context-dense" ? PAGES["settings-context"] : PAGES[page];
+  const Page = notifSample
+    ? TodayHome
+    : page === "settings-context-dense"
+      ? PAGES["settings-context"]
+      : page === "calendar-dense"
+        ? PAGES.calendar
+        : PAGES[page];
   if (!Page) notFound();
   return (
     <PipelineFlagProvider value={false}>
-      <MockAppStateProvider state={SAMPLE_STATE}>
+      <MockAppStateProvider state={page === "calendar-dense" ? DENSE_STATE : SAMPLE_STATE}>
         <MotionProvider>
           <SampleNotificationsContext.Provider value={notifSample}>
             <SampleKnowsContext.Provider value={knowsSample}>

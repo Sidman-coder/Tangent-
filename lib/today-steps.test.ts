@@ -47,6 +47,22 @@ function task(over: Partial<Task> = {}): Task {
   return { id: `t${seq}`, title: `Task ${seq}`, date: TODAY, time: "17:00", completed: false, ...over } as Task;
 }
 
+test("Too big after Not today: the pieces start on the step's new day and stay close (review 2026-11-28)", () => {
+  const moved = task({ date: "2026-11-08", time: "10:30", planId: "p" });
+  const pieces = placeSmallerSteps(
+    [moved],
+    moved,
+    [
+      { title: "List", minutes: 15 },
+      { title: "Rank", minutes: 10 },
+      { title: "Summarise", minutes: 20 },
+    ],
+    ctx
+  );
+  assert.ok(pieces.every((p) => p.date >= "2026-11-08"), pieces.map((p) => p.date).join(","));
+  assert.ok(pieces.every((p) => p.date <= "2026-11-10"), pieces.map((p) => p.date).join(","));
+});
+
 test("shows at most three steps: late first, then today in time order", () => {
   const late = task({ date: "2026-11-02" });
   const evening = task({ time: "19:00" });

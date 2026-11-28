@@ -11,6 +11,7 @@ import { addDaysYMD } from "./time";
 import { toMinutes } from "./schedule-slots";
 import { isCanvasCleared } from "./canvas-clear";
 import type { Task } from "./types";
+import { splitCourse } from "./course";
 
 export const PROACTIVE_EVERY_MS = 4 * 60 * 60 * 1000;
 
@@ -81,7 +82,10 @@ export type Notice = {
 };
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const short = (s: string, n = 48) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+const clipTo = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+/** Review 2026-11-28: notifications showed "Due soon: Minor: CSWA Certification
+ *  Preparation [P2-Engin…"; Home already drops the bracketed Canvas course. */
+const short = (s: string, n = 48) => clipTo(splitCourse({ title: s, source: /\[[^\]]+\]?\s*$/.test(s) ? "canvas" : undefined }).title, n);
 
 /**
  * Overdue, worded in code. One item names it; several become one line that

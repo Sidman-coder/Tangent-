@@ -346,8 +346,18 @@ export function quickCapture(text: string, tz: string, at: Date = currentInstant
 
   const title = cleanTitle(stripWhen(body));
   if (!title || title.split(" ").length > 12) return null;
+  // Review 2026-11-28: "study for chem test on thursday" was saved for
+  // Thursday at 7 PM, after the test. The day is the test's, so it becomes
+  // the deadline and the studying is placed before it.
+  if (date && !time && !deadline && PREP_FOR_EXAM.test(title)) {
+    return { title: title.charAt(0).toUpperCase() + title.slice(1), deadline: date };
+  }
   return { title: title.charAt(0).toUpperCase() + title.slice(1), date, time, deadline };
 }
+
+/** Getting ready for an exam: "study for chem test", "review for the AP Bio
+ *  exam", "prep for SAT". Its day is the exam's, not a day to study on. */
+const PREP_FOR_EXAM = /^(?:study|studying|prep|prepare|review|revise|cram|practice)\b.*\b(?:for|before)\b.*\b(?:tests?|exams?|quiz(?:zes)?|finals?|midterms?|sat|act|ap\b[\w ]*)\b/i;
 
 // ─── Several dated things in one line (overnight C09) ───────────────────────
 // "AP Chem unit exam Friday, Precalc quiz Tuesday" is two to-dos. Split on

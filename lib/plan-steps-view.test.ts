@@ -31,7 +31,7 @@ void (import("./plan-steps-view.ts" as string) as Promise<typeof import("./plan-
       ]
     );
     assert.equal(cards.length, 2);
-    assert.deepEqual(cards[0], { index: 1, title: "Solve 3 Bronze prefix-sum problems", date: "2026-11-16", time: "16:30", why: "you said evenings work best", because: "", youllHave: "3 solved problems", ifThen: "At 4:30 PM Monday, then solve 3 Bronze prefix-sum problems." });
+    assert.deepEqual(cards[0], { index: 1, title: "Solve 3 Bronze prefix-sum problems", date: "2026-11-16", time: "16:30", why: "you said evenings work best", because: "", youllHave: "3 solved problems", ifThen: "Monday at 4:30 PM: solve 3 Bronze prefix-sum problems." });
     assert.equal(cards[1].index, 2);
     assert.equal(cards[1].why, "brief why 2");
     assert.equal(cards[1].youllHave, "brief have 2");

@@ -6,7 +6,8 @@
 
 import ical from "node-ical";
 import type { CalendarResponse, ParameterValue, VEvent } from "node-ical";
-import { addTask, getAllTasks, getUserTimezone, updateTask } from "./store";
+import { addTask, deleteTasks, getAllTasks, getUserTimezone, updateTask } from "./store";
+import { canvasEventUrl, duplicateCanvasIds, hasBrokenCanvasLink } from "./canvas-repair";
 import { addDaysYMD, getUserToday } from "./time";
 import { CanvasFeedError, fetchCanvasFeedText, parseCanvasFeedUrl, type FetchDeps } from "./canvas-feed-security";
 
@@ -111,7 +112,15 @@ export async function syncCanvasFeed(
   // Canvas tasks already saved, by the event they came from. Tasks imported
   // before UIDs were recorded have none; they are matched by title below,
   // which is also what repairs ones imported at the wrong time.
-  const existing = (await getAllTasks()).filter((t) => t.source === "canvas");
+  let existing = (await getAllTasks()).filter((t) => t.source === "canvas");
+  // Copies of the same event from earlier syncs go first, so the matching
+  // below sees one task per event.
+  const extra = duplicateCanvasIds(existing);
+  if (extra.length) {
+    await deleteTasks(extra);
+    const gone = new Set(extra);
+    existing = existing.filter((t) => !gone.has(t.id));
+  }
   const byUid = new Map(existing.filter((t) => t.externalId).map((t) => [t.externalId!, t]));
   const legacy = existing.filter((t) => !t.externalId);
 
@@ -131,10 +140,18 @@ export async function syncCanvasFeed(
     const known = uid ? byUid.get(uid) : undefined;
     const adopted = !known ? legacy.find((t) => t.title === title) : undefined;
     const match = known ?? adopted;
+    const url = canvasEventUrl(event.url);
     if (match) {
       if (adopted) legacy.splice(legacy.indexOf(adopted), 1);
-      if (match.date !== date || match.time !== time || match.title !== title || (uid && !match.externalId)) {
-        await updateTask(match.id, { date, time, title, ...(uid ? { externalId: uid } : {}) });
+      const fixLink = Boolean(url) && hasBrokenCanvasLink(match);
+      if (match.date !== date || match.time !== time || match.title !== title || (uid && !match.externalId) || fixLink) {
+        await updateTask(match.id, {
+          date,
+          time,
+          title,
+          ...(uid ? { externalId: uid } : {}),
+          ...(fixLink ? { resources: [{ label: "View in Canvas", url }] } : {}),
+        });
         updated++;
       } else {
         skipped++;
@@ -151,11 +168,13 @@ export async function syncCanvasFeed(
       source: "canvas",
       ...(uid ? { externalId: uid } : {}),
       ...(description ? { notes: description.slice(0, 500) } : {}),
-      ...(event.url ? { resources: [{ label: "View in Canvas", url: String(event.url) }] } : {}),
+      ...(url ? { resources: [{ label: "View in Canvas", url }] } : {}),
     });
 
     if (result.wasDuplicate) skipped++;
     else added++;
+    // The same event again later in this feed matches this task, not a new one.
+    if (uid && !result.wasDuplicate) byUid.set(uid, result);
   }
 
   return { total, added, updated, skipped };

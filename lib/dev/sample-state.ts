@@ -39,3 +39,16 @@ export const SAMPLE_STATE = {
   lastVoiceCommand: null,
   lastVoiceResponse: null,
 } as unknown as AppState;
+/** /dev/app/calendar-dense: busy days like a real Canvas week (review
+ *  2026-11-28), so the month view's "+N more" and clipping can be checked. */
+export const DENSE_STATE = {
+  ...SAMPLE_STATE,
+  tasks: [
+    ...SAMPLE_STATE.tasks,
+    ...[2, 3, 4, 5, 6, 7].map((n) => t(`d${n}`, `Week 14 practice set ${n} with a longer title`, 2, "23:59", { source: "canvas", kind: "school" })),
+    ...[1, 2, 3, 4].map((n) => t(`e${n}`, `Frankenstein timed writing part ${n}`, 4, "23:59", { source: "canvas", kind: "school" })),
+    t("f1", "Woodshop tool chart", 8, "08:00", { kind: "school" }),
+    t("f2", "Unit 3 binder check", 8, "23:59", { source: "canvas", kind: "school" }),
+    t("f3", "MATHCOUNTS", 8, "09:30", { kind: "academic-ec" }),
+  ],
+} as unknown as AppState;

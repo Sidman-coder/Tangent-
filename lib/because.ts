@@ -78,15 +78,40 @@ export function calendarLine(date: string, tasks: readonly DayTask[]): string {
   return `${what} on ${day}${more}`;
 }
 
+const STOP = new Set("about after again also because been before being could does doing done from have having into just like more most much only other over same some such than that their them then there these they this those very want what when where which while will with would your yours you're".split(" "));
+const contentWords = (s: string) =>
+  new Set(
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter((w) => w.length >= 4 && !STOP.has(w))
+      .map((w) => w.replace(/(?:ing|ed|es|s)$/, "")),
+  );
+/** A fact about when they work best explains a time slot on any step. */
+const WHEN_THEY_WORK = /\b(?:morning|mornings|night|nights|evening|evenings|afternoon|afternoons|after school|weekends?|before school)\b/i;
+
+/** Review 2026-11-28: a portfolio plan's polish step said "Because you said
+ *  you prefer to start studying early rather than waiting", and its first step
+ *  cited "you want to start a robotics team". A fact is shown only when it's
+ *  about this step or goal (shares a real word), or says when they work best. */
+export function factFitsStep(fact: string, about: string): boolean {
+  if (WHEN_THEY_WORK.test(fact)) return true;
+  const mine = contentWords(about);
+  return Array.from(contentWords(fact)).some((w) => mine.has(w));
+}
+
 /**
  * The fact a step's reason used, in the student's terms, or "" when there is
- * nothing concrete to show (no pointer, or a fact id that isn't known).
+ * nothing concrete to show (no pointer, a fact id that isn't known, or, when
+ * `about` (the step and its goal) is given, a fact that isn't about them).
  */
-export function becauseLine(ref: WhyRef | null | undefined, facts: readonly Fact[], tasks: readonly DayTask[]): string {
+export function becauseLine(ref: WhyRef | null | undefined, facts: readonly Fact[], tasks: readonly DayTask[], about?: string): string {
   if (!ref) return "";
   if (ref.kind === "fact") {
     const fact = facts.find((f) => f.id === ref.ref);
-    return fact ? saidLine(fact.text) : "";
+    if (!fact || (about !== undefined && !factFitsStep(fact.text, about))) return "";
+    return saidLine(fact.text);
   }
   if (ref.kind === "calendar") return /^\d{4}-\d{2}-\d{2}$/.test(ref.ref) ? calendarLine(ref.ref, tasks) : "";
   const topic = clip(ref.ref.trim(), 60);

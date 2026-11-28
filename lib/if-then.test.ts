@@ -48,25 +48,28 @@ void Promise.all([
   test("no cue within 30 minutes: the step's own time", () => {
     assert.equal(
       ifThenLine({ title: "Wire the motor", date: "2026-11-24", time: "19:30", minutes: 45 }, [school, soccer]),
-      "At 7:30 PM Tuesday, then 45 min: wire the motor."
+      "Tuesday at 7:30 PM, 45 min: wire the motor."
     );
     assert.equal(cueFor({ title: "x", date: "2026-11-24", time: "16:00" }, [school, soccer]), null);
-    assert.equal(ifThenLine({ title: "Read SAT passage", date: "2026-11-28", time: "10:00" }, []), "At 10:00 AM Saturday, then read SAT passage.");
+    assert.equal(ifThenLine({ title: "Read SAT passage", date: "2026-11-28", time: "10:00" }, []), "Saturday at 10:00 AM: read SAT passage.");
     assert.equal(ifThenLine({ title: "Untimed", date: "2026-11-28", time: null }, []), "");
     // Caps that mean something stay ("AP Chem", "SAT").
-    assert.match(ifThenLine({ title: "AP Chem practice set", date: "2026-12-16", time: "15:30" }, []), /then AP Chem practice set\.$/);
+    assert.match(ifThenLine({ title: "AP Chem practice set", date: "2026-12-16", time: "15:30" }, []), /: AP Chem practice set\.$/);
   });
 
   test("the cue reads back, and a moved step falls back to the time it's at now", () => {
     const line = "When soccer practice ends Tuesday (5:30 PM), then 30 min: wire the motor.";
     assert.deepEqual(parseIfThen(line), { kind: "when", label: "soccer practice", day: "Tuesday", end: H(17, 30) });
     assert.deepEqual(parseIfThen("At 7:30 PM Tuesday, then 45 min: wire the motor."), { kind: "at", day: "Tuesday", time: H(19, 30) });
+    // Review 2026-11-28: the new wording parses the same way.
+    assert.deepEqual(parseIfThen("Tuesday at 7:30 PM, 45 min: wire the motor."), { kind: "at", day: "Tuesday", time: H(19, 30) });
+    assert.deepEqual(parseIfThen("Saturday at 7:00 PM: inventory your top robotics projects."), { kind: "at", day: "Saturday", time: H(19) });
     assert.equal(parseIfThen("Wire the motor"), null);
     assert.ok(ifThenFits(line, { title: "Wire the motor", date: "2026-11-24", time: "17:45" }));
     assert.ok(!ifThenFits(line, { title: "Wire the motor", date: "2026-11-25", time: "17:45" }));
     assert.ok(!ifThenFits(line, { title: "Wire the motor", date: "2026-11-24", time: "19:00" }));
     assert.equal(ifThenFor(line, { title: "Wire the motor", date: "2026-11-24", time: "17:45" }), line);
-    assert.equal(ifThenFor(line, { title: "Wire the motor", date: "2026-11-26", time: "16:00" }), "At 4:00 PM Thursday, then wire the motor.");
+    assert.equal(ifThenFor(line, { title: "Wire the motor", date: "2026-11-26", time: "16:00" }), "Thursday at 4:00 PM: wire the motor.");
   });
 
   test("titles stay 2 to 6 words, never cut mid-phrase", () => {
@@ -90,6 +93,6 @@ void Promise.all([
     assert.equal(card.why, "Monday is clear after school.");
     // Moved in the draft's edit mode: the card says where it is now.
     const [moved] = stepCards([{ op: "add_task", title: "Brainstorm angles", date: "2026-11-24", time: "18:00", notes }]);
-    assert.equal(moved.ifThen, "At 6:00 PM Tuesday, then brainstorm angles.");
+    assert.equal(moved.ifThen, "Tuesday at 6:00 PM: brainstorm angles.");
   });
 });

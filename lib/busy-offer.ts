@@ -76,3 +76,15 @@ export function busyOffer(text: string, existing: readonly Commitment[] = []): B
 export function busyOfferQuestion(o: BusyOffer): string {
   return `Add ${o.label} as busy time?`;
 }
+
+const REPEATS = /\b(?:every|each|weekly|mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays|weekdays|weeknights|weekends)\b/i;
+const WORK_TO_DO = /\b(?:due|study|studying|finish|write|essay|homework|hw|project|test|exam|quiz|prep|prepare|review|plan)\b/i;
+
+/** Review 2026-11-28: "soccer practice every wednesday 5-7pm" is only a
+ *  recurring busy time. The busy-time offer handles it; it isn't a goal to
+ *  plan (it built a one-step "Round 1" project). True when the message is a
+ *  repeating, named time window and asks for no work. */
+export function isRecurringBusyOnly(text: string, existing: readonly Commitment[] = []): boolean {
+  if (!REPEATS.test(text) || WORK_TO_DO.test(text)) return false;
+  return busyOffer(text, existing) !== null;
+}

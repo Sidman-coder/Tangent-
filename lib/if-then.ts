@@ -4,7 +4,8 @@
 // a recurring task) or typed busy time that ends just before the step that
 // day, else the step's own time.
 //   "When soccer practice ends Tuesday (5:30 PM), then 30 min: wire the motor."
-//   "At 7:30 PM Tuesday, then 45 min: wire the motor."
+//   "Tuesday at 7:30 PM, 45 min: wire the motor."  (review 2026-11-28: was
+//   "At 7:30 PM Tuesday, then …", which read wrong; old lines still parse)
 // It rides on the step as a WHEN: note line (lib/note-parts.ts) and shows
 // under the title in the brief and in task detail. Pure; safe in the client.
 
@@ -65,7 +66,9 @@ export function ifThenLine(step: IfThenStep, items: readonly Item[]): string {
     const verb = /[^s]s$/i.test(name) ? "end" : "ends";
     return `When ${name} ${verb} ${day} (${clock(cue.end)}), then ${what}`;
   }
-  return `At ${clock(start)} ${day}, then ${what}`;
+  // Review 2026-11-28: "At 7:00 PM Saturday, then inventory your projects"
+  // isn't a sentence; a plain time cue has no "then".
+  return step.minutes ? `${day} at ${clock(start)}, ${step.minutes} min: ${lowerLead(step.title)}.` : `${day} at ${clock(start)}: ${lowerLead(step.title)}.`;
 }
 
 export type ParsedCue = { kind: "when"; label: string; day: string; end: number } | { kind: "at"; day: string; time: number };
@@ -80,6 +83,8 @@ export function parseIfThen(line: string): ParsedCue | null {
   if (when && t(when[3]) !== null) return { kind: "when", label: when[1], day: when[2], end: t(when[3])! };
   const at = /^At (\d{1,2}:\d{2} [AP]M) (\w+day), then /.exec(line);
   if (at && t(at[1]) !== null) return { kind: "at", day: at[2], time: t(at[1])! };
+  const dayAt = /^(\w+day) at (\d{1,2}:\d{2} [AP]M)[,:] /.exec(line);
+  if (dayAt && t(dayAt[2]) !== null) return { kind: "at", day: dayAt[1], time: t(dayAt[2])! };
   return null;
 }
 

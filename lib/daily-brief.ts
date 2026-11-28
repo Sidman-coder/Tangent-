@@ -12,7 +12,9 @@ import { tracksCompletion } from "@/lib/urgency";
 import { isBusyBlock } from "@/lib/schedule-slots";
 import {
   addNotification,
+  dismissNotification,
   getAllTasks,
+  getNotifications,
   getBriefConfig,
   getPendingBriefBatch,
   getUserTimezone,
@@ -20,6 +22,7 @@ import {
 } from "@/lib/store";
 import { addDaysYMD, currentInstant, getUserToday } from "@/lib/time";
 import type { Notification } from "@/lib/types";
+import { briefHasContent } from "@/lib/notification-expiry";
 import { extractStructuredJson } from "@/lib/anthropic-json";
 import { studentFactsText } from "@/lib/ai/student-context";
 import { modelParams } from "@/lib/ai/models";
@@ -55,11 +58,18 @@ export const DEFAULT_DAILY_BRIEF: DailyBrief = {
   overdueAlert: null,
 };
 
-export async function publishDailyBrief(brief: DailyBrief): Promise<Notification> {
+export async function publishDailyBrief(brief: DailyBrief): Promise<Notification | null> {
+  // Review 2026-11-28: 15 copies of the empty fallback ("Here is your day.
+  // Priority: Check your tasks.") had piled up. Nothing to say: no brief.
+  // A new brief replaces the last one instead of stacking under it.
+  const body = `${brief.summary} Priority: ${brief.topPriority}`;
+  if (!briefHasContent(body)) return null;
+  const previous = (await getNotifications().catch(() => [])).filter((n) => n.type === "daily_brief");
+  await Promise.all(previous.map((n) => dismissNotification(n.id).catch(() => null)));
   return await addNotification({
     type: "daily_brief",
     title: brief.greeting,
-    body: `${brief.summary} Priority: ${brief.topPriority}`,
+    body,
     actionLabel: "View full brief",
     actionData: { brief },
   });
@@ -204,6 +214,6 @@ export async function pollPendingBriefBatch(): Promise<PollBriefBatchResult> {
     console.error("[daily-brief] Brief parsing failed:", e instanceof Error ? e.message : e);
   }
 
-  const notification = await publishDailyBrief(brief);
+  const notification = (await publishDailyBrief(brief)) ?? undefined;
   return { checked: true, finalized: true, notification };
 }

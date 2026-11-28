@@ -114,6 +114,10 @@ export const POST = withUser(async (request: Request) => {
       moved: moves.length,
       actionId,
       date: moves.find((m) => m.taskId === task.id)?.date ?? null,
+      // Review 2026-11-28: rebuild() can move the project's later steps too;
+      // the screen names them instead of moving them silently.
+      others: moves.filter((m) => m.taskId !== task.id).length,
+      lastDate: moves.reduce<string | null>((last, m) => (last === null || m.date > last ? m.date : last), null),
       note,
     });
   }

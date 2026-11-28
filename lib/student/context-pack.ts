@@ -81,6 +81,24 @@ export function recency(fact: RankableFact, now: Date): number {
   return Math.pow(0.5, days / 60);
 }
 
+/** Words that tie a fact to a moment: "a final next week", "the tournament
+ *  on Saturday", "due this week". */
+const TIME_BOUND = /\b(?:next|this|coming)\s+(?:week|weekend|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\b(?:tomorrow|tonight|today|upcoming|soon|on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b/i;
+
+/** Days a time-bound fact stays usable: "next week" is past after about two. */
+export const TIME_BOUND_DAYS = 10;
+
+/** Review 2026-11-28: "Taking Super Chem class with a final next week" (said
+ *  in October) still drove a plan in late November ("before next week's Super
+ *  Chem final"). A fact tied to a moment expires once that moment has passed;
+ *  lasting facts ("starts early rather than waiting") never do. */
+export function isExpiredFact(fact: Pick<RankableFact, "text" | "timestamp" | "lastConfirmedAt">, now: Date): boolean {
+  if (!TIME_BOUND.test(fact.text)) return false;
+  const t = Math.max(Date.parse(fact.timestamp) || 0, fact.lastConfirmedAt ? Date.parse(fact.lastConfirmedAt) || 0 : 0);
+  if (!t) return false;
+  return (now.getTime() - t) / 86_400_000 > TIME_BOUND_DAYS;
+}
+
 function confidenceOf(f: RankableFact): number {
   if (typeof f.confidence === "number" && Number.isFinite(f.confidence)) return Math.max(0, Math.min(1, f.confidence));
   if (f.unconfirmed || f.factSource === "guessed") return 0.4;
@@ -103,6 +121,7 @@ export function rankFacts(
   const scored = dedupeNear(
     facts
       .filter((f) => f.text.trim())
+      .filter((f) => !isExpiredFact(f, now))
       // Round 6: a fact tied to a project is for that project only. The chess
       // plan never hears the Python round's "More practice".
       .filter((f) => !f.projectId || f.projectId === projectId),
@@ -168,7 +187,11 @@ export function dedupeNear<T extends RankableFact>(facts: T[]): T[] {
 /** One prompt line per fact; guesses are never stated as true. */
 export function factLine(f: RankableFact): string {
   const guess = f.unconfirmed || f.factSource === "guessed";
-  return `- ${f.text.trim()}${guess ? " (Tangent's guess, not confirmed: don't rely on it)" : ""}`;
+  // Review 2026-11-28: the day it was said, so "next week" or "on Saturday"
+  // is read from then, not from today.
+  const said = (f.lastConfirmedAt && f.lastConfirmedAt > f.timestamp ? f.lastConfirmedAt : f.timestamp).slice(0, 10);
+  const when = /^\d{4}-\d{2}-\d{2}$/.test(said) ? ` (said ${said})` : "";
+  return `- ${f.text.trim()}${when}${guess ? " (Tangent's guess, not confirmed: don't rely on it)" : ""}`;
 }
 
 /** Longest task title the pack carries. A title can be a whole pasted

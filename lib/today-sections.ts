@@ -8,7 +8,7 @@
 // Fixed items get strong overdue signals; flexible work gets a soft note and
 // never turns red.
 
-import { DEFAULT_TIMEZONE, formatTime12 } from "./dates";
+import { DEFAULT_TIMEZONE, formatTime12, isAllDayTask } from "./dates";
 import { isOnboardingSchoolTask } from "./school-block";
 import { taskView } from "./task-filters";
 import { commitmentOf, isCalendarImport } from "./task-kind";
@@ -200,7 +200,7 @@ export function groupTodayTasks(tasks: Task[], now: Date, tz: string, plans: rea
   onDay.sort(byTime);
   const parts: DayGroup[] = [];
   for (const { id } of DAY_PARTS) {
-    const inPart = onDay.filter((t) => dayPartOf(t.time) === id);
+    const inPart = onDay.filter((t) => (isAllDayTask(t) ? "anytime" : dayPartOf(t.time)) === id);
     if (inPart.length === 0 && id === "anytime") continue;
     const blocks: TaskBlock[] = [];
     for (const task of inPart) {

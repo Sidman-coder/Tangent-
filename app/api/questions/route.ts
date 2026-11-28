@@ -9,6 +9,7 @@ import { placeNewTask } from "@/lib/spacing";
 import { closeQuestions, openQuestionSets, queueQuestions } from "@/lib/task-questions";
 import { categoryPatch } from "@/lib/capture-category";
 import { promptDateContext } from "@/lib/time";
+import { worthAsking } from "@/lib/ask-gate";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,8 +45,11 @@ export const POST = withUser(async (req: Request) => {
     const request = String(body.request ?? task.title).slice(0, 1000);
     // A quick capture was saved with the student's raw words; tidy it (title,
     // notes with a time estimate, first step) while the questions are written.
+    // Review 2026-11-28: only ask when the answers could change the plan
+    // (lib/ask-gate.ts); the tidy below still runs for every capture.
+    const ask = worthAsking(task, request);
     const [questions, tidy] = await Promise.all([
-      captureQuestions(task, request, picture.text),
+      ask ? captureQuestions(task, request, picture.text) : Promise.resolve([]),
       body.enrich
         ? refineTask(task, [], picture.text, promptDateContext(await getUserTimezone())).catch(() => null)
         : Promise.resolve(null),
@@ -59,6 +63,7 @@ export const POST = withUser(async (req: Request) => {
         ...categoryPatch(tidy.category ?? "", task),
       });
     }
+    if (!ask) return NextResponse.json({ ok: true, set: null, tidied: Boolean(tidy) });
     if (!picture.capacityKnown && questions.length > 0 && questions.length < 3) questions.push(CAPACITY_QUESTION);
     const set = await queueQuestions({ id: task.id, title: tidy?.title.trim() || task.title }, request, questions);
     return NextResponse.json({ ok: true, set, tidied: Boolean(tidy) });

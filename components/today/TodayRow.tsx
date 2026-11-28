@@ -11,7 +11,7 @@ import * as m from "motion/react-m";
 import { Check, Clock, MoreHorizontal, Redo2, Scissors, X } from "lucide-react";
 import { openTask } from "@/components/TaskDetail";
 import TaskTitle from "@/components/ui/TaskTitle";
-import { formatTime12, isDueOnly } from "@/lib/dates";
+import { formatTime12, isAllDayTask, isDueOnly } from "@/lib/dates";
 import { rowPresence, spring } from "@/lib/motion";
 import { commitmentOf, isBusyBlock } from "@/lib/task-kind";
 import { formatTaskDay } from "@/lib/task-when";
@@ -88,7 +88,7 @@ export default function TodayRow({ task, plans, now, today, timezone, busy, hasQ
     if (!(await onSplit(task, pieces))) setSplit({ state: "ready", pieces, saving: false });
   };
 
-  const time = task.time ? (isDueOnly(task) ? `Due ${formatTime12(task.time)}` : formatTime12(task.time)) : "";
+  const time = isAllDayTask(task) ? "All day" : task.time ? (isDueOnly(task) ? `Due ${formatTime12(task.time)}` : formatTime12(task.time)) : "";
   const when =
     overdue === "soft"
       ? `Planned for ${formatTaskDay(task.date, now, timezone)}`

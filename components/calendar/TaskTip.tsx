@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { calendarGroupOf, CAL_SCHOOL } from "@/lib/calendars";
-import { formatTime12 } from "@/lib/dates";
+import { formatTime12, isAllDayTask } from "@/lib/dates";
 import type { Plan, Task } from "@/lib/types";
 import "./task-tip.css";
 
@@ -26,6 +26,7 @@ function whenOf(t: Task): string {
   const day = new Date(`${t.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   // Canvas items and 11:59 PM are due dates, not times anything happens.
   if (t.source === "canvas" || t.time === "23:59") return `Due ${day}`;
+  if (isAllDayTask(t)) return `${day} · All day`;
   return t.time ? `${day} · ${formatTime12(t.time)}` : day;
 }
 

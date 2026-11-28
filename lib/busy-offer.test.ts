@@ -21,7 +21,7 @@ void Promise.all([
   import("./busy-offer") as Promise<typeof import("./busy-offer")>,
   import("./commitments") as Promise<typeof import("./commitments")>,
   import("./load") as Promise<typeof import("./load")>,
-]).then(([{ busyOffer, busyOfferQuestion }, { commitmentTasks, commitmentsFromTasks, parseCommitment, commitmentProblem }, { placeTask, DEFAULT_CAPACITY }]) => {
+]).then(([{ busyOffer, busyOfferQuestion, isRecurringBusyOnly }, { commitmentTasks, commitmentsFromTasks, parseCommitment, commitmentProblem }, { placeTask, DEFAULT_CAPACITY }]) => {
   test("Priya's bakery shifts give one offer, as a weekly work commitment", () => {
     const o = busyOffer(PRIYA);
     assert.ok(o);
@@ -73,5 +73,14 @@ void Promise.all([
     const day = new Date(`${after.date}T12:00:00Z`).getUTCDay();
     const inShift = (day === 3 && start < 21 * 60 && 16 * 60 < start + 60) || ((day === 6 || day === 0) && start < 14 * 60 && 8 * 60 < start + 60);
     assert.ok(!inShift, `${after.date} ${after.time} is inside a shift`);
+  });
+
+  test("a repeating busy time is only an offer, never a plan (review 2026-11-28)", () => {
+    assert.equal(isRecurringBusyOnly("soccer practice every wednesday 5-7pm"), true);
+    assert.equal(isRecurringBusyOnly("I work at the bakery Wednesdays 4-9pm"), true);
+    // Work to do, or a one-off: not just a busy time.
+    assert.equal(isRecurringBusyOnly("study for the soccer test every wednesday 5-7pm"), false);
+    assert.equal(isRecurringBusyOnly("soccer practice wednesday 5-7pm"), false);
+    assert.equal(isRecurringBusyOnly("help me get better at soccer"), false);
   });
 });

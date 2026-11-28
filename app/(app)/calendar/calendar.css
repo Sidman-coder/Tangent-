@@ -1134,13 +1134,100 @@
 
 /* Round 4 Phase 7: the view switch gets the full 44px track on phones. The
    due strip stays compact (Agenda lists the same items at full size) but each
-   item meets the 24px minimum of WCAG 2.5.8. */
-@media (max-width: 767px) {
+   item meets the 24px minimum of WCAG 2.5.8.
+   Review 2026-11-28: up to 899px, the width where shell.css makes every tab
+   44px tall; at 768-899px the 44px tabs sat in a 36px track, labels low. */
+@media (max-width: 899px) {
   .wk-due-item {
     min-height: 24px;
   }
   .cal-bar .cal-bar-tabs.ui-tabs--pill {
     height: 44px;
     padding: 4px;
+  }
+}
+
+/* ── Review 2026-11-28: month-fit ─────────────────────────────────────────
+   Live at 1440x778 the month cells spilled: three two-line chips plus
+   "+N more" needed ~164px in a 120px row, so day numbers and "+5 more" sat on
+   top of the next week. Now each chip is one 20px line (like Apple and Google
+   Calendar's month view), the cell clips, and page.tsx measures how many lines
+   a row really holds (lib/month-fit.ts; keep these sizes in step with it:
+   8px top + 26px number + 6px gap + 10px bottom, 20px chips 2px apart).
+   Phones keep their colour bars (the 720px rule above). */
+@media (min-width: 721px) {
+  .calendar-page .calendar-grid-shell .cal-cell {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .calendar-page .calendar-grid-shell .cal-cell .cal-day {
+    min-height: 0;
+    overflow: hidden;
+    gap: 6px;
+    padding: 8px 10px 10px;
+  }
+  .calendar-page .cal-events {
+    gap: 2px;
+  }
+  .calendar-page .cal-event {
+    align-items: center;
+    height: 20px;
+    padding: 0 6px 0 5px;
+  }
+  .calendar-page .cal-event-title {
+    display: block;
+    line-height: 20px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+  }
+  .calendar-page .cal-event-more {
+    height: 20px;
+    color: var(--text-2);
+    font: 600 12px/20px var(--font-body);
+    cursor: pointer;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .calendar-page .cal-event-more:hover {
+      color: var(--accent-text);
+    }
+  }
+}
+
+/* Days from the next or last month now show their tasks (page.tsx): same
+   chips, stepped back, so this month still leads. */
+.calendar-page .calendar-grid-shell .cal-cell.is-outside .cal-events {
+  opacity: 0.55;
+}
+
+/* Review 2026-11-28: a mid-width card (a small laptop window, or the rail
+   beside it) squeezed the title column until "November" and "2026" broke onto
+   two lines and the header grew three rows tall. Measured on the card, not
+   the window, because the rail takes a different share at each width: under
+   760px the view switch moves down beside the filters and the title keeps
+   one line. Phones keep their own layout (the 720px rule above). */
+.calendar-page {
+  container: cal-card / inline-size;
+}
+@media (min-width: 721px) {
+  @container cal-card (max-width: 760px) {
+    .calendar-page .cal-bar {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "title nav"
+        "filters views";
+    }
+    .cal-bar .cal-title-month,
+    .cal-bar .cal-title-year {
+      white-space: nowrap;
+    }
+    /* The phone's short "Changes" gives the filter chips the room. */
+    .cal-bar .cal-recent-long {
+      display: none;
+    }
+    .cal-bar .cal-recent-short {
+      display: inline;
+    }
   }
 }

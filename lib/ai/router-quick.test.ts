@@ -98,4 +98,13 @@ void (import("./router") as Promise<Router>).then(({ quickCapture, splitCaptureI
       assert.equal(quickCapture(s, tz, at), null, s);
     }
   });
+
+  test("studying for an exam on a day is due by that day, not done on it (review 2026-11-28)", () => {
+    const at = new Date("2026-11-28T15:00:00-05:00"); // a Saturday
+    assert.deepEqual(quickCapture("study for chem test on thursday", "America/New_York", at), { title: "Study for chem test", deadline: "2026-12-03" });
+    assert.deepEqual(quickCapture("review for the AP bio exam friday", "America/New_York", at), { title: "Review for the AP bio exam", deadline: "2026-12-04" });
+    // A time means a session the student chose; a plain task keeps its day.
+    assert.deepEqual(quickCapture("study for chem test thursday at 4pm", "America/New_York", at)?.date, "2026-12-03");
+    assert.deepEqual(quickCapture("call grandma thursday", "America/New_York", at)?.date, "2026-12-03");
+  });
 });
