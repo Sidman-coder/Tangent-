@@ -24,6 +24,7 @@ import { formatTaskDay, formatTaskWhen, taskEndTime } from "@/lib/task-when";
 import type { Task, TaskCommitment } from "@/lib/types";
 import StepFollowUp, { type FollowUp } from "@/components/today/StepFollowUp";
 import "./task-detail.css";
+import { usableResources } from "@/lib/task-utils";
 
 export const OPEN_TASK_EVENT = "tangent:open-task";
 
@@ -272,11 +273,11 @@ export default function TaskDetail() {
               </div>
             )}
 
-            {task.resources && task.resources.length > 0 && (
+            {usableResources(task.resources).length > 0 && (
               <div className="td-section">
                 <h3>Links</h3>
                 <ul className="td-links">
-                  {task.resources.map((r, i) => (
+                  {usableResources(task.resources).map((r, i) => (
                     <li key={`${r.url}-${i}`}>
                       <a href={r.url} target="_blank" rel="noreferrer">
                         {r.label}

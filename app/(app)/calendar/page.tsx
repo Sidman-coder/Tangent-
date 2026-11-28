@@ -21,7 +21,7 @@ import Chip from "@/components/ui/Chip";
 import IconButton from "@/components/ui/IconButton";
 import SegmentedTabs from "@/components/ui/SegmentedTabs";
 import SidePeek from "@/components/ui/SidePeek";
-import { handleResourceClick } from "@/lib/task-utils";
+import { handleResourceClick, usableResources } from "@/lib/task-utils";
 import { toYMD, formatTime12 } from "@/lib/dates";
 import { isCanvasCleared } from "@/lib/canvas-clear";
 import { CATEGORY_LABEL, TASK_GROUPS, planSeriesColor, schoolSeries, seriesColor, taskCategory, taskGroup, taskSeries, type TaskGroup } from "@/lib/task-colors";
@@ -976,9 +976,9 @@ export default function CalendarPage() {
                               {openNotes.has(t.id) ? "Show less" : "Show more"}
                             </Button>
                           )}
-                          {t.resources && t.resources.length > 0 && (
+                          {usableResources(t.resources).length > 0 && (
                             <div className="resource-links-section">
-                              {t.resources.map((r, i) => (
+                              {usableResources(t.resources).map((r, i) => (
                                 <button key={`${r.url}-${i}`} type="button" onClick={() => handleResourceClick(r, t)} className="resource-link">
                                   {r.label}
                                 </button>
