@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 type Mod = typeof import("./school-work");
 
-void (import("./school-work.ts" as string) as Promise<Mod>).then(({ areasFor, missingAreas, mentionsJob, mentionsSchool }) => {
+void (import("./school-work.ts" as string) as Promise<Mod>).then(({ areasFor, missingAreas, mentionsJob, mentionsSchool, schoolToBackfill }) => {
   test("Round 5A: nothing said, no areas (never both by default)", () => {
     assert.deepEqual(areasFor({}), []);
     assert.deepEqual(areasFor({ commitmentKinds: ["practice", "lessons", "family", "other"] }), []);
@@ -41,5 +41,15 @@ void (import("./school-work.ts" as string) as Promise<Mod>).then(({ areasFor, mi
     assert.deepEqual(missingAreas(["school", "work"], [{ kind: "school" }, { kind: null }, {}]), ["work"]);
     assert.deepEqual(missingAreas(["school", "school"], []), ["school"]);
     assert.deepEqual(missingAreas(["work"], [{ kind: "work" }]), []);
+  });
+
+  test("K17: School is made from what the calendar already holds, the same way every time", () => {
+    const block = { kind: "school", source: undefined, recurring: { enabled: true, frequency: "weekly", daysOfWeek: [1], parentId: "cmt_x" } } as const;
+    const canvas = { kind: "task", source: "canvas" } as const;
+    const plain = { kind: "task", source: undefined } as const;
+    assert.equal(schoolToBackfill([block], []), true, "school blocks, no School project");
+    assert.equal(schoolToBackfill([canvas], [{ kind: null }]), true, "Canvas items, no School project");
+    assert.equal(schoolToBackfill([block, canvas], [{ kind: "school" }]), false, "already there");
+    assert.equal(schoolToBackfill([plain], []), false, "nothing about school");
   });
 });

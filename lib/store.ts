@@ -45,7 +45,7 @@ import type {
 import { commitmentOf } from "./task-kind";
 import { shiftedEndDate } from "./task-span";
 import { createColumnMemo, schemaErrorKind, warnSchemaOnce } from "./schema-compat";
-import { AREA_TITLE, areasFor, missingAreas, type AreaSignals } from "./school-work";
+import { AREA_TITLE, areasFor, missingAreas, schoolToBackfill, type AreaSignals } from "./school-work";
 import { dedupeFacts, factCategoryFor, factKey, factView, isFactCategory, isFactSource, prepareFact, type FactView } from "./student/facts";
 import { isStudentSlot } from "./context/goal-slots";
 import { isGlobalSlotKey } from "./context/slots";
@@ -2381,6 +2381,9 @@ export async function getAppState(): Promise<AppState> {
     getCapacity(),
   ]);
   await attachPathOrigins(tasks);
+  // Bug bash K17: School blocks or Canvas items mean a School project, made
+  // here on load rather than by whichever chat message mentions class first.
+  const madeSchool = schoolToBackfill(tasks, plans) && (await ensureAreaProjects({ canvasConnected: true })).includes("school");
   return {
     tasks,
     calendars,
@@ -2389,7 +2392,7 @@ export async function getAppState(): Promise<AppState> {
     weeklyPlan: [...(profile.weekly_plan ?? [])],
     lastVoiceCommand: profile.last_voice_command,
     lastVoiceResponse: profile.last_voice_response,
-    plans,
+    plans: madeSchool ? await getAllPlans() : plans,
   };
 }
 

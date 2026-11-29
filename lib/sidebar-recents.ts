@@ -36,3 +36,10 @@ export function recentProjectsAndTangents<P extends Dated, T extends Dated>(
   ];
   return all.sort((a, b) => b.at - a.at).slice(0, limit);
 }
+
+/** Bug bash K17: School and Work are areas, not goals with steps, so they show
+ *  no progress ring (it read 0 of 0). School opens the School page. */
+export function projectLink(plan: { id: string; kind?: string | null }): { href: string; ring: boolean } {
+  if (plan.kind === "school") return { href: "/projects/school", ring: false };
+  return { href: `/projects/${encodeURIComponent(plan.id)}`, ring: !plan.kind };
+}

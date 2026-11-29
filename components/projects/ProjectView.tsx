@@ -116,6 +116,11 @@ export default function ProjectView({ id }: { id: string }) {
     router.replace(`/projects/${encodeURIComponent(id)}`, { scroll: false });
   }, [id, loaded, router]);
 
+  // Bug bash K17: the School project lives on the School page.
+  useEffect(() => {
+    if (plan?.kind === "school") router.replace("/projects/school");
+  }, [plan?.kind, router]);
+
   const weekStart = state?.user.weekStart ?? 0;
   // The description holds the goal and the planner's brief; only the goal is
   // edited here, and the brief lines are kept as they were on save.

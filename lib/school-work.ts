@@ -43,3 +43,15 @@ export function missingAreas(wanted: PlanKind[], plans: { kind?: PlanKind | null
   const have = new Set(plans.map((p) => p.kind).filter(Boolean));
   return wanted.filter((k, i) => !have.has(k) && wanted.indexOf(k) === i);
 }
+
+/** Bug bash K17: School used to appear mid-session, made as a side effect of
+ *  one chat message. It's now also made when the app loads, from what the
+ *  calendar already holds: School blocks (a school commitment) or Canvas
+ *  items. True when that student has no School project yet. */
+export function schoolToBackfill(
+  tasks: readonly { kind?: string | null; source?: string | null; recurring?: { parentId?: string } | null }[],
+  plans: readonly { kind?: PlanKind | null }[],
+): boolean {
+  if (plans.some((p) => p.kind === "school")) return false;
+  return tasks.some((t) => t.source === "canvas" || (t.kind === "school" && !!t.recurring?.parentId));
+}
