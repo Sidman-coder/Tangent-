@@ -127,7 +127,10 @@ export const POST = withUser(async (req: Request) => {
       if (!sessionId || !title?.trim()) {
         return NextResponse.json({ ok: false, error: "Missing sessionId or title" }, { status: 400 });
       }
-      await renameChatSession(sessionId, title);
+      // Bug bash B4: a chat that isn't theirs (or is gone) was "renamed" ok.
+      if (!(await renameChatSession(sessionId, title))) {
+        return NextResponse.json({ ok: false, error: "Chat not found" }, { status: 404 });
+      }
       return NextResponse.json({ ok: true });
     }
 

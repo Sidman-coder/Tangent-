@@ -17,10 +17,17 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Actual:** `500 {"error":"[store] createChatSession: insert or update on table \"chat_sessions\" violates foreign key constraint …"}`. Nothing of A's changed (the composite foreign key refuses it), but the table and constraint names reach the client.
 - **Evidence [ran]:** `tests/bugbash/isolation.spec.ts`, 53 calls as B with A's ids: A's data unchanged, no A text in any response; these two 500s.
 - **Root cause:** route catch blocks return `e.message`.
-- **Status:** fixing with B3.
+- **Status:** fixed 2b3c5a5 (with B3).
 
 ## B3 · Major (security) · caught errors go to the client as raw text, uncaught ones as an empty 500
 - **Where:** 13 route catch blocks returned `{ error: e.message }` (brief-config, brief-sources/find, chat (2), confirm, context, cron/daily-brief, cron/proactive, daily-brief, notifications, plans, sessions, state PUT, voice-token); routes without a catch (e.g. `GET /api/state`) answered an empty 500.
 - **Expected:** a plain sentence, never Postgres/PostgREST/store text; the reason in the server log only.
 - **Root cause:** no shared error answer; `withUser` didn't catch.
-- **Status:** fixing (`lib/api-error.ts`; guard test that fails on any route sending a caught message).
+- **Status:** fixed 2b3c5a5 (`lib/api-error.ts`, `withUser` catch-all; guard `lib/api-error.test.ts`).
+
+## B4 · Minor · renaming someone else's (or a deleted) chat says ok
+- **Steps:** as B, `POST /api/sessions {action:"rename", sessionId:<A's chat>, title}`.
+- **Expected:** 404; **Actual:** `200 {ok:true}`, nothing renamed (false success).
+- **Evidence [ran]:** `tests/bugbash/isolation.spec.ts` (now asserts no non-idempotent call on a foreign id claims success).
+- **Root cause:** the route ignored `renameChatSession`'s boolean. Deletes and dismissals that find nothing stay ok on purpose (D17).
+- **Status:** fixing.
