@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { apiError } from "@/lib/api-error";
 import { isOwnerEmail } from "@/lib/auth/access";
 import { UNDER_13_API_ERROR, WAITLIST_API_ERROR, accessOf } from "@/lib/auth/gate";
 
@@ -145,7 +146,17 @@ export function withUser(
         { status: 403 }
       );
     }
-    return runIn({ userId: user.id, email: user.email ?? "", db }, () => handler(req));
+    return runIn({ userId: user.id, email: user.email ?? "", db }, async () => {
+      // Bug bash B1/B3: a route that throws answered an empty 500 (the app
+      // read "Unexpected end of JSON input"). Now a plain sentence; the
+      // reason goes to the server log, never to the client.
+      try {
+        return await handler(req);
+      } catch (e) {
+        const { status, body } = apiError(new URL(req.url).pathname.slice(1), e);
+        return NextResponse.json(body, { status });
+      }
+    });
   };
 }
 

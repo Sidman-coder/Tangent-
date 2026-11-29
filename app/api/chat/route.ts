@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { withUser } from "@/lib/request-context";
 import { trackEvent } from "@/lib/analytics";
 import { DISTRESS_REPLY, isSensitive, looksDistressed } from "@/lib/student/sensitive";
@@ -570,9 +571,8 @@ export const POST = withUser(async (req: Request) => {
     // non-streamed reply. Tasks are only saved at the end.
     return ndjson(async (send) => withNote(await reply(send)));
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Unknown error";
-    console.error("[api/chat] Unhandled error:", message);
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    const { status, body } = apiError("api/chat", e);
+    return NextResponse.json(body, { status });
   }
 });
 
@@ -595,9 +595,7 @@ function ndjson(run: (send: (line: object) => void) => Promise<Record<string, un
         const result = await run(send);
         send({ type: "result", ...result });
       } catch (e) {
-        const message = e instanceof Error ? e.message : "Unknown error";
-        console.error("[api/chat] Unhandled error:", message);
-        send({ type: "result", ok: false, error: message });
+        send({ type: "result", ...apiError("api/chat", e).body });
       }
       if (open) controller.close();
     },

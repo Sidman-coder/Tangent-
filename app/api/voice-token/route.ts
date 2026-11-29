@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logServerError } from "@/lib/server-log";
 import { withUser } from "@/lib/request-context";
 
 export const runtime = "nodejs";
@@ -35,7 +36,9 @@ export const POST = withUser(async () => {
     }
     return NextResponse.json({ ok: true, token: data.access_token });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Unknown error";
-    return NextResponse.json({ ok: false, error: message }, { status: 502 });
+    // B3: Deepgram unreachable is the same as a refused grant (K26): the
+    // recording is uploaded instead; the reason stays in the server log.
+    logServerError("api/voice-token", e);
+    return NextResponse.json({ ok: false, live: false, error: "Live words aren't available; your recording is uploaded instead." });
   }
 });

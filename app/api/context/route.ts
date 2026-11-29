@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { addContextEntry, clearContextEntries, confirmContextEntry, forgetObservations, getUserContext, getContextAsString, removeContextEntry } from "@/lib/store";
 import { readStepEvents } from "@/lib/student/step-events";
 import { NOTICED_KINDS, noticedHabits, type NoticedKey } from "@/lib/student/observations";
@@ -98,8 +99,7 @@ export const POST = withUser(async (request: Request) => {
 
     return NextResponse.json({ ok: false, error: "Unknown action" }, { status: 400 });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Unknown error";
-    console.error("[api/context] Error:", message);
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    const { status, body } = apiError("api/context", e);
+    return NextResponse.json(body, { status });
   }
 });

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { findSuggestedSources } from "@/lib/brief-sources";
 import { withUser } from "@/lib/request-context";
 
@@ -16,7 +17,7 @@ export const POST = withUser(async (req: Request) => {
     const suggestions = await findSuggestedSources(body.query);
     return NextResponse.json({ ok: true, suggestions });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Unknown error";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    const { status, body } = apiError("api/brief-sources/find", e);
+    return NextResponse.json(body, { status });
   }
 });

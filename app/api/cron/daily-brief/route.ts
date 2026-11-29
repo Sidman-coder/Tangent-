@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 import { pollPendingBriefBatch, submitDailyBriefBatch } from "@/lib/daily-brief";
 import { forEachCronUser } from "@/lib/cron-users";
@@ -59,8 +60,7 @@ export async function GET(request: Request) {
     });
     return NextResponse.json({ ok: results.every((r) => r.ok), students: results.length, results });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Unknown error";
-    console.error("[api/cron/daily-brief] Error:", message);
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    const { status, body } = apiError("api/cron/daily-brief", e);
+    return NextResponse.json(body, { status });
   }
 }

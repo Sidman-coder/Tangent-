@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { isAuthorizedCronRequest } from "@/lib/cron-auth";
 import { runProactiveCheck } from "@/lib/proactive";
 import { pollPendingBriefBatch } from "@/lib/daily-brief";
@@ -42,8 +43,7 @@ export async function GET(request: Request) {
     const ok = results.every((r) => r.ok && r.result?.ok);
     return NextResponse.json({ ok, students: results.length, results, decisionsPurged }, { status: ok ? 200 : 500 });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Unknown error";
-    console.error("[api/cron/proactive] Error:", message);
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    const { status, body } = apiError("api/cron/proactive", e);
+    return NextResponse.json(body, { status });
   }
 }

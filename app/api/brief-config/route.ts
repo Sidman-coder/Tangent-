@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { getBriefConfig, saveBriefConfig } from "@/lib/store";
 import type { BriefConfig } from "@/lib/types";
 import { withUser } from "@/lib/request-context";
@@ -19,7 +20,7 @@ export const POST = withUser(async (req: Request) => {
     const saved = await saveBriefConfig(body);
     return NextResponse.json({ ok: true, config: saved });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Unknown error";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    const { status, body } = apiError("api/brief-config", e);
+    return NextResponse.json(body, { status });
   }
 });
