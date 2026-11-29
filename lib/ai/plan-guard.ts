@@ -275,6 +275,9 @@ export function claimCheck(text: string, f: ClaimFacts): string | null {
     if (new RegExp(`\\b(?:${examAlt}|due|deadline)\\b[^.;]*$`, "i").test(lead)) continue;
     return `says ${said} but the step is on ${day}`;
   }
+  // Bug bash K19: "Moved to Thursday as you asked" on a step still on Wednesday.
+  const movedTo = new RegExp(`\\b(?:moved?|moving|shifted|pushed|bumped|put)\\b[^.;]{0,20}?\\b(?:to|on|onto)\\s+(${days})\\b`, "i").exec(text);
+  if (movedTo && movedTo[1].toLowerCase() !== day) return `says it moved to ${movedTo[1].toLowerCase()} but the step is on ${day}`;
   return null;
 }
 

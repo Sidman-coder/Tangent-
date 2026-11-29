@@ -36,6 +36,7 @@ import {
 import { getAllPlans, getAllTasks, getPlanAliases, getUserTimezone, recordDecision, savePlanAlias, setDecisionOutcome } from "../store";
 import { respondWithDraft } from "./drafting";
 import { parsePlanShift, planShiftOps } from "./plan-shift";
+import { dayName as weekdayName, resolveDayMoves } from "./step-move";
 import { splitCaptureItems, type QuickCapture } from "../ai/router";
 import { placeNewTask } from "../spacing";
 import { inferCalendarGroup } from "../calendars";
@@ -123,6 +124,24 @@ async function shiftPlan(planId: string, title: string, days: number, request: s
       ops,
       assumptions: ops.length ? [`Moves the ${ops.length} open step${ops.length === 1 ? "" : "s"} from today on; done steps stay put`] : [],
     },
+    { text: request, today, route: "plan_shift" }
+  );
+  return fromDraft(response);
+}
+
+/** Bug bash K19: "move the flashcards to Thursday" as a preview of move_task
+ *  ops on the plan's open steps, or null when no single step is named. */
+async function moveStepsToDays(planId: string, request: string, history: string[], source: "typed" | "voice"): Promise<Reply | null> {
+  const today = localNow(await getUserTimezone()).date;
+  const open = (await getAllTasks()).filter((t) => t.planId === planId && !t.completed && t.date >= today);
+  const moves = resolveDayMoves(request, open, today, history).moves.filter((m) => m.date !== m.step.date);
+  if (moves.length === 0) return null;
+  const ops = moves.map((m) =>
+    m.step.time ? { op: "move_task" as const, task_id: m.step.id, date: m.date, time: m.step.time } : { op: "move_task" as const, task_id: m.step.id, date: m.date }
+  );
+  const said = moves.map((m) => `${m.step.title} to ${weekdayName(new Date(`${m.date}T12:00:00Z`).getUTCDay())}`).join(", ");
+  const response = await respondWithDraft(
+    { source, requestText: request, summary: `Move ${said}`, intent: "change_plan", targetPlanId: planId, ops, assumptions: [] },
     { text: request, today, route: "plan_shift" }
   );
   return fromDraft(response);
@@ -277,6 +296,9 @@ export async function understandAndRoute(messages: ChatMessage[], userText: stri
           const reply = await shiftPlan(match.target.id, match.target.title, shift, opts.pipelineText, opts.source);
           if (reply) return done(reply, { planMatch, chosenPlanId: match.target.id });
         }
+        const history = messages.slice(0, -1).map((m) => m.content);
+        const moved = await moveStepsToDays(match.target.id, userText, history, opts.source);
+        if (moved) return done(moved, { planMatch, chosenPlanId: match.target.id });
         const reply = await addToPlan(match.target.id, opts.pipelineText, opts.source);
         return done(reply, { planMatch, chosenPlanId: match.target.id, models: [...(base.models ?? []), EXTEND_MODEL()] });
       }

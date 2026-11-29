@@ -51,6 +51,7 @@ import { TANGENT_PIPELINE_V2 } from "@/lib/pipeline/flags";
 import { logEvent } from "@/lib/pipeline/events";
 import { respondWithDraft } from "@/lib/pipeline/drafting";
 import { planOps, taskOp } from "@/lib/pipeline/draft";
+import { dayName, resolveDayMoves } from "@/lib/pipeline/step-move";
 import type { ChangeSet } from "@/lib/pipeline/changeset";
 import { classifyWithFallback } from "@/lib/task-kind-ai";
 import { closestQuestion } from "@/lib/closest-match";
@@ -1125,6 +1126,11 @@ async function handleVoiceTextInner(
           startAction: t.startAction || undefined,
           resources: t.resources.length > 0 ? t.resources : undefined,
         }));
+        // Bug bash K19: "move the flashcards to Thursday" moves that step. Dates
+        // are set in code, so the model saying it moved never made it so.
+        const askedMoves = resolveDayMoves(text, placedTasks, today, (opts.context ?? "").split("\n"));
+        for (const mv of askedMoves.moves) if (mv.date >= today) mv.step.date = mv.date;
+        const unmoved = askedMoves.unresolved.map((m) => `I couldn't tell which step to move to ${dayName(m.weekday)}; tap it on the calendar to move it`);
         // Round 6 (item 2): the placement check. A step in a block or on/after
         // the deadline moves to the nearest free slot with room, or is dropped
         // with a question. Then each reason is checked against the final slot.
@@ -1188,7 +1194,8 @@ async function handleVoiceTextInner(
           if (spaced?.some((s) => s.note)) assumptions.push(PACKED_NOTE);
           if (deadline) assumptions.push(`Everything lands before ${deadline.label} (${shortDate(deadline.date)})`);
           if (checked?.moved) assumptions.push(`${checked.moved} step${checked.moved > 1 ? "s" : ""} moved to a free time${cons.busy.length ? " outside your busy times" : ""}`);
-          assumptions.push(...placeNotes);
+          assumptions.push(...placeNotes, ...unmoved);
+          if (askedMoves.moves.length) assumptions.push(...askedMoves.moves.map((m) => `Moved "${m.step.title}" to ${dayName(new Date(`${m.step.date}T12:00:00Z`).getUTCDay())}, as you asked`));
           if (text.includes("\n\nMy answers to your questions:")) assumptions.push("Built from your answers above");
           if (brief) assumptions.push(...briefAssumptions(brief));
           for (const a of stepBrief?.assumptions ?? []) if (!assumptions.includes(a)) assumptions.push(a);
