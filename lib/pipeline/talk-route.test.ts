@@ -85,4 +85,25 @@ void (import("./talk-route") as Promise<typeof import("./talk-route")>).then(({ 
     assert.equal(routeMessage("help me with chess", { planThis: true }).kind, "plan");
     assert.equal(routeMessage("delete all my tasks", { planThis: true }).kind, "action");
   });
+
+  test("K16: a chat sentence is talk, never a task; a capture with a command or a time still adds", () => {
+    for (const t of [
+      "I think we should focus on getting this done",
+      "I think I should focus on chem this week",
+      "honestly I'm so tired today",
+      "that makes sense",
+      "ok sounds good",
+      "I feel like I'm behind on everything",
+      "let's focus on the essay first",
+      "I'm not sure what to do next",
+      "we should probably start earlier",
+      "thanks!",
+    ]) {
+      assert.equal(routeMessage(t, { scope: "home" }).kind, "answer", t);
+      assert.equal(routeMessage(t, { scope: "capture" }).kind, "answer", t);
+    }
+    for (const t of ["chem quiz friday", "buy poster board", "call grandma tomorrow", "finish lab report by thursday", "ok add chem quiz friday", "I think I have a dentist appointment at 4pm tuesday"]) {
+      assert.equal(routeMessage(t, { scope: "home" }).kind, "add", t);
+    }
+  });
 });
