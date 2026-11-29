@@ -108,7 +108,7 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Evidence [ran]:** `tests/bugbash/forms.spec.ts` failed at `add.dblclick()` on the old build at phone-light and laptop-light: "`<div class="ui-sheet-scrim">` … intercepts pointer events".
 - **Root cause:** the deep link calls `openTaskDate()` (which selects the day, so its panel opens) and then opens the form. The in-app "Add task for this day" closes the panel first (`setSelectedDay(null)`); the deep link didn't.
 - **Fix:** the deep link closes the day panel as the in-app button does. Also found in the same test: the same title on the same date is one task by design (D33), a test issue.
-- **Status:** fixed (see commit). `forms.spec.ts` 2/2, run twice back to back [ran].
+- **Status:** fixed 3304565. `forms.spec.ts` 2/2, run twice back to back [ran].
 
 ## B16 · Minor · page loads use up the per-minute AI allowance chat and voice share
 - **Where:** `lib/rate-limit.ts` (added in this bash); every signed-in page load (the bell POSTs `/api/proactive`).
@@ -117,4 +117,4 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Evidence [ran]:** `forms.spec.ts` run twice back to back on the old build: "429 POST /api/proactive" ×5–6 and "429 POST /api/short-titles" ×6–7 in each run. `lib/rate-limit.test.ts` "limitKind('POST','/api/proactive')" expected write, got ai.
 - **Root cause:** `/api/proactive` was in the AI routes, but it makes at most one model call per 4 hours per student (`lib/proactive.ts`). Its spend is covered by that throttle and the daily budget.
 - **Fix:** `/api/proactive` counts as a write (150/min), with a unit test.
-- **Status:** fixed (see commit). Rate-limit test 3/3; `forms.spec.ts` passes twice back to back with no 429s [ran].
+- **Status:** fixed e60136c. Rate-limit test 3/3; `forms.spec.ts` passes twice back to back with no 429s [ran].

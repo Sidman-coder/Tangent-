@@ -61,9 +61,9 @@ Order (most uncertain / most severe first):
    - Journey 1 [ran] `journey1.spec.ts` (B onboarded as Bea, 15, 10th; re-run after the sweep's Redo setup).
    - B10 #310 fixed; B11 Escape on New Tangent fixed 3e6e62f [ran escape.spec 6/6]; B12 about-screen copy fixed 07fe7cf [ran unit + journey1].
    - Full sweep re-run: at the end, on the final build (regression gate for Phase 4).
-3-5. Running one at a time on :3004 (a11y running now): `a11y.spec.ts`, `forms.spec.ts`, `failures.spec.ts`, `two-tabs.spec.ts`, `time-edges.spec.ts`, `gremlins.spec.ts` (seed 20261128; blocks delete account, delete all, forget everything, Redo setup, sign out, clear AI activity; AI stubbed), `injection.spec.ts` (3 live AI calls as B, API only).
+3-5. Running one at a time on :3004. Done: a11y (108/108 after B14), forms (2/2 twice after B15, B16). Running now: failures. Queue: `a11y.spec.ts`, `forms.spec.ts`, `failures.spec.ts`, `two-tabs.spec.ts`, `time-edges.spec.ts`, `gremlins.spec.ts` (seed 20261128; blocks delete account, delete all, forget everything, Redo setup, sign out, clear AI activity; AI stubbed), `injection.spec.ts` (3 live AI calls as B, API only).
    - Not a bug: /api/plans create cuts titles at 120, but the only UI path (AddTaskModal new project) has `maxLength={120}`.
    - Injection [code]: the AI's write tools are add_task, move_tasks, create_plan only (no delete); Gmail/Google tools are owner-only; V2 home edits are previews the student confirms.
 6. Journeys 2-11 (AI, spend-tracked), then user-simulation and heuristic test.
-Findings -> docs/bugbash/BUGS.md (B-numbers). Fixes since last rebuild: 0 (rebuilt after B13; fixes B1-B13 total, B6 in NEEDS-SID).
+Findings -> docs/bugbash/BUGS.md (B-numbers). Fixes since last rebuild: 0 (rebuilt after B16; fixes B1-B16 total, B6 in NEEDS-SID).
 Server: port **3004** now (`TZ=UTC npx next start -p 3004`). Ports 3000-3003 are held by orphaned servers this session can't stop (report them to Sid).
