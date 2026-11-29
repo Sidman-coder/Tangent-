@@ -19,8 +19,11 @@ export const RATE_LIMITED_MESSAGE = "That's a lot at once. Wait a minute, then t
 /** Routes whose main job is a model call (others' AI use is covered by the budget). */
 const AI_ROUTES = new Set([
   "/api/chat", "/api/voice", "/api/voice-browser", "/api/voice-token", "/api/grill", "/api/path-intake",
-  "/api/daily-brief", "/api/short-titles", "/api/brief-sources/find", "/api/rounds/review", "/api/proactive",
+  "/api/daily-brief", "/api/short-titles", "/api/brief-sources/find", "/api/rounds/review",
 ]);
+// /api/proactive is a write: the bell sends it on every page load, and it makes at
+// most one model call per 4 hours per student (lib/proactive.ts), so it mustn't
+// use up the AI allowance chat and voice share (B16).
 /** Sign-in routes that send an email, check a code or check a password. */
 const AUTH_ROUTES = new Set(["/auth/password", "/auth/password/set", "/auth/signup", "/auth/recover", "/auth/magic-link", "/auth/verify"]);
 

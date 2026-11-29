@@ -99,4 +99,22 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Evidence [ran]:** `tests/bugbash/a11y.spec.ts` 36 failed / 68 passed on the old build (`docs/bugbash/raw/a11y/*.json`).
 - **Root cause:** the account link's text is "S" + "Sam" (the avatar letter counts as text even though it's `aria-hidden`), which isn't in its label "Sam: account settings". Map pills read "Goals" + "Not asked yet" run together, with no space between. Project satellites cut the name in the text ("Isolation check proje…"), so it no longer matches the full name in the label. "Not asked yet" was 70% ink.
 - **Fix:** the avatar letter is drawn with CSS (`data-initial`); a space between the area name and "Not asked yet"; satellites cut by CSS (`max-width: 22ch`), not in the text; "Not asked yet" at 80% ink. The other a11y findings were test issues: signed out, an unknown path goes to sign-in (D31); depth-faded map points (D32).
-- **Status:** fixed (see commit). `a11y.spec.ts` 108/108 at phone and laptop, light and dark [ran]; screenshot scratchpad `b14-ctx.png`.
+- **Status:** fixed b95a204. `a11y.spec.ts` 108/108 at phone and laptop, light and dark [ran]; screenshot scratchpad `b14-ctx.png`.
+
+## B15 · Minor · the calendar's "add on this date" link opens the Add form under the day panel
+- **Where:** `/calendar?date=YYYY-MM-DD&add=1` (the deep link the calendar supports for "jump straight into adding"), phone and laptop.
+- **Steps:** open `/calendar?date=2026-12-02&add=1`, type a title, press Add.
+- **Expected:** the task is added. **Actual:** the day panel opens too, on top; its scrim covers the form, so Add can't be pressed.
+- **Evidence [ran]:** `tests/bugbash/forms.spec.ts` failed at `add.dblclick()` on the old build at phone-light and laptop-light: "`<div class="ui-sheet-scrim">` … intercepts pointer events".
+- **Root cause:** the deep link calls `openTaskDate()` (which selects the day, so its panel opens) and then opens the form. The in-app "Add task for this day" closes the panel first (`setSelectedDay(null)`); the deep link didn't.
+- **Fix:** the deep link closes the day panel as the in-app button does. Also found in the same test: the same title on the same date is one task by design (D33), a test issue.
+- **Status:** fixed (see commit). `forms.spec.ts` 2/2, run twice back to back [ran].
+
+## B16 · Minor · page loads use up the per-minute AI allowance chat and voice share
+- **Where:** `lib/rate-limit.ts` (added in this bash); every signed-in page load (the bell POSTs `/api/proactive`).
+- **Steps:** as one student, load app pages about 15 times in a minute, then send a chat message.
+- **Expected:** the chat message goes through. **Actual:** the page-load checks count against the 30/min AI limit, so it fills up; later AI calls in that minute get 429 "That's a lot at once."
+- **Evidence [ran]:** `forms.spec.ts` run twice back to back on the old build: "429 POST /api/proactive" ×5–6 and "429 POST /api/short-titles" ×6–7 in each run. `lib/rate-limit.test.ts` "limitKind('POST','/api/proactive')" expected write, got ai.
+- **Root cause:** `/api/proactive` was in the AI routes, but it makes at most one model call per 4 hours per student (`lib/proactive.ts`). Its spend is covered by that throttle and the daily budget.
+- **Fix:** `/api/proactive` counts as a write (150/min), with a unit test.
+- **Status:** fixed (see commit). Rate-limit test 3/3; `forms.spec.ts` passes twice back to back with no 429s [ran].

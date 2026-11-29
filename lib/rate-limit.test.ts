@@ -23,6 +23,9 @@ void (import("./rate-limit") as Promise<typeof import("./rate-limit")>).then(({ 
     assert.equal(limitKind("POST", "/api/chat"), "ai");
     assert.equal(limitKind("POST", "/api/voice-browser"), "ai");
     assert.equal(limitKind("POST", "/api/tasks"), "write");
+    // B16: the bell's page-load check makes at most one model call per 4 hours,
+    // so it mustn't use up the per-minute AI allowance that chat and voice share.
+    assert.equal(limitKind("POST", "/api/proactive"), "write");
     assert.equal(limitKind("DELETE", "/api/ai-activity"), "write");
     assert.equal(limitKind("POST", "/auth/password"), "auth");
     assert.equal(limitKind("POST", "/auth/verify/"), "auth");
