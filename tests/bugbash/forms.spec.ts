@@ -4,7 +4,7 @@ import { test, expect, hasSession, storageFor, watch, type Page } from "./helper
 // phone-light and laptop-light: empty, 1 character, 5,000 characters, emoji
 // and RTL, <script>, SQL-like text, edge dates, a time across midnight, a
 // double submit (one item), and a reload (it persisted).
-type Task = { id: string; title: string; date?: string; time?: string; notes?: string };
+type Task = { id: string; title: string; date?: string; time?: string; notes?: string; completed?: boolean };
 
 async function tasks(page: Page): Promise<Task[]> {
   const r = await page.request.get("/api/tasks");
@@ -73,9 +73,10 @@ test.describe("forms: add task", () => {
     const made = after.filter((t) => !before.some((b) => b.id === t.id));
     console.log("made:", made.map((t) => `${t.title.slice(0, 40)} @ ${t.date} ${t.time ?? ""}`).join(" | "));
     for (const c of cases) {
-      // "x" can't carry the run tag, and the same title on the same date is one task
-      // by design (D33), so it's counted across all of B's tasks on that date.
-      const hits = c.title === "x" ? after.filter((t) => t.title === "x" && t.date === c.date) : made.filter((t) => t.title === c.title);
+      // "x" can't carry the run tag, and the same title on the same date is one open
+      // task by design (D33), so it's counted across B's open tasks on that date. A
+      // done "x" doesn't stop a new one (addTask skips duplicates of open tasks, D44).
+      const hits = c.title === "x" ? after.filter((t) => t.title === "x" && t.date === c.date && !t.completed) : made.filter((t) => t.title === c.title);
       expect.soft(hits.length, `one task for ${c.title.slice(0, 30)}`).toBe(1);
       if (hits[0]) {
         expect.soft(hits[0].date, `date for ${c.title.slice(0, 30)}`).toBe(c.date);
