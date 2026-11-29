@@ -37,3 +37,9 @@ export function duplicateCanvasIds(tasks: readonly Pick<Task, "id" | "externalId
   }
   return extra;
 }
+
+/** Bug bash K3: the unique index from migration 20261128000000 (one task per
+ *  feed event and day) stopped a second copy. */
+export function isCanvasEventConflict(error: { code?: string; message?: string }): boolean {
+  return error.code === "23505" && (error.message ?? "").includes("tasks_user_external_date_uidx");
+}

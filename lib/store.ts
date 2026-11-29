@@ -1,5 +1,6 @@
 import "server-only";
 import { getRequestContext, requestMemo, forgetMemo, factsUsedThisRequest } from "./request-context";
+import { isCanvasEventConflict } from "./canvas-repair";
 import { DEFAULT_TIMEZONE, isValidTimezone } from "./dates";
 import { addDaysYMD, expandRecurrence, getUserToday, weekRange } from "./time";
 import { preferencesFrom } from "./onboarding";
@@ -398,6 +399,12 @@ export async function addTask(task: Omit<Task, "id">): Promise<Task & { wasDupli
   }
   const row = newTaskRow(userId, task);
   const { data, error } = await taskQuery(() => db.from("tasks").insert(withoutMissingColumns(row)).select(taskColumns()).single());
+  if (error && isCanvasEventConflict(error) && task.externalId) {
+    // Bug bash K3: another sync (another server instance) added this event a
+    // moment ago; the unique index stopped the second copy. Hand back that one.
+    const [existing] = await selectTasks("addTask conflict", (q) => q.eq("external_id", task.externalId).eq("date", task.date));
+    if (existing) return { ...existing, wasDuplicate: true };
+  }
   if (error) fail("addTask", error);
   const created = taskFromRow(data as unknown as TaskRow);
   console.log("[store] addTask:", created.id, created.kind);
