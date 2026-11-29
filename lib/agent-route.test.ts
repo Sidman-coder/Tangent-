@@ -19,7 +19,7 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
 });
 
 type Mod = typeof import("./agent-route");
-void (import("./agent-route") as Promise<Mod>).then(({ needsAgentTools, needsDataTools, agentToolsFor }) => {
+void (import("./agent-route") as Promise<Mod>).then(({ needsAgentTools, needsDataTools, agentToolsFor, ownWords }) => {
   // Bug bash B24: "Plan this into my calendar" under "How do I get better at
   // public speaking? I get nervous presenting in class." went to the tool loop
   // ("class" + "?"), which only replied, so the student got a question, not a plan.
@@ -32,6 +32,18 @@ void (import("./agent-route") as Promise<Mod>).then(({ needsAgentTools, needsDat
     assert.equal(agentToolsFor("move my homework to friday", { forceTask: true }), false);
     assert.equal(agentToolsFor(goal), true);
     assert.equal(agentToolsFor("what's due tomorrow?"), true);
+  });
+
+  // Bug bash B27: "plan this" in a step's own chat. The server appends the
+  // step's note, whose tidy notes said "from your teacher or syllabus", so the
+  // request went to the tool loop, which only described a plan and asked.
+  test("the step note the server appends is not the student's words", () => {
+    const brief =
+      '(The student is asking about this one task: "Algebra test", 2026-12-04 at 15:30. Help them plan, break down, think through or do it.)\n' +
+      "Notes: GOAL: Ready for the test. FOCUS: Pull the topics the test covers from your teacher or syllabus; redo the practice problems.";
+    assert.equal(ownWords(`plan this\n\n${brief}`), "plan this");
+    assert.equal(agentToolsFor(`plan this\n\n${brief}`, { forcePlan: true }), false);
+    assert.equal(agentToolsFor(`plan it around my canvas assignments\n\n${brief}`, { forcePlan: true }), true);
   });
 
   // Overnight 2 eval: plain captures were sent to the Sonnet tool loop because

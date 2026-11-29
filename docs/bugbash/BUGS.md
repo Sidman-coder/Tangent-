@@ -200,3 +200,11 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** `replyFor` (`lib/student/follow-ups.ts`) drops vague answers with `isVagueValue`, whose pattern counts "assignment(s)" as vague (like "a big test"); it didn't know the question itself offered that word.
 - **Fix:** an answer that is exactly one of the choices listed after the question's colon is always an answer.
 - **Status:** fixed; B26 test passes, 14/14 in follow-ups.test.ts [ran]. Live re-check after the next rebuild.
+
+## B27 · Major · "plan this" in a step's chat describes a plan and asks, instead of drafting one
+- **Where:** any step → its sheet → "Ask about …" box (`components/chat/InlineAsk.tsx`), when the step's notes name a source word ("syllabus", "email", "canvas").
+- **Steps:** capture "algebra test friday"; open it; type "plan this".
+- **Expected:** a draft plan with Confirm (talk route `plan`). **Actual:** a text plan ending "I can add these as study sessions with deadlines. Want me to?"; nothing to save [ran] user simulation (Sam, step 5→6), `docs/bugbash/sims/sam-patel-step6.png`; server log `talk route: plan task` → `Detected Gmail/Canvas/Calendar command — running agent tool loop` → `assistant_reply`.
+- **Root cause:** the chat route appends the step's note ("(The student is asking about this one task: …" plus its notes) to the request. `ownWords()` (`lib/agent-route.ts`) cut the project note and the answers but not the step note, so "syllabus" in the step's tidy notes counted as the student naming a data source (B24's `needsDataTools`).
+- **Fix:** `ownWords()` also cuts at the step note.
+- **Status:** fixed; `lib/agent-route.test.ts` B27 test failed before, passes after (6/6) [ran]. Live re-check after the next rebuild.

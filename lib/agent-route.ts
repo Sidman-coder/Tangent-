@@ -29,7 +29,8 @@ function emailIsTheTask(text: string): boolean {
  *  "due", "schedule" and "class", which sent ISEF's answered questions into
  *  the tool loop, and its create_plan saved without a preview. */
 export function ownWords(text: string): string {
-  const cut = ["\n\nMy answers to your questions:", "\n\n(This request is inside the student's project"]
+  // Bug bash B27: a step's own chat appends that step's note too.
+  const cut = ["\n\nMy answers to your questions:", "\n\n(This request is inside the student's project", "\n\n(The student is asking about this one task"]
     .map((marker) => text.indexOf(marker))
     .filter((i) => i >= 0);
   return cut.length ? text.slice(0, Math.min(...cut)) : text;
