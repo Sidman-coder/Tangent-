@@ -17,6 +17,7 @@ Per fix: failing test first, then fix, then `npm test` + `tsc` via scratchpad fi
 | ID | Commit | Test | Notes |
 |---|---|---|---|
 | K1 | 2a4c77c | lib/tidy-guard.test.ts | tidy keeps the DUE line |
+| K2 | 853bf4a (earlier) | lib/canvas-sync-repair.test.ts 4/4 [ran] | URL read with textValue; stored `[object Object]` links repaired on next sync; was already on this branch before the bash |
 | K15 | 4bda22a | lib/tidy-guard.test.ts | tidy title: casing/spacing only |
 | K3 | 2d035b6 | lib/single-flight.test.ts, lib/canvas-sync-repair.test.ts | migration 20261128000000 (NEEDS-SID) |
 | K4 | fb8322e | lib/student/busy-lines.test.ts, lib/week-lines.test.ts | busy KEEP in pack, brief, voice agent, rail line |
@@ -86,3 +87,18 @@ Server: port **3004** now (`TZ=UTC npx next start -p 3004`). Ports 3000-3003 are
 - Triaged during the run: B34 (short-titles 502, d249246), B35 (/tangents hydration #418, f047ca4); harness D47 (voice specs close the daily question), D48 (forms "x" check), D49 (B7 burst waits a full window; caused month-view/redirects 429s), D50 (sweep skips inert recents links), D51 (YouMap held still on laptop /settings). Journey 6 rail ask, injection, AI journeys: D46.
 - Leftover test data on B to remove at the end: Tangent "Get into debate phone-light mx1r6pox" (journey 8 phone-light, couldn't clean up while AI was down).
 - After the run: rebuild (B33-B35), re-run failed specs + sweep laptop-light + short-titles + kitems.
+
+## Phase 4 results (2026-11-29, final build with B33-B35)
+- [ran] `npm test` 1196/1196 (`docs/bugbash/raw/logs/npmtest-final.log`); tsc exit 0; lint 0 errors, 4 warnings baseline (`lint-final.log`); build exit 0 (`build-final2.log`).
+- [ran] full run `final-run.log`: 564 passed, 41 failed, 155 skipped. All 41 triaged: harness D44/D48/D49/D50/D51, B34/B35 (fixed, rebuilt), D47, and D46 (Anthropic limit).
+- [ran] re-runs on the rebuilt server: `rerun1.log` 72 passed, 40 skipped, 0 failed (forms, two-tabs, voice, voice-mic, failures, short-titles, limits, month-view, redirects, time-edges); `rerun-sweep.log` laptop-light + laptop-dark 86/86, only soft overlap notes (D52).
+- [ran] `kitems.spec.ts` laptop-light 5/5 (`kitems.log`, K1 K7 K8 K14 K16). The server still logged "Anthropic error 400" during it, so these passed on the no-AI path.
+- [ran] client bundle: `.next/static` holds 3 JWTs, all role `anon`; no `sk-ant-`, `service_role` or server key names.
+- Not met: journeys 2, 3+7, 4, 8 and journey 6's rail ask need AI, blocked by the org limit (NEEDS-SID 0). They passed 8/8 earlier on 2026-11-29 on the B30-B32 build.
+- Cleanup [ran]: B's leftover Tangent "Get into debate phone-light mx1r6pox" and two "x" tasks deleted through `/api/path` and `/api/tasks` (200 each).
+
+## Phase 5 (done)
+- Report: `docs/bugbash/BUGBASH-REPORT.md` (verdict NOT YET: AI journeys can't pass until the Anthropic limit lifts).
+- Evidence logs copied to `docs/bugbash/raw/logs/` (gitignored, local).
+
+BUGBASH: COMPLETE
