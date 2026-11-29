@@ -160,3 +160,19 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** `.ui-task-title-button { width: fit-content }`; B13 only added block padding.
 - **Fix:** `min-width: 44px` in the same phone rule (`components/ui/ui.css`).
 - **Status:** fixed; `tap-targets.spec.ts` 15/15 at phone-light on the rebuilt server [ran].
+
+## B22 · Major · on a phone, Month shows nothing on a day with one or two steps
+- **Where:** Calendar → Month, phone (720px and under).
+- **Steps:** have one step on a day; open Month on a phone.
+- **Expected:** a short colour bar under the date (the phone design). **Actual:** the bar is 0px wide, so the day looks empty and the step can't be pressed or dragged; only days with "+N more" showed bars [ran] probe at 390px: `.cal-event` 0x5; `tests/bugbash/month-view.spec.ts` "a day with one step shows it" failed at phone-light ("hidden"), passed at laptop-light. Found by journey 6 (D39).
+- **Root cause:** on phones `.cal-event { width: 100% }` of `.cal-events`, and `.cal-events` sits in a centred column (`.cal-day { align-items: center }`), so it shrank to its contents; bars alone have no content width.
+- **Fix:** `.calendar-page .cal-events { align-self: stretch }` in the phone rule (`app/(app)/calendar/calendar.css`).
+- **Status:** fixed; `month-view.spec.ts` passes at phone-light and laptop-light on the rebuilt server [ran].
+
+## B23 · Minor · after dragging a step in Month, the next tap does nothing
+- **Where:** Calendar → Month, drag a step to another day (mouse or long press).
+- **Steps:** drag a step to another day; then tap any day or step.
+- **Expected:** the day panel (or the step) opens. **Actual:** the first tap is ignored; the second works [ran] probe: no click event from the drop; panel count 0 after the 1st click, 1 after the 2nd; `month-view.spec.ts` "after a drag, the next tap on a day opens it" failed before the fix. Found by journey 6.
+- **Root cause:** `useMonthDrag` skips the click that ends a drag with a flag cleared only by the next click. The drop moves the step to its new day before the click, so that click never reaches a step or a day and the flag stayed armed for the student's next tap. Escape-cancelling a drag armed it the same way.
+- **Fix:** the skip lasts until the end of the pointerup's task (the click a drag makes comes in that task); Escape arms it on the button's release (`components/calendar/useMonthDrag.ts`).
+- **Status:** fixed; `month-view.spec.ts` 3/3 (incl. a drag that ends on its own day still doesn't open the step) and `journey6.spec.ts` 2/2 on the rebuilt server [ran].
