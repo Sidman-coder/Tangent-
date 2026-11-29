@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { ArrowLeft, ArrowRight, Briefcase, GraduationCap, Mic, Square, Target, Trophy, X } from "lucide-react";
 import { useVoiceCapture } from "@/hooks/useVoiceCapture";
@@ -396,6 +396,15 @@ export default function NewPathDialog({ onCancel, onCreate, initialTitle, initia
   };
 
   const total = steps.length;
+
+  // Escape closes it, like Cancel (bug bash B11: it was the one modal that didn't).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
 
   return (
     <div className="tangents-intake-scrim" role="dialog" aria-modal="true" aria-label="Start a Tangent">
