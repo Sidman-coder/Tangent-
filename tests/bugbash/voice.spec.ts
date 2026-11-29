@@ -1,4 +1,4 @@
-import { test, expect, hasSession, storageFor } from "./helpers";
+import { test, expect, hasSession, storageFor, closeDailyQuestion } from "./helpers";
 
 // Bug bash K26: what the voice routes answer. Logs status codes and the
 // error shape only, never a token.
@@ -34,6 +34,7 @@ test.describe("voice UI, mic blocked", () => {
   test.skip(!hasSession("A"), "no session file for A");
   test.use({ storageState: storageFor("A") });
   test("a blocked mic says what to do", async ({ page }) => {
+    await closeDailyQuestion(page);
     await page.goto("/", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Say it" }).first().click();
     await expect(page.getByText(VOICE_MESSAGES).first()).toBeVisible({ timeout: 10_000 });

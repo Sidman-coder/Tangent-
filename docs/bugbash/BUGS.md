@@ -256,3 +256,11 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** `propose` passed on whatever `handleVoiceText` drafted; when plan generation fails it falls back to one generic task (`lib/voice-handler.ts`, "Plan requested:"), which isn't a round. Only `schedule` checked the draft belonged to the project.
 - **Fix:** `isProjectDraft` (`lib/round-review.ts`: has steps, every op points at the project) used by `propose` (answers 503 "Couldn't plan round N just now. Try again in a little while.") and `schedule`; the sheet shows the server's message.
 - **Status:** fixed; `lib/round-review.test.ts` "isProjectDraft" failed before (not a function), passes after [ran].
+
+## B34 · Minor · Calendar's background labels log a 502 whenever the AI can't answer
+- **Found by:** final full run, `two-tabs.spec.ts` (phone-light), while the Anthropic key was at its limit.
+- **Steps:** open Calendar with a long task title while the AI is unavailable (org limit, or the student's own AI budget used up).
+- **Expected:** full titles, no error. **Actual:** [ran] trace `test-results/two-tabs-…-phone-light/trace.zip`: `POST /api/short-titles` 502, console "Failed to load resource: … 502 (Bad Gateway)" on every visit; `tests/bugbash/short-titles.spec.ts` received 502.
+- **Root cause:** the route answered 502 when the label call failed, though labels are a background nicety the student never asked for and the client already skips a failed batch (`lib/short-titles.ts`).
+- **Fix:** answer 200 `{ ok: false, labels: {} }`; the page keeps the full titles.
+- **Status:** fixed; `tests/bugbash/short-titles.spec.ts` failed before (502) [ran]; passes after the rebuild (Phase 4).
