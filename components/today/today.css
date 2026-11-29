@@ -259,6 +259,9 @@
 /* R3 3.2: Past due bar, time groups, project blocks, Now line */
 .today-section-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
 .today-fresh:has(.today-step-split) { flex-basis: 100%; }
+/* B18: a grid item; without min-width 0 a long title's nowrap header widened
+   the whole day past the phone's edge instead of ellipsizing. */
+.today-block { min-width: 0; }
 .today-block + .today-block { margin-top: var(--s-2); }
 .today-now { position: relative; display: flex; align-items: center; gap: var(--s-2); margin: var(--s-1) 0; color: var(--red); font-size: 12px; font-variant-numeric: tabular-nums; }
 .today-now::after { content: ""; flex: 1; height: 1px; background: var(--red); order: 1; }

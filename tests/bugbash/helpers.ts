@@ -36,8 +36,12 @@ export function watch(page: Page, opts: { allowStatus?: (url: string, status: nu
 }
 
 /** Sideways scroll, in px (0 is good). */
+// Measured against the viewport the test set, not innerWidth: an emulated
+// phone (isMobile) widens its layout viewport to fit wide content and zooms
+// the page out, so innerWidth grows with the overflow and hides it (D36).
 export async function sidewaysScroll(page: Page): Promise<number> {
-  return page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - window.innerWidth));
+  const set = page.viewportSize()?.width;
+  return page.evaluate((w) => Math.max(0, document.documentElement.scrollWidth - (w ?? window.innerWidth)), set);
 }
 
 export { base as test, expect };

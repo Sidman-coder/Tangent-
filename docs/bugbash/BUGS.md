@@ -126,4 +126,13 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Evidence [ran]:** `tests/bugbash/failures.spec.ts` "every /api/* 500" and "timeout" on the old build: `/calendar`, `/projects/school`, `/tasks` `busy: true` at phone-light and laptop-light.
 - **Root cause:** `AppStateProvider` records `error` when the load fails, but these pages only check `!state`, so they show the loading state until data arrives.
 - **Fix:** a shared `components/ui/LoadError.tsx` (EmptyState: "Can't reach Tangent right now. Your things are safe. Tangent keeps trying on its own." and a "Try again" button) replaces the skeleton when `!state && error`. The provider keeps polling every 4 s, so the page fills in by itself when the connection returns. The spec now also requires the message on these pages. Same run: the back/reload test closes Home's daily question first (D34), a test issue.
-- **Status:** fixed; `failures.spec.ts` 12/12 at phone-light and laptop-light [ran]. Screenshots scratchpad `b17-phone_tasks.png`, `b17-laptop_calendar.png`.
+- **Status:** fixed e7a3d1e; `failures.spec.ts` 12/12 at phone-light and laptop-light [ran]. Screenshots scratchpad `b17-phone_tasks.png`, `b17-laptop_calendar.png`.
+
+## B18 · Major · a long task or project name makes Home wider than a phone
+- **Where:** Home (`/`), Today's time groups, phone.
+- **Steps:** as B, add a task today with a 480-character name in a project with a long name; open Home at 390px.
+- **Expected:** the page fits the screen; the project header ellipsizes and the title wraps. **Actual:** Home is 914px wide on a 390px phone, so the phone zooms the whole page out (522px sideways at the set viewport).
+- **Evidence [ran]:** `tests/bugbash/time-edges.spec.ts` "200 tasks and 15 projects" (390 `/` sideways 517px) and the new "long project name on Today › Home stays on screen" (received 522 before the fix).
+- **Root cause:** `.today-block` is a grid item in `.today-section` with the default `min-width: auto`, so the track grows to the min-content of its nowrap project header and the title row instead of ellipsizing.
+- **Fix:** `.today-block { min-width: 0; }` in `components/today/today.css`. The test harness also measured sideways scroll against `innerWidth`, which an emulated phone widens to fit the content; it now uses the set viewport (D36).
+- **Status:** fixed; the B18 test passes at phone-light and laptop-light on the rebuilt server [ran].
