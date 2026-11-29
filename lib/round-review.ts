@@ -285,6 +285,13 @@ export function startDate(choice: StartChoice, today: string): string {
 
 type Op = ChangeSet["ops"][number];
 
+/** A draft is this project's round only when it has steps and every op points
+ *  at the project. When planning fails, the pipeline falls back to one loose
+ *  "Plan round 2 of my…" task; that isn't a round (bug bash B33). */
+export function isProjectDraft(ops: readonly Op[], planId: string): boolean {
+  return ops.some((o) => o.op === "add_task") && ops.every((o) => ("plan_id" in o ? o.plan_id === planId : false));
+}
+
 /** The proposed round, moved so its first step lands on `start`. The plan's
  *  round line (an update_plan op) moves with it, so the round number and its
  *  start date are confirmed, and undone, with the steps. */

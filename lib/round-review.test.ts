@@ -15,7 +15,7 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
 });
 
 void (import("./round-review") as Promise<typeof import("./round-review")>).then(
-  ({ roundFacts, factLines, readQuestions, fallbackQuestions, answerFacts, startDate, shiftRound, withRoundOp, START_QUESTION_ID, namedStep, reviewChangeNote, roundChangeLine }) => {
+  ({ roundFacts, factLines, readQuestions, fallbackQuestions, answerFacts, startDate, shiftRound, withRoundOp, START_QUESTION_ID, namedStep, reviewChangeNote, roundChangeLine, isProjectDraft }) => {
     const round = { n: 1, startedOn: "2026-11-02" };
     const steps = [
       { id: "a", title: "Two-pointer drills", date: "2026-11-02", completed: true, completedAt: "2026-11-02T20:00:00Z" },
@@ -35,6 +35,18 @@ void (import("./round-review") as Promise<typeof import("./round-review")>).then
       { taskId: "d", kind: "not_today", code: "too_tired" },
       { taskId: "d", kind: "skipped", code: "skipped" },
     ];
+
+    test("isProjectDraft: a failed plan's single 'Plan round 2 of my…' task is not a round (bug bash B33)", () => {
+      const step = { op: "add_task", plan_id: "p1", title: "Practice the intro", date: "2026-12-01", time: "16:00" } as never;
+      const line = { op: "update_plan", plan_id: "p1", description: "Round: 2 · started 2026-12-01" } as never;
+      const fallback = { op: "add_task", title: "Plan round 2 of my \"Speaking\" project", date: "2026-11-29", time: "09:00", notes: "Plan requested: …" } as never;
+      assert.equal(isProjectDraft([step, line], "p1"), true);
+      assert.equal(isProjectDraft([fallback], "p1"), false);
+      assert.equal(isProjectDraft([fallback, line], "p1"), false);
+      assert.equal(isProjectDraft([{ ...(step as object), plan_id: "p2" } as never], "p1"), false);
+      assert.equal(isProjectDraft([line], "p1"), false, "no steps is no round");
+      assert.equal(isProjectDraft([], "p1"), false);
+    });
 
     test("roundFacts: counts done, late, missed, moved and check-ins from the data", () => {
       const f = roundFacts(steps, codes, round, "2026-11-10");

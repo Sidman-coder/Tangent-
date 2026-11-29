@@ -8,7 +8,8 @@ import { splitProjectNotes } from "@/lib/project-notes";
 import { handleVoiceText } from "@/lib/voice-handler";
 import { trackEvent } from "@/lib/analytics";
 import { previewFor } from "@/lib/pipeline/drafting";
-import { answerFacts, reviewChangeNote, shiftRound, withRoundOp, type ReviewAnswer } from "@/lib/round-review";
+import type { ChangeSet } from "@/lib/pipeline/changeset";
+import { answerFacts, isProjectDraft, reviewChangeNote, shiftRound, withRoundOp, type ReviewAnswer } from "@/lib/round-review";
 
 // Round 4 §3.4: the round review. GET says whether a project's round is ready
 // for review and how it went (from step event codes only, never the student's
@@ -86,7 +87,14 @@ export const POST = withUser(async (request: Request) => {
     const context = `How round ${r.round.n} went: ${r.summary}${said.length ? ` What the student said in the review: ${said.join(" ")}` : ""}${openLine} Plan the next week only: 3 to 7 steps that build on what's done, sized to how it went. When a step is there because of something they said in the review, its why says so ("You said more practice, so…").`;
     const extraOps = withRoundOp([], planId, r.plan.description, { n: r.next, startedOn: r.today }) ?? undefined;
     const reviewNote = reviewChangeNote(answers, r.next) || undefined;
-    return handleVoiceText(text, { forcePlan: true, preview: true, source: "typed", projectId: planId, context, extraOps, reviewNote });
+    const res = await handleVoiceText(text, { forcePlan: true, preview: true, source: "typed", projectId: planId, context, extraOps, reviewNote });
+    // B33: when planning fails the pipeline drafts one loose "Plan round N of my…"
+    // task. Offering that as the round ends in "Draft not found"; say so instead.
+    const data = (await res.clone().json().catch(() => null)) as { action?: string; changeSet?: { ops?: ChangeSet["ops"] } } | null;
+    if (data?.action === "preview" && !isProjectDraft(data.changeSet?.ops ?? [], planId)) {
+      return NextResponse.json({ ok: false, error: `Couldn't plan round ${r.next} just now. Try again in a little while.` }, { status: 503 });
+    }
+    return res;
   }
 
   if (body.action === "schedule") {
@@ -96,7 +104,7 @@ export const POST = withUser(async (request: Request) => {
     if (start < r.today) return NextResponse.json({ ok: false, error: "Pick today or later" }, { status: 400 });
     const cs = await getChangeSet(id);
     // Only this project's own draft: every op must point at it.
-    const ours = cs?.ops.every((o) => ("plan_id" in o ? o.plan_id === planId : false));
+    const ours = cs ? isProjectDraft(cs.ops, planId) : false;
     if (!cs || cs.status !== "draft" || !ours) return NextResponse.json({ ok: false, error: "Draft not found" }, { status: 404 });
     const saved = await saveChangeSet({ ...cs, ops: shiftRound(cs.ops, start) });
     return NextResponse.json({ ok: true, changeSet: saved, preview: await previewFor(saved, r.today), hasRoundOp: saved.ops.some((o) => o.op === "update_plan") });

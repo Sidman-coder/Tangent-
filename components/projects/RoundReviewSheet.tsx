@@ -132,7 +132,10 @@ export default function RoundReviewSheet({ open, onClose, projectId, onChanged, 
       if (data.action === "preview" && cs) {
         setDraft(cs);
         setPhase("start");
-      } else setPhase("error");
+      } else {
+        setError(typeof data.error === "string" ? data.error : null);
+        setPhase("error");
+      }
     } catch {
       setPhase("error");
     }
@@ -235,7 +238,7 @@ export default function RoundReviewSheet({ open, onClose, projectId, onChanged, 
       {phase === "loading" && <p className="round-sheet-status" role="status">Looking at how the round went…</p>}
       {phase === "error" && (
         <div className="round-sheet-status" role="alert">
-          <p>Couldn&apos;t load the review just now.</p>
+          <p>{error ?? "Couldn't load the review just now."}</p>
           <Button size="sm" variant="secondary" onClick={onClose}>Close</Button>
         </div>
       )}

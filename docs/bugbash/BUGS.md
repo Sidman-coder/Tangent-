@@ -248,3 +248,11 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** four toggles (calendar day panel, AgendaView, TodayRow, TaskRow) flipped their aria-label with the state as well as setting aria-pressed.
 - **Fix:** constant `Done: <title>` name; aria-pressed carries the state. `tests/bugbash/journey6.spec.ts` now un-ticks with `{ name: "Done: …", pressed: true }`.
 - **Status:** fixed; `lib/done-toggle.test.ts` failed before (calendar page still flipped its name), passes after [ran].
+
+## B33 · Major · When planning fails, Round 2 offers a one-step fake round, then says "Draft not found"
+- **Found by:** final full run, journey 7 (phone-light), while the Anthropic key was at its usage limit (NEEDS-SID 0).
+- **Steps:** finish a project's round, open the review, press Start round 2 while the AI can't plan.
+- **Expected:** a plain "couldn't plan right now" message. **Actual:** [ran] trace `test-results/journeys-ai-…-Confirm-then-the-project-phone-light/trace.zip`: `POST /api/rounds propose` answered a draft of one loose task titled `Plan round 2 of my "…" project` (no project), the sheet offered it as round 2, and `schedule` answered 404 "Draft not found".
+- **Root cause:** `propose` passed on whatever `handleVoiceText` drafted; when plan generation fails it falls back to one generic task (`lib/voice-handler.ts`, "Plan requested:"), which isn't a round. Only `schedule` checked the draft belonged to the project.
+- **Fix:** `isProjectDraft` (`lib/round-review.ts`: has steps, every op points at the project) used by `propose` (answers 503 "Couldn't plan round N just now. Try again in a little while.") and `schedule`; the sheet shows the server's message.
+- **Status:** fixed; `lib/round-review.test.ts` "isProjectDraft" failed before (not a function), passes after [ran].
