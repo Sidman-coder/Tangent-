@@ -23,6 +23,7 @@ import {
   cleanSplit,
   fallbackSplit,
   placeSmallerSteps,
+  notTodayFloor,
   planFreshStart,
   planMissReplan,
   planNotToday,
@@ -34,7 +35,7 @@ export const dynamic = "force-dynamic";
 // Too big asks Claude for smaller steps.
 export const maxDuration = 60;
 
-type Body = { action?: string; taskId?: string; steps?: unknown; reason?: unknown; feel?: unknown; time?: unknown; note?: unknown };
+type Body = { action?: string; taskId?: string; steps?: unknown; notToday?: unknown; reason?: unknown; feel?: unknown; time?: unknown; note?: unknown };
 
 // Round 4 §3.4: the check-in after Done. Codes only in step_events; the
 // optional words stay on the student's own step, as a HOW IT WENT line.
@@ -71,7 +72,7 @@ function plural(n: number): string {
 const isNotTodayReason = (v: unknown): v is NotTodayReason => typeof v === "string" && (NOT_TODAY_REASONS as readonly string[]).includes(v);
 
 export const POST = withUser(async (request: Request) => {
-  const { action, taskId, steps, reason, feel, time, note } = (await request.json().catch(() => ({}))) as Body;
+  const { action, taskId, steps, notToday, reason, feel, time, note } = (await request.json().catch(() => ({}))) as Body;
   const [tasks, { cap }, now] = await Promise.all([getAllTasks(), studentCapacity(), studentNow()]);
   const ctx = { now, cap };
 
@@ -151,7 +152,8 @@ export const POST = withUser(async (request: Request) => {
     // A deadline, a repeating task or a Path step stays: only the original
     // knows that date or link, so the pieces go alongside it.
     const keepOriginal = !isMovable(task) || isDueOnly(task) || Boolean(task.pathNodeId);
-    const placed = placeSmallerSteps(tasks, task, pieces, ctx);
+    // Bug bash K6: "Not today" then "Too big": the pieces start tomorrow at the earliest.
+    const placed = placeSmallerSteps(tasks, task, pieces, ctx, notToday === true ? notTodayFloor(task, ctx.now.date) : undefined);
     const added: Task[] = [];
     if (task.planId) {
       const fresh = placed.map(({ planId: _plan, ...rest }) => rest);

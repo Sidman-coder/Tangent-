@@ -278,14 +278,16 @@ export function placeSmallerSteps(
   tasks: Task[],
   original: Task,
   pieces: SmallerStep[],
-  { now, cap }: Context
+  { now, cap }: Context,
+  /** Bug bash K6: the first day allowed, when the split came from Not today. */
+  from?: string
 ): Omit<Task, "id">[] {
   let working = tasks.filter((t) => t.id !== original.id);
   // Review 2026-11-28: a step already moved off today ("Not today" to Sunday)
   // had its first piece put back on today, and the next pieces six days on.
   // The pieces start no earlier than the step's own day and stay within two
   // days of each other when there's room.
-  let earliest = original.date > now.date ? original.date : now.date;
+  let earliest = [original.date, now.date, from ?? ""].reduce((a, b) => (b > a ? b : a));
   return pieces.map((piece, i) => {
     const near = { now, cap, minutes: piece.minutes, earliest, preferredDate: earliest };
     const placed = placeTask(working, { ...near, latest: addDaysYMD(earliest, 2) }) ??
