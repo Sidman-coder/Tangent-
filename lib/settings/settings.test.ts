@@ -69,6 +69,9 @@ void Promise.all([import("./routes") as Promise<Routes>, import("./notification-
       assert.ok(exp.EXPORT_TABLES.includes("canvas_feeds"));
       // Round 6: check-in codes are the student's data too.
       assert.ok(exp.EXPORT_TABLES.includes("step_events"));
+      // Bug bash K27: every table a student owns rows in, including the action
+      // log, AI activity and pending confirmations.
+      for (const t of ["events", "ai_usage", "pending_confirmations"]) assert.ok(exp.EXPORT_TABLES.includes(t), `${t} is exported`);
       const feed = exp.redactExportRow("canvas_feeds", {
         user_id: "u",
         ics_url: "https://x.instructure.com/feeds/calendars/user_SECRET.ics",
