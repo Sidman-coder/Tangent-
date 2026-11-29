@@ -93,10 +93,32 @@ export const TIME_BOUND_DAYS = 10;
  *  Chem final"). A fact tied to a moment expires once that moment has passed;
  *  lasting facts ("starts early rather than waiting") never do. */
 export function isExpiredFact(fact: Pick<RankableFact, "text" | "timestamp" | "lastConfirmedAt">, now: Date): boolean {
-  if (!TIME_BOUND.test(fact.text)) return false;
   const t = Math.max(Date.parse(fact.timestamp) || 0, fact.lastConfirmedAt ? Date.parse(fact.lastConfirmedAt) || 0 : 0);
   if (!t) return false;
+  // Bug bash K11: "SAT is on November 21" stayed in every plan after the 21st.
+  const dates = factDates(fact.text, new Date(t));
+  if (dates.length) return dates.every((d) => d < now.toISOString().slice(0, 10));
+  if (!TIME_BOUND.test(fact.text)) return false;
   return (now.getTime() - t) / 86_400_000 > TIME_BOUND_DAYS;
+}
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MONTH_DAY = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/gi;
+const SLASH_DATE = /(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])(?!\s*(?:hours?|hrs?|cups?|of)\b)/g;
+
+/** The calendar dates a fact names (YYYY-MM-DD), each in the first year that
+ *  puts it no more than two months before the day it was said. */
+export function factDates(text: string, said: Date): string[] {
+  const out: string[] = [];
+  const add = (m: number, d: number) => {
+    if (m < 1 || m > 12 || d < 1 || d > 31) return;
+    let y = said.getUTCFullYear();
+    if (Date.UTC(y, m - 1, d) < said.getTime() - 60 * 86_400_000) y += 1;
+    out.push(`${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
+  };
+  for (const x of Array.from(text.matchAll(MONTH_DAY))) add(MONTHS.indexOf(x[1].slice(0, 3).toLowerCase()) + 1, Number(x[2]));
+  for (const x of Array.from(text.matchAll(SLASH_DATE))) add(Number(x[1]), Number(x[2]));
+  return out;
 }
 
 function confidenceOf(f: RankableFact): number {

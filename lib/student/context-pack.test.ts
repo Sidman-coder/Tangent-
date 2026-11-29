@@ -116,6 +116,19 @@ void (import("./context-pack") as Promise<Pack>).then((p) => {
     assert.deepEqual(kept, ["You prefer to start early"]);
   });
 
+  test("K11: a fact with a calendar date expires the day after it, read from the year it was said", () => {
+    const now = new Date("2026-11-28T12:00:00Z");
+    const said = (text: string, iso: string) => ({ ...fact(text, text), timestamp: iso });
+    assert.equal(p.isExpiredFact(said("SAT is on November 21", "2026-11-10T00:00:00Z"), now), true);
+    assert.equal(p.isExpiredFact(said("Chem final on 11/20", "2026-11-10T00:00:00Z"), now), true);
+    assert.equal(p.isExpiredFact(said("Debate tournament Dec 12", "2026-11-25T00:00:00Z"), now), false);
+    assert.equal(p.isExpiredFact(said("Recital on November 28", "2026-11-20T00:00:00Z"), now), false, "today is not past");
+    // Said in December about January: next year's January.
+    assert.equal(p.isExpiredFact(said("AP exam prep starts Jan 10", "2025-12-20T00:00:00Z"), new Date("2026-01-05T12:00:00Z")), false);
+    assert.equal(p.isExpiredFact(said("You focus for 1/2 hour at a time", "2026-01-01T00:00:00Z"), now), false, "a fraction is not a date");
+    assert.equal(p.isExpiredFact(said("You prefer mornings", "2026-01-01T00:00:00Z"), now), false);
+  });
+
   test("fitBudget: drops the least important first, never the kept ones", () => {
     const sections = [
       { key: "today", text: "TODAY: Sunday", priority: KEEP },
