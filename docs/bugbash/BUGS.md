@@ -232,3 +232,11 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** `noticedHabits` (lib/student/observations.ts) joined the best hours busiest-first, and rounded the follow-through rate into "N in 10" even at 10. The hours themselves are in the student's timezone (lib/student/step-events.ts), so they are right; B's test runs happened overnight.
 - **Fix:** the student-facing lines only: hours in clock order; a rate that rounds to 10 reads "every" (all) or "nearly every". The AI's context lines are unchanged.
 - **Status:** fixed; `lib/student/behaviour.test.ts` B30 test failed before (showed the exact live text), passes after [ran].
+
+## B31 · Minor · A project activity promises "It'll ask before suggesting anything" above steps it already suggested
+- **Found by:** heuristic test, finding F04.
+- **Steps:** as B, open a project whose activity ("Speech class") has no detail and a suggested move under it.
+- **Expected:** no promise the screen contradicts. **Actual:** "Tangent doesn't know what this is yet. It'll ask before suggesting anything." directly above "Watch two recorded debate rounds" [ran] site crawl snapshot, `user-simulation-tests/heuristic/results/shots-2026-11-29/project.png`.
+- **Root cause:** `WorkCard` (components/path/PathPlan.tsx) showed the full unknown-activity note whenever the activity had no detail, whatever was under it.
+- **Fix:** `unknownWorkNote(ideaCount)` (lib/path-format.ts): the "ask before suggesting" half shows only while nothing is suggested. Steps nesting under "What you already do" is the project model (moves branch off what the student already does), so it stays.
+- **Status:** fixed; `lib/path-format.test.ts` failed before (no such rule), passes after [ran].
