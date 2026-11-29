@@ -49,7 +49,8 @@ export async function sidewaysScroll(page: Page): Promise<number> {
 export async function closeDailyQuestion(page: Page) {
   const q = page.getByRole("dialog", { name: "One question" });
   await page.addLocatorHandler(q, async () => {
-    await q.getByRole("button", { name: "Not now" }).click();
+    // It can close between the check and the click (another wait saw it too).
+    await q.getByRole("button", { name: "Not now" }).click({ timeout: 3_000 }).catch(() => undefined);
   });
 }
 

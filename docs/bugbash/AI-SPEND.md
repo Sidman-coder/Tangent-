@@ -9,3 +9,7 @@ Estimated from the app's own cost table (`lib/ai/call.ts` estimates) and call co
 | Phase 2.8 | `injection.spec.ts` (3 asks + task tidy) | B 5 | $0.0081 | $0.0242 |
 
 Measured, not estimated, from here on: each account's own `/api/export` → `tables.ai_usage[].est_cost_usd` (the app's cost table), summed before and after each AI spec [ran] `scratchpad/spend.mjs`.
+| Phase 2.9 | journeys 5, 6 (Today/Calendar side calls) | B | $0.0036 | $0.0278 |
+| Phase 2.9 | `journeys-ai.spec.ts` run 1 (journeys 2, 3, 4, 7, 8; phone + laptop) | B | $0.0629 | $0.0907 |
+| Phase 3 | `journeys-ai.spec.ts` run 2 (after B24, B25) | B | $0.1555 | $0.2462 |
+| Phase 3 | `journeys-ai.spec.ts` run 3 (8/8 pass) | B | $0.1644 | $0.4106 |
