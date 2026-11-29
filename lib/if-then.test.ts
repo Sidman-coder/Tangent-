@@ -89,10 +89,16 @@ void Promise.all([
     assert.deepEqual(noteParts(notes)?.map((p) => p.label), ["Why", "Because"]);
     assert.equal(noteParts("WHEN: At 4:30 PM Monday, then brainstorm.", true), null);
     const [card] = stepCards([{ op: "add_task", title: "Brainstorm angles", date: "2026-11-23", time: "16:30", notes }]);
-    assert.equal(card.ifThen, "At 4:30 PM Monday, then 45 min: brainstorm angles.");
+    assert.equal(card.ifThen, "Monday at 4:30 PM, 45 min: brainstorm angles.", "K12: stored old wording shows the new way");
     assert.equal(card.why, "Monday is clear after school.");
     // Moved in the draft's edit mode: the card says where it is now.
     const [moved] = stepCards([{ op: "add_task", title: "Brainstorm angles", date: "2026-11-24", time: "18:00", notes }]);
     assert.equal(moved.ifThen, "Tuesday at 6:00 PM: brainstorm angles.");
+  });
+  test("K12: a step saved with the old wording reads the new way", () => {
+    const step = { title: "Inventory your top robotics projects", date: "2026-11-28", time: "19:00" };
+    assert.equal(ifThenFor("At 7:00 PM Saturday, then inventory your top robotics projects.", step), "Saturday at 7:00 PM: inventory your top robotics projects.");
+    assert.equal(ifThenFor("At 7:00 PM Saturday, then 45 min: inventory your top robotics projects.", step), "Saturday at 7:00 PM, 45 min: inventory your top robotics projects.");
+    assert.equal(ifThenFor("Saturday at 7:00 PM: inventory your top robotics projects.", step), "Saturday at 7:00 PM: inventory your top robotics projects.");
   });
 });

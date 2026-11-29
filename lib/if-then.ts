@@ -98,6 +98,10 @@ export function ifThenFits(line: string, step: IfThenStep): boolean {
 
 /** The stored line when it still fits the step's slot; otherwise the plain time line for where the step is now. */
 export function ifThenFor(stored: string | undefined, step: IfThenStep): string {
+  // Bug bash K12: steps saved before the review 2026-11-28 wording still
+  // read "At 7:00 PM Saturday, then inventory…". Say them the new way.
+  const old = stored ? /^At (\d{1,2}:\d{2} [AP]M) (\w+day), then (?:(\d+) min: )?(.+)$/.exec(stored) : null;
+  if (old && stored && ifThenFits(stored, step)) return `${old[2]} at ${old[1]}${old[3] ? `, ${old[3]} min` : ""}: ${old[4]}`;
   if (stored && ifThenFits(stored, step)) return stored;
   return ifThenLine(step, []);
 }
