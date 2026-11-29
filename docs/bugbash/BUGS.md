@@ -41,3 +41,17 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Evidence [ran]:** `npm audit --omit=dev` lists 26 Next advisories (1 critical) and postcss (bundled by Next). 14.2.35 is the last 14.x (`npm view next versions`); the fix is Next 15/16, which brings React 19 and async `cookies()`/`headers()`.
 - **Exposure [code]:** on Vercel, not Windows-hosted; no `"use server"` actions; no `images`/`rewrites` in `next.config.mjs` (local images only); middleware is the auth gate.
 - **Status:** NEEDS-SID item 3 (a framework upgrade isn't a smallest fix and can't be proven safe unattended).
+
+## B7 · Major security · no per-student or per-IP request limits
+- **Evidence [code]:** before this fix, only failed passwords (`lib/auth/password.ts`, 5 per 15 min) and the daily AI budget (`lib/ai/call.ts`) were limited. One tab or script could send unlimited AI calls up to the budget, unlimited writes, and unlimited code checks or sign-up emails. Supabase's per-IP limits see Vercel's IP for server-side calls, so they don't tell students apart.
+- **Fix:** `lib/rate-limit.ts` (sliding window, in memory, no schema) applied in `middleware.ts`. AI routes: 30/min per student, 300/min per IP. Writes: 150/min per student, 1500/min per IP. Sign-in routes: 10 per 10 min per email, 60 per 10 min per IP. Over: `429 {code:"rate_limited", error:"That's a lot at once. Wait a minute, then try again."}` with `Retry-After`. Reads aren't limited. Test `lib/rate-limit.test.ts`; live `tests/bugbash/limits.spec.ts`.
+- **Status:** fixing.
+
+## B8 · Major security · text fields had no server-side length limit
+- **Evidence [code]:** only some routes trimmed (`facts` 300, context import 80,000, changesets 20,000). Task titles, notes, chat messages and settings fields reached the database at any length.
+- **Fix:** `lib/text-limits.ts` checked once in `withUser` (every signed-in route). Titles, names and ids: 500. Notes, messages, pasted text: 20,000. Anything else: 10,000. Context import: 80,000. Whole body: 1 MB. Over: `413 {code:"too_long", error:"That's too long to save. Shorten it and try again."}`; nothing is cut quietly. Test `lib/text-limits.test.ts`; live `tests/bugbash/limits.spec.ts`.
+- **Status:** fixing.
+
+## B9 · Minor · no "Report a problem" in Help and privacy
+- **Fix:** a "Report a problem" row on `/settings/privacy` (Get help) opens `mailto:tangentai.admin@gmail.com` with the page the student came from and the local time; no name, email or content.
+- **Status:** fixing.
