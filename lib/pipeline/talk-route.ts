@@ -48,6 +48,9 @@ export type TalkOptions = {
 export const EXPLICIT_PLAN =
   /\b(?:plan (?:it|this|that)(?: (?:out|for me|into my (?:calendar|week)))?|plan (?:out )?my\b|(?:put|add|get) (?:it|this|that|these|them) (?:on|in|into|to) my (?:calendar|schedule|week)|(?:make|build|create|give|draw up|write)(?: me)? (?:a |an |my )?(?:study )?(?:schedule|plan|timetable|calendar)\b|schedule (?:it|this|that|them|these)\b|map (?:it |this |that )?out\b|map out\b|turn (?:it|this|that) into (?:a )?(?:plan|schedule|steps))/i;
 
+/** "Plan: <goal>": what "Start this" on a Tangent sends (lib/tangent-start.ts). */
+const PLAN_LABEL = /^plan\s*:\s*\S/i;
+
 /** "Plan the next round of…", "add more steps to…": explicit for a project. */
 const EXTEND_EXPLICIT =
   /^(?:(?:please|can you|could you)\s+)?(?:add|plan|schedule|make|build|create|break|extend|continue|set up|map out)\b|\b(?:next round|next steps?|more steps|another round|round \d|keep going)\b/i;
@@ -96,7 +99,7 @@ export function routeMessage(text: string, opts: TalkOptions = {}): TalkRoute {
 
   if (opts.planThis) return { kind: projectId ? "extend" : "plan", projectId, schedulable: false };
 
-  if (EXPLICIT_PLAN.test(s)) return { kind: projectId ? "extend" : "plan", projectId, schedulable: false };
+  if (EXPLICIT_PLAN.test(s) || PLAN_LABEL.test(s)) return { kind: projectId ? "extend" : "plan", projectId, schedulable: false };
 
   // Overnight 2 (Jordan sim): a report on a step is never new work.
   if (isProgressReport(s)) return { kind: "report", projectId, schedulable: false };

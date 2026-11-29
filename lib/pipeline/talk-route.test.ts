@@ -58,6 +58,17 @@ void (import("./talk-route") as Promise<typeof import("./talk-route")>).then(({ 
     }
   });
 
+  // Bug bash B25: "Start this" on a Tangent's move sends "Plan: <move>. …"
+  // (lib/tangent-start.ts) to be planned (Round 4 4.4). Talk first answered it
+  // and asked "Want me to plan it?" again.
+  test("'Plan: …' (Start this on a Tangent) is a request to plan", () => {
+    const start = "Plan: Watch two recorded debate rounds. It's a move in my Get into debate Tangent, toward Compete in a debate tournament. Take notes on how speakers open. I can give it about 3 hours a week.";
+    for (const scope of SCOPES) assert.equal(routeMessage(start, { scope }).kind, "plan", scope);
+    assert.equal(routeMessage("plan: chem final review", {}).kind, "plan");
+    // A plan word elsewhere is still talk.
+    assert.equal(routeMessage("my plan is to get better at chess", {}).kind === "plan", false);
+  });
+
   test("a goal message is talk, never a plan, until asked", () => {
     const r = routeMessage("help me get better at competitive programming");
     assert.equal(r.kind, "answer");
