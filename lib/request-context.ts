@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { apiError } from "@/lib/api-error";
+import { MAX_BODY_BYTES, TOO_LONG_MESSAGE, tooLongField } from "@/lib/text-limits";
 import { isOwnerEmail } from "@/lib/auth/access";
 import { UNDER_13_API_ERROR, WAITLIST_API_ERROR, accessOf } from "@/lib/auth/gate";
 
@@ -126,6 +127,28 @@ export function currentUserIsOwner(): boolean {
 /** Wraps a Route Handler so it runs as the signed-in, allowlisted student.
  *  Responds 401/403 itself otherwise. The middleware already enforces this;
  *  checking again here keeps each route safe on its own. */
+/** Bug bash Phase 2: every JSON body is checked against lib/text-limits.ts
+ *  before the route runs. Over a limit: 413 with a plain sentence. The body is
+ *  read once here and handed on as a fresh Request. */
+async function withinTextLimits(req: Request): Promise<Request | Response> {
+  if (req.method === "GET" || req.method === "HEAD" || !(req.headers.get("content-type") ?? "").includes("application/json")) return req;
+  const text = await req.text();
+  const tooLong = () => NextResponse.json({ ok: false, code: "too_long", error: TOO_LONG_MESSAGE }, { status: 413 });
+  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return tooLong();
+  let parsed: unknown = undefined;
+  try {
+    parsed = text ? JSON.parse(text) : undefined;
+  } catch {
+    /* not JSON after all: the route answers its own 400 */
+  }
+  const hit = parsed === undefined ? null : tooLongField(new URL(req.url).pathname, parsed);
+  if (hit) {
+    console.warn(`[limits] ${new URL(req.url).pathname} ${hit.field}: ${hit.length} > ${hit.limit}`);
+    return tooLong();
+  }
+  return new Request(req.url, { method: req.method, headers: req.headers, body: text });
+}
+
 export function withUser(
   handler: (req: Request) => Promise<Response> | Response
 ): (req: Request) => Promise<Response> {
@@ -146,6 +169,9 @@ export function withUser(
         { status: 403 }
       );
     }
+    const checked = await withinTextLimits(req);
+    if (checked instanceof Response) return checked;
+    req = checked;
     return runIn({ userId: user.id, email: user.email ?? "", db }, async () => {
       // Bug bash B1/B3: a route that throws answered an empty 500 (the app
       // read "Unexpected end of JSON input"). Now a plain sentence; the
