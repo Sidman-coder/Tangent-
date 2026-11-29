@@ -109,6 +109,19 @@ void (import("./follow-ups") as Promise<FU>).then((fu) => {
     );
   });
 
+  // Bug bash B26: "assignments" is the first choice this question offers, but it
+  // reads as vague ("a big test", "some stuff"), so the answer was dropped and
+  // the student was told "No problem. Tangent will leave that one."
+  test("replyFor: picking one of the choices the question offers is an answer", () => {
+    const q = followUpById("fuSlipForget", [])!;
+    assert.deepEqual(replyFor(q, "assignments"), { kind: "fact", fact: "What you forget most: assignments" });
+    assert.deepEqual(replyFor(q, "Assignments."), { kind: "fact", fact: "What you forget most: assignments" });
+    assert.equal(replyFor(q, "dates").kind, "fact");
+    // Still let go: vague words the question didn't offer.
+    assert.deepEqual(replyFor(q, "stuff"), { kind: "empty" });
+    assert.deepEqual(replyFor(q, "a big test"), { kind: "empty" });
+  });
+
   test("replyFor: a sensitive answer is never kept as a fact (teen privacy)", () => {
     const q = pickFollowUp([], [])!;
     assert.deepEqual(replyFor(q, "chem, my anxiety gets really bad before tests"), { kind: "sensitive" });

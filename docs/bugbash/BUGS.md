@@ -192,3 +192,11 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** "Start this" sends "Plan: <goal>" (`lib/tangent-start.ts`); Round 5A's talk-first routing (`lib/pipeline/talk-route.ts`) didn't count that label as a request to plan.
 - **Fix:** `PLAN_LABEL` (`/^plan\s*:\s*\S/i`) routes like an explicit plan request.
 - **Status:** fixed; `lib/pipeline/talk-route.test.ts` B25 test failed before, passes after; server log on the rebuilt server shows `talk route: plan home` and a plan brief with Confirm [ran] (journey 8 harness re-run pending).
+
+## B26 · Minor · answering the daily question with the choice it offers is treated as a skip
+- **Where:** Home → "One question" sheet ("You said things slip your mind. What do you forget most: assignments, dates, or stuff people tell you?"), any size.
+- **Steps:** type "assignments" (the first choice the question names); tap Answer.
+- **Expected:** "Got it. Tangent will plan with that." and the fact is saved. **Actual:** "No problem. Tangent will leave that one." and nothing is saved [ran] user simulation (Sam, step 1→2), screenshot `docs/bugbash/sims/sam-patel-step2.png`; `lib/student/follow-ups.test.ts` B26 test failed (`kind: 'empty'`).
+- **Root cause:** `replyFor` (`lib/student/follow-ups.ts`) drops vague answers with `isVagueValue`, whose pattern counts "assignment(s)" as vague (like "a big test"); it didn't know the question itself offered that word.
+- **Fix:** an answer that is exactly one of the choices listed after the question's colon is always an answer.
+- **Status:** fixed; B26 test passes, 14/14 in follow-ups.test.ts [ran]. Live re-check after the next rebuild.

@@ -291,9 +291,18 @@ export type FollowUpReply =
 const YES = /^(?:yes|yeah|yep|yup|ya|right|correct|true|that's right|exactly)\b[.!\s]*$/i;
 const NO = /^(?:no|nope|nah|not really|wrong|not true|that's wrong)\b[.!\s]*$/i;
 
+/** The choices a question lists after its colon ("…: assignments, dates, or
+ *  stuff people tell you?"), lower-cased. */
+function offeredChoices(ask: string | undefined): string[] {
+  const list = ask?.match(/:\s*([^:?]+)\?\s*$/)?.[1];
+  if (!list) return [];
+  return list.split(/\s*,\s*(?:or\s+)?|\s+or\s+/i).map((c) => c.trim().toLowerCase()).filter(Boolean);
+}
+
 /** What to do with a typed answer. A real answer becomes a fact; a vague one
- *  ("idk") is let go quietly; distress gets a kind reply and nothing saved. */
-export function replyFor(followUp: Pick<FollowUp, "lead" | "checkId">, answer: string): FollowUpReply {
+ *  ("idk") is let go quietly; distress gets a kind reply and nothing saved.
+ *  One of the choices the question offered is always an answer (bug bash B26). */
+export function replyFor(followUp: Pick<FollowUp, "lead" | "checkId"> & { ask?: string }, answer: string): FollowUpReply {
   const text = answer.replace(/\s+/g, " ").trim().slice(0, 300);
   if (looksDistressed(text)) return { kind: "distress" };
   // Teen privacy: health, mental-health and family details are never kept.
@@ -302,7 +311,8 @@ export function replyFor(followUp: Pick<FollowUp, "lead" | "checkId">, answer: s
     if (YES.test(text)) return { kind: "confirm" };
     if (NO.test(text)) return { kind: "reject" };
   }
-  if (!text || isVagueValue(text)) return { kind: "empty" };
+  const picked = offeredChoices(followUp.ask).includes(text.replace(/[.!\s]+$/, "").toLowerCase());
+  if (!text || (!picked && isVagueValue(text))) return { kind: "empty" };
   return { kind: "fact", fact: `${followUp.lead}${followUp.lead ? lowerFirst(text) : text}`.replace(/[.\s]+$/, "") };
 }
 
