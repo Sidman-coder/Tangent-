@@ -287,12 +287,18 @@ export function noticedHabits(events: StepEvent[]): Noticed[] {
     steps.push(`Steps take you about ${t.value}× the first estimate, so Tangent sizes new ones to match.`);
   }
   const hours = completionByHour(events);
-  if (hours.value.best.length) steps.push(`You usually finish work around ${join(hours.value.best.map(hourLabel))}.`);
+  // In clock order: "4am, 5am and 6am", not busiest first (bug bash B30).
+  if (hours.value.best.length) steps.push(`You usually finish work around ${join([...hours.value.best].sort((x, y) => x - y).map(hourLabel))}.`);
   const size = preferredStepSize(events);
   if (size.value !== null) steps.push(`The steps you finish are about ${size.value} minutes, so new steps stay near that.`);
   const f = followThrough(events);
   if (f.samples >= 6) {
-    steps.push(`You finish about ${Math.round(f.value.rate * 10)} in 10 of the steps that come due.`);
+    const tenths = Math.round(f.value.rate * 10);
+    steps.push(
+      tenths === 10
+        ? `You finish ${f.value.rate === 1 ? "every" : "nearly every"} step that comes due.`
+        : `You finish about ${tenths} in 10 of the steps that come due.`,
+    );
     if (f.value.topReason) steps.push(`When you put one off, it's usually "${REASON_WORDS[f.value.topReason] ?? f.value.topReason}".`);
   }
   const days = workDays(events);

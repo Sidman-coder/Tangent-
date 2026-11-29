@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Next's no-emit configuration omits allowImportingTsExtensions.
-import { behaviourLines, classifyAsk, followThrough, workDays, planningStyle, askPattern, toCode, isStepEventKind } from "./observations.ts";
+import { behaviourLines, noticedHabits, classifyAsk, followThrough, workDays, planningStyle, askPattern, toCode, isStepEventKind } from "./observations.ts";
 import type { StepEvent, StepEventKind } from "./observations";
 
 const ev = (kind: StepEventKind, extra: Partial<StepEvent> = {}): StepEvent => ({ kind, hour: 18, weekday: 2, minutes: null, actualMinutes: null, code: null, ...extra });
@@ -68,4 +68,19 @@ test("behaviourLines: nothing until sure, then plain advice", () => {
   assert.ok(lines.some((l) => l.includes("how to start")));
   // Never the student's words: lines are built only from codes.
   assert.ok(lines.every((l) => !l.includes("undefined")));
+});
+
+// Bug bash B30 (heuristic F05): What Tangent knows read "You usually finish
+// work around 5am, 4am and 6am." (busiest first) and "You finish about 10 in 10
+// of the steps that come due."
+test("Tangent noticed reads hours in clock order and says every, not 10 in 10", () => {
+  const events = [...many(5, "done", { hour: 5 }), ...many(2, "done", { hour: 4 }), ...many(3, "done", { hour: 6 })];
+  const lines = noticedHabits(events).flatMap((r) => r.lines);
+  assert.ok(lines.includes("You usually finish work around 4am, 5am and 6am."), lines.join(" | "));
+  assert.ok(lines.includes("You finish every step that comes due."), lines.join(" | "));
+  assert.ok(!lines.some((l) => /10 in 10/.test(l)));
+  const most = [...many(29, "done", { hour: 5 }), ev("skipped")];
+  assert.ok(noticedHabits(most).flatMap((r) => r.lines).includes("You finish nearly every step that comes due."));
+  const half = [...many(5, "done", { hour: 5 }), ...many(5, "skipped")];
+  assert.ok(noticedHabits(half).flatMap((r) => r.lines).includes("You finish about 5 in 10 of the steps that come due."));
 });

@@ -224,3 +224,11 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** the tidy model and the DUE line write ISO dates and 24-hour times; `noteParts` showed them as written, and `DUE:` wasn't a label, so it ran into the part before it.
 - **Fix:** display-side only: `DUE` is a label ("Due"; a lone DUE line splits too), and each part's ISO dates and 24-hour times read as "Dec 4" / "3:30 PM". Stored notes are unchanged (the K1 DUE guard still reads them).
 - **Status:** fixed; `lib/note-parts.test.ts` B29 test failed before, passes after (4/4) [ran]. Live [ran] on the rebuilt :3004 (signed in as B): Goal "…Friday, Dec 4 at 3:30 PM.", Due "Dec 4 3:30 PM" (`docs/bugbash/sims/recheck-b29-step-notes.png`).
+
+## B30 · Minor · What Tangent knows lists work hours out of order and says "about 10 in 10"
+- **Found by:** heuristic test, finding F05 (`user-simulation-tests/heuristic/results/2026-11-29-heuristic-tangent-localhost-site-bugbash.md`).
+- **Steps:** as B, open Settings → What Tangent knows → Tangent noticed.
+- **Expected:** "You usually finish work around 4am, 5am and 6am." and "You finish every step that comes due." **Actual:** "…around 5am, 4am and 6am." and "You finish about 10 in 10 of the steps that come due." [ran] site crawl snapshot, `user-simulation-tests/heuristic/results/shots-2026-11-29/context.png`.
+- **Root cause:** `noticedHabits` (lib/student/observations.ts) joined the best hours busiest-first, and rounded the follow-through rate into "N in 10" even at 10. The hours themselves are in the student's timezone (lib/student/step-events.ts), so they are right; B's test runs happened overnight.
+- **Fix:** the student-facing lines only: hours in clock order; a rate that rounds to 10 reads "every" (all) or "nearly every". The AI's context lines are unchanged.
+- **Status:** fixed; `lib/student/behaviour.test.ts` B30 test failed before (showed the exact live text), passes after [ran].
