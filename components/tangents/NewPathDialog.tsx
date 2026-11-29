@@ -292,6 +292,8 @@ export default function NewPathDialog({ onCancel, onCreate, initialTitle, initia
       const k = voiceKey.current;
       if (k) setDraft((d) => ({ ...d, [k]: t }));
     },
+    // Bug bash K26: said where the form's errors are; the field stays typeable.
+    onError: (message) => setError(message),
   });
   const micFor = (key: FieldKey) => (
     <button

@@ -22,7 +22,12 @@ export const POST = withUser(async () => {
       body: JSON.stringify({ ttl_seconds: 30 }),
     });
     if (!res.ok) {
-      return NextResponse.json({ ok: false, error: `Deepgram grant failed: ${res.status}` }, { status: 502 });
+      // Bug bash K26: a 403 here means the key may transcribe but not grant
+      // tokens (a key permission; docs/bugbash/NEEDS-SID.md). Live words are
+      // an extra, so this is a normal "no live" answer (200, no console error
+      // in the browser); the recording is uploaded instead.
+      console.error("[api/voice-token] Deepgram grant failed:", res.status);
+      return NextResponse.json({ ok: false, live: false, error: "Live words aren't available; your recording is uploaded instead." });
     }
     const data = (await res.json()) as { access_token?: string };
     if (!data.access_token) {

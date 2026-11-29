@@ -13,6 +13,7 @@
 // speed-up, never a requirement.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { VOICE_FAILED, VOICE_NO_WORDS, micErrorMessage, uploadErrorMessage } from "@/lib/voice-errors";
 
 export type VoiceCaptureStatus = "idle" | "recording" | "transcribing";
 
@@ -67,11 +68,18 @@ function pickMimeType(): string | undefined {
   return undefined;
 }
 
+// Bug bash K26: once the server says live words aren't available (Deepgram
+// refused the token), stop asking on every press for the rest of the visit.
+let liveUnavailable = false;
+
 async function fetchLiveToken(): Promise<string | null> {
+  if (liveUnavailable) return null;
   try {
     const res = await fetch("/api/voice-token", { method: "POST" });
     const data = (await res.json()) as { ok?: boolean; token?: string };
-    return res.ok && data.ok && data.token ? data.token : null;
+    if (res.ok && data.ok && data.token) return data.token;
+    liveUnavailable = true;
+    return null;
   } catch {
     return null;
   }
@@ -163,11 +171,13 @@ export function useVoiceCapture(options: UseVoiceCaptureOptions = {}) {
         const res = await fetch("/api/voice-browser", { method: "POST", body: formData });
         const data = (await res.json()) as { ok?: boolean; text?: string; error?: string };
         if (!res.ok || !data.ok || !data.text) {
-          throw new Error(data.error || "Couldn't catch that — try again.");
+          throw new Error(uploadErrorMessage(res.ok ? 422 : res.status, data.error));
         }
         await deliver(data.text);
       } catch (e) {
-        await cb.current.onError?.(e instanceof Error ? e.message : "Couldn't catch that — try again.");
+        // A network failure (offline) has no answer to read: say try again or type.
+        const message = e instanceof Error && !/fetch|network|JSON/i.test(e.message) ? e.message : VOICE_FAILED;
+        await cb.current.onError?.(message);
         setStatus("idle");
       }
     },
@@ -309,7 +319,11 @@ export function useVoiceCapture(options: UseVoiceCaptureOptions = {}) {
         void finishLive().then((text) => {
           if (text) void deliver(text);
           else if (blob.size > 0) void uploadRecording(blob);
-          else setStatus("idle");
+          else {
+            // Bug bash K26: nothing was recorded. Say so, never a silent mic.
+            setStatus("idle");
+            void cb.current.onError?.(VOICE_NO_WORDS);
+          }
         });
       };
 
@@ -322,7 +336,7 @@ export function useVoiceCapture(options: UseVoiceCaptureOptions = {}) {
     } catch (e) {
       pressActiveRef.current = false;
       teardown();
-      await cb.current.onError?.(e instanceof Error ? e.message : "Microphone access denied");
+      await cb.current.onError?.(micErrorMessage(e));
       setStatus("idle");
     }
   }, [status, live, teardown, release, closeSocket, finishLive, deliver, uploadRecording, openLive]);

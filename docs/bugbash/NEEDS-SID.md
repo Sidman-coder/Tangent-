@@ -1,0 +1,19 @@
+# Needs Sid
+
+Only what can't be done without you. Everything else was fixed on `bugbash/beta-1`.
+
+## 1. Deepgram key can't grant live tokens (K26), dashboard and key
+
+- **What happens [ran]** (`tests/bugbash/voice.spec.ts`, local server, same key as `.env.local`): `POST /v1/auth/grant` returns **403**. `/v1/listen` (record, then upload) works with the same key: one second of silence comes back as "no words" (422), not as an auth error.
+- **Why:** Deepgram's docs say the key used for `/auth/grant` "needs to have at least Member permissions" (https://developers.deepgram.com/guides/fundamentals/token-based-authentication, FAQ "Why do I get a Forbidden error?"; https://developers.deepgram.com/reference/auth/tokens/grant). Checked 2026-11-28.
+- **Fix (yours):**
+  1. In the Deepgram Console, open API Keys and choose Create Key.
+  2. Under Advanced, set the permission to **Member**.
+  3. Put the new key in Vercel as `DEEPGRAM_API_KEY` (Production and Preview), then redeploy.
+  4. Revoke the old key.
+- **Until then:** the app already works without live words (K26 fix). A recording is uploaded when the student stops, so the words appear after release rather than while talking. A blocked mic, no mic, silence or a refused key each give a plain message and leave the box open for typing.
+- **Check after:** in the app, hold the mic on /capture and speak. Words should appear while you talk. Or call `POST /api/voice-token` while signed in and expect `{"ok":true,...}`.
+
+## 2. Migrations to run (not blocking)
+
+The app works before and after these. Each is in `docs/MANUAL-STEPS.md` under "Bug bash (beta-1): migrations", with a check query: K3 `20261128000000_task_external_unique.sql`, K10 `20261128010000_task_all_day.sql`.

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { transcribeAudio } from "@/lib/deepgram";
 import { handleVoiceText } from "@/lib/voice-handler";
 import { withUser } from "@/lib/request-context";
+import { VOICE_NO_WORDS, voiceFailure } from "@/lib/voice-errors";
 import { TANGENT_PIPELINE_V2 } from "@/lib/pipeline/flags";
 import { handleRequest } from "@/lib/pipeline/intake";
 
@@ -27,7 +28,7 @@ export const POST = withUser(async (req: Request) => {
     const text = await transcribeAudio(buffer, mimeType);
 
     if (!text) {
-      return NextResponse.json({ ok: false, error: "Could not transcribe audio" }, { status: 422 });
+      return NextResponse.json({ ok: false, code: "no_words", error: VOICE_NO_WORDS }, { status: 422 });
     }
 
     // Browser capture only transcribes: the text goes back into an editable
@@ -45,6 +46,8 @@ export const POST = withUser(async (req: Request) => {
   } catch (e) {
     const message = e instanceof Error ? e.message : "Unknown error";
     console.error("[api/voice-browser] Error:", message);
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    // Bug bash K26: the student gets a way forward, never Deepgram's raw text.
+    const { status, code, error } = voiceFailure(message);
+    return NextResponse.json({ ok: false, code, error }, { status });
   }
 });
