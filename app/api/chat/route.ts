@@ -28,7 +28,7 @@ import { projectContext, taskContext } from "@/lib/chat/server";
 import { getChatSession } from "@/lib/store";
 import { logStepEvent, logStepEvents } from "@/lib/student/step-events";
 import { classifyAsk, toCode } from "@/lib/student/observations";
-import { isRecurringBusyOnly } from "@/lib/busy-offer";
+import { busyOnlyReply } from "@/lib/busy-offer";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -312,6 +312,17 @@ export const POST = withUser(async (req: Request) => {
     let homeKind: HomeKind | null = null;
     const firstTurn = parseAnswers(body.answers).length === 0 && body.slotTurn == null;
     const planThis = body.planThis === true;
+    // Review 2026-11-28 / bug bash K8: a repeating busy time ("soccer practice
+    // every wednesday 5-7pm") gets the busy-time offer under this reply on
+    // every surface and turn: never a saved task or a drafted plan.
+    const busyOnly = busyOnlyReply({ text: userText, planThis, answering: !firstTurn });
+    if (busyOnly) {
+      console.log("[api/chat] recurring busy time (offer only)");
+      if (body.stream !== true) return NextResponse.json(busyOnly);
+      return new Response(JSON.stringify({ type: "result", ...busyOnly }) + "\n", {
+        headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
+      });
+    }
     if (body.home === true && body.talk !== true && body.route !== "chat" && body.newProject !== true && (firstTurn || planThis)) {
       const plans = await getAllPlans().catch(() => []);
       const scope = parseScope(body.scope);
@@ -330,17 +341,6 @@ export const POST = withUser(async (req: Request) => {
       }
       homeKind = routed.kind;
       if (routed.projectId && !projectId) projectId = routed.projectId;
-      // Review 2026-11-28: a repeating busy time ("soccer practice every
-      // wednesday 5-7pm") gets the busy-time offer under this reply, not a
-      // one-step project plan as well.
-      if (routed.kind === "add" && !planThis && isRecurringBusyOnly(userText)) {
-        const reply = { ok: true, action: "chat_reply", message: "That sounds like a regular commitment. Add it as busy time and I'll keep every plan out of it." };
-        console.log("[api/chat] talk route: recurring busy time (offer only)");
-        if (body.stream !== true) return NextResponse.json(reply);
-        return new Response(JSON.stringify({ type: "result", ...reply }) + "\n", {
-          headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
-        });
-      }
       console.log("[api/chat] talk route:", routed.kind, scope, routed.projectId ? "(project)" : "", routed.schedulable ? "schedulable" : "");
       if (routed.kind === "plan" || (routed.kind === "extend" && planThis)) {
         // Explicit: the brief, one question at most, then a draft to confirm
