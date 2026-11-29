@@ -18,7 +18,7 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
 });
 
 type Course = typeof import("./course");
-void (import("./course") as Promise<Course>).then(({ cleanCourse, courseChip, splitCourse }) => {
+void (import("./course") as Promise<Course>).then(({ cleanCourse, courseChip, splitCourse, stripCourseTags }) => {
 
 const canvas = (title: string) => ({ title, source: "canvas" as const });
 
@@ -38,5 +38,11 @@ test("strips period codes, surnames and years", () => {
 
 test("leaves non-Canvas titles alone", () => {
   assert.deepEqual(splitCourse({ title: "Buy milk [later]", source: undefined }), { title: "Buy milk [later]", course: null });
+});
+test("K13: notification text drops a Canvas course tag, whole or clipped", () => {
+  assert.equal(stripCourseTags('About "unit 4 quiz [P7-AP Calculus BC-BARTHOLOMEW]"'), 'About "unit 4 quiz"');
+  assert.equal(stripCourseTags("Due soon: CSWA Certification Preparation [P2-Engin…"), "Due soon: CSWA Certification Preparation");
+  assert.equal(stripCourseTags("Move “Molarity POGIL [Super Chem 2026]”?"), "Move “Molarity POGIL”?");
+  assert.equal(stripCourseTags("Pick a slot [A] or [B] for practice"), "Pick a slot [A] or [B] for practice");
 });
 });

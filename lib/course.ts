@@ -73,3 +73,10 @@ export function splitCourse(task: Pick<Task, "title" | "source">): { title: stri
   const course = cleanCourse(m[2]);
   return { title: m[1].replace(EMOJI, "").trim(), course: course ? courseChip(course) : null };
 }
+
+/** Bug bash K13: notification text with a Canvas course still in it
+ *  ("About \"unit 4 quiz [P7-AP Calculus BC-BARTHOLOMEW]\"", or clipped:
+ *  "… [P2-Engin…"). The tag goes when it ends the text or a quoted title. */
+export function stripCourseTags(text: string): string {
+  return text.replace(/\s*\[[^\]\n]{3,80}(?:\]|…)(?=\s*$|["”’'?]|…)/g, "");
+}

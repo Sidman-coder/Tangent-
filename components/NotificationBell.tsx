@@ -17,6 +17,7 @@ import NotificationToasts from "@/components/NotificationToasts"
 import Sheet from "@/components/ui/Sheet"
 import Button from "@/components/ui/Button"
 import { humanizeTimestamps } from "@/lib/humanize"
+import { stripCourseTags } from "@/lib/course"
 import { collapseDuplicates, mergeOverdue } from "@/lib/notification-dedupe"
 import { groupByDay, relativeTime } from "@/lib/relative-time"
 import { TODAYS_SUMMARY_ENABLED, visibleNotifications } from "@/lib/feature-flags"
@@ -256,9 +257,9 @@ export default function NotificationBell({ open, onOpenChange, onUnreadChange }:
         <div className="notif-item-content">
           <p className="notif-item-title">
             {!n.read && <span className="ui-visually-hidden">Unread: </span>}
-            {humanizeTimestamps(n.title)}
+            {humanizeTimestamps(stripCourseTags(n.title))}
           </p>
-          <p className="notif-item-body">{humanizeTimestamps(n.body)}</p>
+          <p className="notif-item-body">{humanizeTimestamps(stripCourseTags(n.body))}</p>
           <div className="notif-item-meta">
             <time
               className="notif-item-time"
@@ -291,7 +292,7 @@ export default function NotificationBell({ open, onOpenChange, onUnreadChange }:
         <button
           type="button"
           className="notif-item-dismiss"
-          aria-label={`Dismiss ${humanizeTimestamps(n.title)}`}
+          aria-label={`Dismiss ${humanizeTimestamps(stripCourseTags(n.title))}`}
           onClick={e => { e.stopPropagation(); void handleDismiss(n.id) }}
         >
           <X size={16} strokeWidth={1.75} aria-hidden="true" />
