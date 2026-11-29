@@ -169,7 +169,7 @@ async function clickAll(page: Page, path: string, seen: Seen): Promise<{ issues:
     const el = page.locator(`[data-bb="${idx}"]`).first();
     if (!(await el.isVisible().catch(() => false))) { log.push(`GONE "${name}"`); continue; }
     // An already-selected filter, tab or option doing nothing on click is right, not dead.
-    const current = await el.evaluate((n) => ["aria-pressed", "aria-selected", "aria-checked", "aria-current"].some((a) => { const v = n.getAttribute(a); return v !== null && v !== "false"; })).catch(() => false);
+    const current = await el.evaluate((n) => ["aria-pressed", "aria-selected", "aria-checked", "aria-current"].some((a) => { const v = n.getAttribute(a); return v !== null && v !== "false"; }), undefined, { timeout: 1500 }).catch(() => false);
     const before = { url: page.url(), errs: seen.pageErrors.length + seen.consoleErrors.length, bad: seen.badResponses.length };
     await page.evaluate(() => {
       const w = window as unknown as { __bbMut: number };
@@ -186,18 +186,39 @@ async function clickAll(page: Page, path: string, seen: Seen): Promise<{ issues:
     page.on("download", onOther);
     const focusBefore = await page.evaluate(() => { const a = document.activeElement; return a ? a.outerHTML.slice(0, 200) : ""; }).catch(() => "");
     const t0 = Date.now();
+    let covered = false;
+    // Behind an open sheet (its scrim or panel): not tappable now, by design (D37). A
+    // sheet the previous click opened may still be animating shut, so close and retry once.
+    const isCovered = (e: unknown) => /class="[^"]*(scrim|backdrop|overlay|sheet|dialog)[^"]*"[^\n]*intercepts pointer events/.test(String(e));
+    const why = (e: unknown) => { const ls = String(e).split("\n"); return (ls.filter((l) => /intercepts pointer|not stable|not visible|outside of the viewport|detached/.test(l)).pop() ?? ls[0]).trim().slice(0, 160); };
     try {
       await el.click({ timeout: 4000 });
     } catch (e) {
-      issues.push({ page: path, kind: "unclickable", detail: `"${name}": ${String(e).split("\n")[0].slice(0, 120)}` });
+      let err: unknown = e;
+      if (isCovered(err)) {
+        await page.keyboard.press("Escape").catch(() => {});
+        await page.keyboard.press("Escape").catch(() => {});
+        await page.waitForTimeout(600);
+        try { await el.click({ timeout: 4000 }); err = null; } catch (e2) { err = e2; }
+      }
+      if (err) {
+        covered = isCovered(err);
+        if (!covered) issues.push({ page: path, kind: "unclickable", detail: `"${name}": ${why(err)}` });
+      }
     }
     await page.waitForTimeout(700);
+    // A download link's file is built server-side first (/api/export takes over 700 ms), so give it time (D38).
+    if (other === 0 && /^<a [^>]*\bdownload\b/.test(await el.evaluate((n) => n.outerHTML.slice(0, 200), undefined, { timeout: 1500 }).catch(() => ""))) {
+      await page.waitForEvent("download", { timeout: 8000 }).catch(() => {});
+    }
     const mut = await page.evaluate(() => (window as unknown as { __bbMut?: number }).__bbMut ?? -1).catch(() => -1);
     page.off("request", onReq);
     page.off("filechooser", onOther);
     page.off("download", onOther);
+    if (covered) { log.push(`COVERED "${name}"`); continue; }
     const focusAfter = await page.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? a.outerHTML.slice(0, 200) : ""; }).catch(() => "");
-    const clickedFocus = await el.evaluate((n) => n.outerHTML.slice(0, 200)).catch(() => "");
+    // Timed: a click that navigates away leaves no element, and an untimed evaluate waits for it forever (D37).
+    const clickedFocus = await el.evaluate((n) => n.outerHTML.slice(0, 200), undefined, { timeout: 1500 }).catch(() => "");
     if (focusAfter && focusAfter !== focusBefore && focusAfter !== clickedFocus) other++;
     const moved = page.url() !== before.url;
     // A click that changes nothing: no navigation, no DOM change, no request.
@@ -252,6 +273,10 @@ for (const acct of ["A", "B", "signedOut"] as Account[]) {
         for (const e of seen.badResponses) issues.push({ page: path, kind: "bad-response", detail: e });
         let log: string[] = [];
         if (acct !== "A" && CLICK_PROJECTS.has(info.project.name)) {
+          // D34/D37: Home's once-a-day question opens as a modal sheet; close it the way a
+          // student does ("Not now", checked above for layout) so the page under it is swept.
+          const notNow = page.getByRole("button", { name: "Not now" });
+          if (await notNow.isVisible().catch(() => false)) { await notNow.click(); await page.waitForTimeout(400); }
           const r = await clickAll(page, path, seen);
           issues.push(...r.issues);
           log = r.log;
