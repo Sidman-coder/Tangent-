@@ -13,3 +13,8 @@ scripts/dev-tests/.build/
 
 # Local-only Claude Code instructions
 CLAUDE.local.md
+
+.auth/
+test-results/
+playwright-report/
+docs/bugbash/raw/
