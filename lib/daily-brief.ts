@@ -25,7 +25,7 @@ import type { Notification } from "@/lib/types";
 import { briefHasContent } from "@/lib/notification-expiry";
 import { extractStructuredJson } from "@/lib/anthropic-json";
 import { studentFactsText } from "@/lib/ai/student-context";
-import { busyText } from "@/lib/student/busy-lines";
+import { busyText, timeForModel } from "@/lib/student/busy-lines";
 import { modelParams } from "@/lib/ai/models";
 import { submitMessageBatch, getBatchStatus, fetchBatchResults } from "@/lib/anthropic-batch";
 import { checkStaleItems, fetchRSSSummary, summarizeManualUrl, generateBriefNarration } from "@/lib/brief-sources";
@@ -123,10 +123,10 @@ Date: ${now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "
 Time: ${now.toLocaleTimeString("en-US", { timeZone })}
 
 Today's tasks (${todayTasks.length} total, ${completedToday.length} done):
-${todayTasks.map((t) => `- ${t.time} ${t.title} [${t.completed ? "✓" : "pending"}]`).join("\n") || "Nothing scheduled"}
+${todayTasks.map((t) => `-${timeForModel(t) || ` ${t.time}`} ${t.title} [${t.completed ? "✓" : "pending"}]`).join("\n") || "Nothing scheduled"}
 
 Tomorrow:
-${tomorrowTasks.map((t) => `- ${t.time} ${t.title}`).join("\n") || "Nothing scheduled yet"}
+${tomorrowTasks.map((t) => `-${timeForModel(t) || ` ${t.time}`} ${t.title}`).join("\n") || "Nothing scheduled yet"}
 
 ${busyText(tasks, today, tomorrow) || "No other commitments today or tomorrow."}
 

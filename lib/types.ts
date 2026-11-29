@@ -42,6 +42,9 @@ export type Task = {
   durationMin?: number | null;
   /** Round 5A 4.3: the last day a range task covers. Null = single date. */
   endDate?: string | null;
+  /** Bug bash K10: an all-day event (tasks.all_day, migration 20261128010000).
+   *  Absent before the migration runs; read it through isAllDayTask. */
+  allDay?: boolean;
   calendarId?: string | null;
   planId?: string | null;
   notes?: string;

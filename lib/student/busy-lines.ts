@@ -45,7 +45,7 @@ export function busyWhen(t: Task): string {
 
 /** How a task's time reads to the model: all-day events aren't at 9:00, and
  *  11:59 PM is a due time, not a time anything happens. */
-export function timeForModel(t: Pick<Task, "time" | "notes">): string {
+export function timeForModel(t: Pick<Task, "time" | "notes" | "allDay">): string {
   if (isAllDayTask(t)) return " (all day)";
   return t.time && t.time !== "23:59" ? ` ${t.time}` : "";
 }

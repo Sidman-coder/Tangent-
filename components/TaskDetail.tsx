@@ -21,6 +21,7 @@ import { generateQuestions } from "@/lib/questions-client";
 import { categoryLabel, seriesColor, taskSeries } from "@/lib/task-colors";
 import { COMMITMENT_OPTIONS, commitmentOf } from "@/lib/task-kind";
 import { formatTaskDay, formatTaskWhen, taskEndTime } from "@/lib/task-when";
+import { isAllDayTask } from "@/lib/dates";
 import type { Task, TaskCommitment } from "@/lib/types";
 import StepFollowUp, { type FollowUp } from "@/components/today/StepFollowUp";
 import "./task-detail.css";
@@ -190,7 +191,9 @@ export default function TaskDetail() {
                 <p className="td-when">
                   {due
                     ? `Due ${formatTaskDay(task.date, new Date(), timezone)}`
-                    : formatTaskWhen({ date: task.date, time: task.time, endTime: taskEndTime(task) }, new Date(), timezone)}
+                    : isAllDayTask(task)
+                      ? `${formatTaskDay(task.date, new Date(), timezone)} · All day`
+                      : formatTaskWhen({ date: task.date, time: task.time, endTime: taskEndTime(task) }, new Date(), timezone)}
                 </p>
                 {/* Round 6: the step's if-then line; a moved step gets the plain time line for where it is now. */}
                 {whenPart(task.notes) && !task.completed && (

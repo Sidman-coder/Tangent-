@@ -71,6 +71,7 @@ export default function CalendarImport() {
               title: ev.title.slice(0, 200),
               date: ev.date,
               time: ev.time,
+              allDay: ev.allDay,
               notes: [ev.allDay ? "All day" : "", ev.location ? `At ${ev.location}` : "", `From ${fileName || "your calendar"}`].filter(Boolean).join(" · "),
             }),
           });

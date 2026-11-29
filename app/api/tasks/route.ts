@@ -77,6 +77,8 @@ export const POST = withUser(async (req: Request) => {
       ids?: unknown;
       /** Round 4 Phase 4.2: the add form's Project picker. */
       planId?: string | null;
+      /** Bug bash K10: an all-day event from the calendar import. */
+      allDay?: boolean;
     };
 
     console.log("[api/tasks] POST action:", body.action);
@@ -114,6 +116,7 @@ export const POST = withUser(async (req: Request) => {
         completed: false,
         calendarId: body.calendarId ?? null,
         notes: body.notes?.trim() || undefined,
+        ...(body.allDay === true ? { allDay: true } : {}),
         ...(addPlanId ? { planId: addPlanId } : {}),
         ...(addCommitment ? { commitment: addCommitment } : {}),
         ...(body.durationMin ? { durationMin: body.durationMin } : {}),

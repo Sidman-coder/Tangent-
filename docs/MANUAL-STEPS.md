@@ -275,3 +275,9 @@ Run in the Supabase SQL Editor, in this order, after everything above. Each is s
    select indexname from pg_indexes where indexname = 'tasks_user_external_date_uidx';
    select count(*) - count(distinct (user_id, external_id, date)) from tasks where external_id is not null;
    ```
+
+6. **`supabase/migrations/20261128010000_task_all_day.sql`** (K10): adds `tasks.all_day` (boolean, default false) and marks the all-day events imported before it existed (an "All day" note on the 09:00 placeholder time). Until it runs, the app reads the "All day" note instead. Check it (expect 1 row, then 0):
+   ```sql
+   select column_name from information_schema.columns where table_name = 'tasks' and column_name = 'all_day';
+   select count(*) from tasks where notes ~ '^All day( |$)' and time = '09:00' and not all_day;
+   ```

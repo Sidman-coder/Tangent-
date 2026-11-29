@@ -136,6 +136,8 @@ type TaskRow = {
   /** Absent until migration 20261114010000 has run. */
   duration_min?: number | null;
   end_date?: string | null;
+  /** Absent until migration 20261128010000 has run. */
+  all_day?: boolean | null;
 };
 const BASE_TASK_COLUMNS =
   "id, title, date, time, completed, kind, calendar_id, plan_id, notes, recurring, resources, start_action, source, external_id, path_node_id";
@@ -144,7 +146,7 @@ const BASE_TASK_COLUMNS =
 // database doesn't have yet is left out of reads and writes until a re-check
 // finds it, and the app reads the missing value through the same rules
 // (commitmentOf in lib/task-kind.ts).
-const OPTIONAL_TASK_COLUMNS = ["commitment_type", "overdue_dismissed_at", "completed_at", "duration_min", "end_date"] as const;
+const OPTIONAL_TASK_COLUMNS = ["commitment_type", "overdue_dismissed_at", "completed_at", "duration_min", "end_date", "all_day"] as const;
 const missingTaskColumns = createColumnMemo();
 
 function taskColumns(): string {
@@ -199,6 +201,7 @@ function taskFromRow(r: TaskRow): Task {
   if (r.completed_at) t.completedAt = r.completed_at;
   if (typeof r.duration_min === "number") t.durationMin = r.duration_min;
   if (r.end_date && r.end_date > r.date) t.endDate = r.end_date;
+  if (typeof r.all_day === "boolean") t.allDay = r.all_day;
   // Old ids (Personal/Work/Study/custom) become School or No school here, so
   // nothing above the store sees them (lib/calendars.ts).
   t.calendarId = calendarGroupOf({ ...t, calendarId: r.calendar_id ?? undefined });
@@ -234,6 +237,7 @@ function taskPatchToRow(patch: Partial<Omit<Task, "id">>): Record<string, unknow
   if (has("overdueDismissedAt")) row.overdue_dismissed_at = patch.overdueDismissedAt ?? null;
   if (has("durationMin")) row.duration_min = patch.durationMin ?? null;
   if (has("endDate")) row.end_date = patch.endDate ?? null;
+  if (has("allDay")) row.all_day = patch.allDay === true;
   return row;
 }
 
