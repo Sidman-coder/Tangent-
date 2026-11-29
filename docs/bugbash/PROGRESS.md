@@ -71,3 +71,15 @@ Order (most uncertain / most severe first):
 Findings -> docs/bugbash/BUGS.md (B-numbers). Fixes since last rebuild: 4 (B26 90a708b, B27 abd6a48, B28 52584a0, B29 b6af794; fixes B1-B29 total, B6 in NEEDS-SID). Sam's simulation done (abandoned at step 7, report docs/bugbash/sims/2026-11-29-sam-patel-t5d.md; found B27-B29 and 3 product calls, NEEDS-SID section 4). Rebuilt with B26-B29; B27, B28, B29 re-checked live [ran]. Jordan's simulation done (abandoned at step 2: plan placed on soccer time Tangent was never told about; product call, NEEDS-SID section 4; report docs/bugbash/sims/2026-11-29-jordan-reyes-s8k.md). Next: heuristic test, then the full sweep + security + K-items. AI spend $0.4182 (probe, 2026-11-29). The sim driver (sim-driver.tmp.mjs, port 3999) is temporary: quit it and delete the file before the final commit.
 After Phase 5 (report written, PROGRESS ends `BUGBASH: COMPLETE`, final commit, no push): Sid asked (2026-11-29) to shut the computer down: stop the :3004 server, then `shutdown /s /t 60` (cancel with `shutdown /a`).
 Server: port **3004** now (`TZ=UTC npx next start -p 3004`). Ports 3000-3003 are held by orphaned servers this session can't stop (report them to Sid).
+
+## Phase 2 end / Phase 3 end (2026-11-29)
+- Heuristic test done (D43): report `user-simulation-tests/heuristic/results/2026-11-29-heuristic-tangent-localhost-site-bugbash.md`, summary `user-simulation-tests/2026-11-29-tangent-localhost-heuristic-summary.md`, commit 4d1809b. Bugs: B30 03088b4, B31 c6b6b8b, B32 b1a5823. Design calls in NEEDS-SID section 4.
+- Sim driver quit and deleted. Rebuilt with B30-B32 (exit 0, lint 4 warnings as baseline); server :3004 restarted.
+- Next (Phase 4): `BUGBASH_URL=http://localhost:3004 npm run bugbash` full run, log in scratchpad `final-run.log`; then npm test, tsc, lint; K-items signed in; AI-SPEND; then Phase 5 report.
+
+## Phase 4 (in progress, 2026-11-29)
+- Final build (B30-B32) [ran]: build exit 0; `npm test` 1194/1194; tsc clean; lint 0 errors, 4 warnings (baseline).
+- Full run on :3004 started (task b8dtd1sby, log `scratchpad/final-run.log`, 760 tests). Forms test harness fix D44 (e04b74a).
+- From about 12:27 UTC the Anthropic key is at its org spend limit until 2026-12-01 (NEEDS-SID 0, D46). AI-dependent failures are blocked, not bugs; it surfaced B33 (fake round 2), fixed 37f2419, after the :3004 build.
+- Sweep soft issues so far: Home tap target under the daily-question scrim (D37), YouMap points (D24/D30). Same as before.
+- After the run: stop :3004, rebuild (B33), restart, re-run npm test/tsc/lint, `tests/bugbash/kitems.spec.ts` (new, D45) and any failures; then AI-SPEND rows, report, `BUGBASH: COMPLETE`, shutdown.
