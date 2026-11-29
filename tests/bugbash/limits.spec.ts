@@ -36,8 +36,10 @@ test.describe.serial("limits", () => {
     expect(Number(first429!.retry)).toBeGreaterThan(0);
     // Reads still work while writes are paused.
     expect((await request.get("/api/state")).status()).toBe(200);
-    // Wait it out, so B is usable for whatever runs next.
-    await new Promise((r) => setTimeout(r, (Number(first429!.retry) + 1) * 1000));
+    // Wait it out, so B is usable for whatever runs next. Retry-After is when the
+    // next write fits; the window is sliding, so the whole burst only clears a
+    // full window after the last write it counted (D49).
+    await new Promise((r) => setTimeout(r, 61_000));
     expect((await request.post("/api/events", { data: { type: "bugbash_noop" } })).status()).not.toBe(429);
   });
 
