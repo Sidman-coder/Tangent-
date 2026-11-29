@@ -216,3 +216,11 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** the router's "clarify" route always asks the intent question. Home and the palette's hand-off render its taps; InlineAsk only renders text, and sends `clarify: false`, which gates only the plan questions, not this one.
 - **Fix:** the chat route passes `intentTaps: showsIntentTaps(scope)` (false for `task` and `rail`); `understandAndRoute` then talks instead of asking.
 - **Status:** fixed; `lib/pipeline/talk-route.test.ts` B28 test failed before, passes after (9/9) [ran]. Live re-check after the next rebuild.
+
+## B29 · Minor · A step's notes show machine dates and a raw "DUE:"
+- **Where:** step sheet notes (`components/TaskDetail.tsx`), calendar day panel and Next up (all via `lib/note-parts.ts`).
+- **Steps:** capture "algebra test friday"; open it.
+- **Expected:** "Friday, Dec 4 at 3:30 PM"; the due date on its own labelled line. **Actual:** Goal "…on Friday, 2026-12-04 at 15:30."; Time "about 2 sessions of 40 min DUE: 2026-12-04 15:30" [ran] user simulation (Sam, step 5), `docs/bugbash/sims/sam-patel-step5.png`.
+- **Root cause:** the tidy model and the DUE line write ISO dates and 24-hour times; `noteParts` showed them as written, and `DUE:` wasn't a label, so it ran into the part before it.
+- **Fix:** display-side only: `DUE` is a label ("Due"; a lone DUE line splits too), and each part's ISO dates and 24-hour times read as "Dec 4" / "3:30 PM". Stored notes are unchanged (the K1 DUE guard still reads them).
+- **Status:** fixed; `lib/note-parts.test.ts` B29 test failed before, passes after (4/4) [ran].
