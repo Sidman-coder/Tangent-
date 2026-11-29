@@ -44,5 +44,14 @@ export async function sidewaysScroll(page: Page): Promise<number> {
   return page.evaluate((w) => Math.max(0, document.documentElement.scrollWidth - (w ?? window.innerWidth)), set);
 }
 
+/** Home's once-a-day question can open on its own after load and cover the page;
+ *  a student closes it with "Not now", so a journey does too, whenever it shows (D39). */
+export async function closeDailyQuestion(page: Page) {
+  const q = page.getByRole("dialog", { name: "One question" });
+  await page.addLocatorHandler(q, async () => {
+    await q.getByRole("button", { name: "Not now" }).click();
+  });
+}
+
 export { base as test, expect };
 export type { Page, BrowserContext };

@@ -24,12 +24,22 @@ test.describe("forms: add task", () => {
   test.skip(!hasSession("B"), "no session file for B");
   test.use({ storageState: storageFor("B") });
 
+  // B stays a fresh account: remove the tasks this run tagged (D40). "x" is shared
+  // by every run by design (D33) and stays as one task.
+  let runTag = "";
+  test.afterEach(async ({ page }) => {
+    if (!runTag) return;
+    for (const t of (await tasks(page)).filter((t) => t.title.endsWith(` ${runTag}`))) {
+      await page.request.post("/api/tasks", { data: { action: "delete_task", id: t.id } });
+    }
+  });
+
   test("edge inputs save exactly, once, and survive a reload", async ({ page }, info) => {
     test.setTimeout(240_000);
     const seen = watch(page, { allowStatus: (url, s) => s === 413 && new URL(url).pathname === "/api/tasks" });
     let dialogFired = false;
     page.on("dialog", (d) => { dialogFired = true; void d.dismiss(); });
-    const tag = `bb${info.project.name.startsWith("phone") ? "p" : "l"}${Date.now().toString(36)}`;
+    const tag = (runTag = `bb${info.project.name.startsWith("phone") ? "p" : "l"}${Date.now().toString(36)}`);
     const add = page.getByRole("button", { name: /^Add( \d*)? tasks?$/ });
 
     // Empty: Add stays disabled.
