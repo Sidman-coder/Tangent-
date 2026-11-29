@@ -1,4 +1,4 @@
-import { test, expect, hasSession, storageFor } from "./helpers";
+import { test, expect, hasSession, storageFor, closeDailyQuestion } from "./helpers";
 
 // K26 with a working (fake) microphone: Chromium's test tone has no words, so
 // the recording is uploaded (no live token) and the student is told so.
@@ -12,6 +12,7 @@ test.describe("voice UI, fake mic", () => {
     page.on("response", (r) => {
       if (r.url().includes("/api/voice") && r.status() >= 500) bad.push(`${r.status()} ${r.url()}`);
     });
+    await closeDailyQuestion(page);
     await page.goto("/", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Say it" }).first().click();
     await page.waitForTimeout(2500);
