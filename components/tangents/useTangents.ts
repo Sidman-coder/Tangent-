@@ -4,7 +4,7 @@
 // list, the Projects page and /tangents, so all three show the same list and
 // a reload in one updates the others. Client only.
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { Path } from "@/lib/types";
 import { friendlyError } from "@/lib/friendly-error";
 
@@ -41,16 +41,21 @@ export function loadTangents(): Promise<void> {
   return inflight;
 }
 
-/** The list, loaded fresh when the component mounts. */
+const SERVER: Snapshot = { paths: null, error: null };
+function subscribe(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+/** The list, loaded fresh when the component mounts. While hydrating, the
+ *  first render is the server's (loading), even when another copy of this hook
+ *  has already loaded the list: reading it there was React #418 (B35). */
 export function useTangents() {
-  const [state, setState] = useState<Snapshot>(snapshot);
+  const state = useSyncExternalStore(subscribe, () => snapshot, () => SERVER);
   useEffect(() => {
-    listeners.add(setState);
-    setState(snapshot);
     void loadTangents();
-    return () => {
-      listeners.delete(setState);
-    };
   }, []);
   return { paths: state.paths, error: state.error, reload: loadTangents };
 }

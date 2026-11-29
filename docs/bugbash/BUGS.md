@@ -264,3 +264,11 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** the route answered 502 when the label call failed, though labels are a background nicety the student never asked for and the client already skips a failed batch (`lib/short-titles.ts`).
 - **Fix:** answer 200 `{ ok: false, labels: {} }`; the page keeps the full titles.
 - **Status:** fixed; `tests/bugbash/short-titles.spec.ts` failed before (502) [ran]; passes after the rebuild (Phase 4).
+
+## B35 · Minor · /tangents can throw React #418 (hydration mismatch) when the list loads before the page hydrates
+- **Found by:** final full run, `failures.spec.ts` "every /api/* timeout" (laptop-light).
+- **Steps:** open /tangents while `/api/path` answers fast (here: aborted at once) and the page chunk hydrates after the sidebar.
+- **Expected:** no page errors. **Actual:** [ran] `scratchpad/final-run.log`: `/tangents` pageErrors "Minified React error #418", then #422 (React re-renders the page on the client). Nothing visible breaks, but every such load logs it and throws away the server HTML.
+- **Root cause:** `useTangents` started from the module's shared list (`useState(snapshot)`). The sidebar's copy of the hook hydrates first and loads the list; when that settles before the page hydrates, the page's first render shows the list (or the empty state) while the server HTML says "Loading your Tangents…".
+- **Fix:** `useSyncExternalStore` with a server snapshot (`components/tangents/useTangents.ts`): hydration renders the server's loading state, then the shared list.
+- **Status:** fixed; `lib/tangents-hydration.test.ts` failed before (`<p>loaded 1</p>`), passes after [ran].
