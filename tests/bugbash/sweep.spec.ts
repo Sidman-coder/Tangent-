@@ -134,7 +134,8 @@ async function controls(page: Page): Promise<string[]> {
       return r.width > 0 && r.height > 0 && r.bottom + window.scrollY > 0 && r.right > 0 && s.visibility !== "hidden" && s.display !== "none";
     };
     const els = Array.from(document.querySelectorAll('button, a[href], [role="button"], [role="tab"], [role="switch"], [role="checkbox"], input[type=checkbox], input[type=radio], summary, select'))
-      .filter((el) => vis(el) && !(el as HTMLButtonElement).disabled && el.getAttribute("aria-disabled") !== "true");
+      // Inside an inert region (the folded sidebar list) a control is off by design.
+      .filter((el) => vis(el) && !el.closest("[inert]") && !(el as HTMLButtonElement).disabled && el.getAttribute("aria-disabled") !== "true");
     const re = new RegExp(skip, "i");
     const seenKeys: Record<string, number> = {};
     return els.map((el) => {

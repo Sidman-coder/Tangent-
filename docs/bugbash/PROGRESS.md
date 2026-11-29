@@ -55,10 +55,15 @@ Order (most uncertain / most severe first):
    - secrets [ran]: none in tracked files; `.next/static` holds only the `anon` JWT.
    - npm audit [ran]: B5 fixed; B6 (Next major) in NEEDS-SID 3.
    - rate limits B7, length limits B8 [ran] `tests/bugbash/limits.spec.ts`; Report a problem B9.
-2. Click-everything sweep + layout, all 4 projects x A/B/signed out. (next; write INVENTORY.md first)
-3. Failure modes (500/timeout/offline per API, slow 3G, denied mic/notifications, back/refresh).
-4. axe on every route, both themes; 404; dead links.
-5. Forms + double submit + persistence; two tabs; time edges; gremlins (B).
-6. Journeys 1-11 (AI, spend-tracked), prompt injection + sensitive disclosure, then user-simulation.
-Findings -> docs/bugbash/BUGS.md (B-numbers). Fixes since last rebuild: 0 (rebuilt after B9).
+2. Click-everything sweep + layout: `tests/bugbash/sweep.spec.ts` (D19). First full run stopped at 111/172 (old sweep code; phone-light, phone-dark, laptop-light done) and triaged:
+   - real: tap targets -> B13 fixed 9ecf055 [ran `tap-targets.spec.ts` 14/14 phone-light].
+   - false positives, sweep taught (re-run pending): selected tab/filter clicks (D23); inline-link taps; YouMap overlap under reduced motion (D24); "Continue with Google" leaves the site, skipped (D29); week-grid slots clipped by their own scroller (overlap uses the visible part, D29); focus moves, file pickers, downloads count as a response ("New: add to Tangent" focuses the composer, "Choose .ics file", "Download"); controls inside `[inert]` (folded sidebar recents "All projects") skipped.
+   - Journey 1 [ran] `journey1.spec.ts` (B onboarded as Bea, 15, 10th; re-run after the sweep's Redo setup).
+   - B10 #310 fixed; B11 Escape on New Tangent fixed 3e6e62f [ran escape.spec 6/6]; B12 about-screen copy fixed 07fe7cf [ran unit + journey1].
+   - Full sweep re-run: at the end, on the final build (regression gate for Phase 4).
+3-5. Running one at a time on :3004 (a11y running now): `a11y.spec.ts`, `forms.spec.ts`, `failures.spec.ts`, `two-tabs.spec.ts`, `time-edges.spec.ts`, `gremlins.spec.ts` (seed 20261128; blocks delete account, delete all, forget everything, Redo setup, sign out, clear AI activity; AI stubbed), `injection.spec.ts` (3 live AI calls as B, API only).
+   - Not a bug: /api/plans create cuts titles at 120, but the only UI path (AddTaskModal new project) has `maxLength={120}`.
+   - Injection [code]: the AI's write tools are add_task, move_tasks, create_plan only (no delete); Gmail/Google tools are owner-only; V2 home edits are previews the student confirms.
+6. Journeys 2-11 (AI, spend-tracked), then user-simulation and heuristic test.
+Findings -> docs/bugbash/BUGS.md (B-numbers). Fixes since last rebuild: 0 (rebuilt after B13; fixes B1-B13 total, B6 in NEEDS-SID).
 Server: port **3004** now (`TZ=UTC npx next start -p 3004`). Ports 3000-3003 are held by orphaned servers this session can't stop (report them to Sid).
