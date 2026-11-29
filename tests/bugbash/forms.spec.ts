@@ -27,9 +27,10 @@ test.describe("forms: add task", () => {
   // B stays a fresh account: remove the tasks this run tagged (D40). "x" is shared
   // by every run by design (D33) and stays as one task.
   let runTag = "";
+  let madeIds: string[] = [];
   test.afterEach(async ({ page }) => {
     if (!runTag) return;
-    for (const t of (await tasks(page)).filter((t) => t.title.endsWith(` ${runTag}`))) {
+    for (const t of (await tasks(page)).filter((t) => t.title.endsWith(` ${runTag}`) || madeIds.includes(t.id))) {
       await page.request.post("/api/tasks", { data: { action: "delete_task", id: t.id } });
     }
   });
@@ -72,11 +73,18 @@ test.describe("forms: add task", () => {
     const after = await tasks(page);
     const made = after.filter((t) => !before.some((b) => b.id === t.id));
     console.log("made:", made.map((t) => `${t.title.slice(0, 40)} @ ${t.date} ${t.time ?? ""}`).join(" | "));
+    madeIds = made.map((t) => t.id);
     for (const c of cases) {
-      // "x" can't carry the run tag, and the same title on the same date is one open
-      // task by design (D33), so it's counted across B's open tasks on that date. A
-      // done "x" doesn't stop a new one (addTask skips duplicates of open tasks, D44).
-      const hits = c.title === "x" ? after.filter((t) => t.title === "x" && t.date === c.date && !t.completed) : made.filter((t) => t.title === c.title);
+      // "x" can't carry the run tag. addTask skips an open task with the same title,
+      // date and a time within 30 minutes (D33, D44); the dialog picks a free time,
+      // so an older "x" at another time is a separate task (D48). The double submit
+      // makes at most one new "x", and the date has an open one either way.
+      if (c.title === "x") {
+        expect.soft(made.filter((t) => t.title === "x").length, "double submit made one x at most").toBeLessThanOrEqual(1);
+        expect.soft(after.some((t) => t.title === "x" && t.date === c.date && !t.completed), "an open x on its date").toBe(true);
+        continue;
+      }
+      const hits = made.filter((t) => t.title === c.title);
       expect.soft(hits.length, `one task for ${c.title.slice(0, 30)}`).toBe(1);
       if (hits[0]) {
         expect.soft(hits[0].date, `date for ${c.title.slice(0, 30)}`).toBe(c.date);
