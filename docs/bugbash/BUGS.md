@@ -207,7 +207,7 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Expected:** a draft plan with Confirm (talk route `plan`). **Actual:** a text plan ending "I can add these as study sessions with deadlines. Want me to?"; nothing to save [ran] user simulation (Sam, step 5→6), `docs/bugbash/sims/sam-patel-step6.png`; server log `talk route: plan task` → `Detected Gmail/Canvas/Calendar command — running agent tool loop` → `assistant_reply`.
 - **Root cause:** the chat route appends the step's note ("(The student is asking about this one task: …" plus its notes) to the request. `ownWords()` (`lib/agent-route.ts`) cut the project note and the answers but not the step note, so "syllabus" in the step's tidy notes counted as the student naming a data source (B24's `needsDataTools`).
 - **Fix:** `ownWords()` also cuts at the step note.
-- **Status:** fixed; `lib/agent-route.test.ts` B27 test failed before, passes after (6/6) [ran]. Live re-check after the next rebuild.
+- **Status:** fixed; `lib/agent-route.test.ts` B27 test failed before, passes after (6/6) [ran]. Live [ran] on the rebuilt :3004 (signed in as B): "plan this" in the Algebra test chat showed the draft "New plan: Algebra Test Prep Week" with Confirm/Discard; server `talk route: plan task`, no tool loop.
 
 ## B28 · Major · A step's or the calendar's ask box can answer "What did you mean?" with no way to reply
 - **Where:** step sheet "Ask about …" and the calendar rail's ask box (`components/chat/InlineAsk.tsx`).
@@ -215,7 +215,7 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Expected:** Tangent talks back (the box has no intent taps). **Actual:** the reply "What did you mean?" with none of its three taps (Make a plan / Just add one task / Just talking); typing again starts over [ran] user simulation (Sam, step 7), `docs/bugbash/sims/sam-patel-step7.png`; server log `talk route: add task` → route clarify.
 - **Root cause:** the router's "clarify" route always asks the intent question. Home and the palette's hand-off render its taps; InlineAsk only renders text, and sends `clarify: false`, which gates only the plan questions, not this one.
 - **Fix:** the chat route passes `intentTaps: showsIntentTaps(scope)` (false for `task` and `rail`); `understandAndRoute` then talks instead of asking.
-- **Status:** fixed; `lib/pipeline/talk-route.test.ts` B28 test failed before, passes after (9/9) [ran]. Live re-check after the next rebuild.
+- **Status:** fixed; `lib/pipeline/talk-route.test.ts` B28 test failed before, passes after (9/9) [ran]. Live [ran] on the rebuilt :3004 (signed in as B): "yes" in the step chat got a talked reply, 0 "What did you mean?" (`docs/bugbash/sims/recheck-b28-yes.png`).
 
 ## B29 · Minor · A step's notes show machine dates and a raw "DUE:"
 - **Where:** step sheet notes (`components/TaskDetail.tsx`), calendar day panel and Next up (all via `lib/note-parts.ts`).
@@ -223,4 +223,4 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Expected:** "Friday, Dec 4 at 3:30 PM"; the due date on its own labelled line. **Actual:** Goal "…on Friday, 2026-12-04 at 15:30."; Time "about 2 sessions of 40 min DUE: 2026-12-04 15:30" [ran] user simulation (Sam, step 5), `docs/bugbash/sims/sam-patel-step5.png`.
 - **Root cause:** the tidy model and the DUE line write ISO dates and 24-hour times; `noteParts` showed them as written, and `DUE:` wasn't a label, so it ran into the part before it.
 - **Fix:** display-side only: `DUE` is a label ("Due"; a lone DUE line splits too), and each part's ISO dates and 24-hour times read as "Dec 4" / "3:30 PM". Stored notes are unchanged (the K1 DUE guard still reads them).
-- **Status:** fixed; `lib/note-parts.test.ts` B29 test failed before, passes after (4/4) [ran].
+- **Status:** fixed; `lib/note-parts.test.ts` B29 test failed before, passes after (4/4) [ran]. Live [ran] on the rebuilt :3004 (signed in as B): Goal "…Friday, Dec 4 at 3:30 PM.", Due "Dec 4 3:30 PM" (`docs/bugbash/sims/recheck-b29-step-notes.png`).
