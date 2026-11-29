@@ -64,3 +64,21 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** those pages called `redirect()` while `app/(app)/loading.tsx` streams, so Next 14.2's client router handles the redirect and trips #310. The settings redirects don't go through that path and are clean.
 - **Fix:** redirect before rendering, in middleware after the gate (signed-out visits still go to sign-in and come back): `entryRedirect` in `lib/entry.ts` (unit test `lib/entry.test.ts`). The three legacy page files are gone; `app/(app)/page.tsx` just renders Today.
 - **Status:** fixed f0f8d7b. Live [ran]: `redirects.spec.ts` 8/8 on phone-light and laptop-light; `gate.spec.ts` 5/5.
+
+## B11 · Minor (a11y) · the New Tangent dialog doesn't close with Escape
+- **Where:** `/projects` "New Tangent" and `/tangents` "Start your first Tangent". Phone and laptop.
+- **Steps:** open the dialog, press Escape.
+- **Expected:** it closes, like Cancel (every other modal in the app does). **Actual:** it stays open; on a keyboard, the only way out is tabbing to the X.
+- **Evidence [ran]:** the sweep at phone-light as B. After "New Tangent", every later control on the page timed out because the open dialog covered it (`docs/bugbash/raw/sweep/phone-light-B-_projects.json`, `…_tangents.json`).
+- **Root cause:** `components/tangents/NewPathDialog.tsx` has no keydown handler. `DeletePathDialog` has one.
+- **Fix:** the same Escape handler as `DeletePathDialog`, calling `onCancel`. Focus mode (`FocusView`) is left alone: it's a timer with its own Stop button, and Escape would end the session.
+- **Status:** fixed 3e6e62f. `tests/bugbash/escape.spec.ts` failed 4/4 dialog cases on the old build and passes 6/6 at phone-light and laptop-light on the new one [ran].
+
+## B12 · Minor · first sign-up screen says only the name is required, but age is too
+- **Where:** first-run setup, screen 1 ("Hey, I'm Tangent. Who are you?"), whenever age is asked (new students; Redo setup on another device).
+- **Steps:** sign up, type a first name, leave age empty.
+- **Expected:** the copy matches what Continue needs. **Actual:** "Only your name is required." while Continue stays disabled until an age is chosen.
+- **Evidence [ran]:** the escape test's page snapshot as B after Redo setup: name "Bea" filled, Continue `[disabled]`, age "Choose your age" (`test-results/escape-…-phone-light/error-context.md`).
+- **Root cause:** the subline in `components/FirstRun.tsx` is fixed text; the age field is conditional (`askAge`) and required (`ready = canContinue && (!askAge || age)`).
+- **Fix:** `aboutSubline(askAge)` in `lib/onboarding.ts` says "Only your name and age are required." when age is on the screen. Unit test in `lib/onboarding.test.ts` failed before the fix and passes after [ran].
+- **Status:** fixed 07fe7cf. Live [ran]: `journey1.spec.ts` (phone-light) sees "Only your name and age are required." with Continue disabled until age is chosen.

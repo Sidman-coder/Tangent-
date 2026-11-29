@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { test, expect, hasSession, storageFor, watch, sidewaysScroll, type Account, type Page } from "./helpers";
+import { SIGNED_IN, SIGNED_OUT } from "./routes";
 
 // Bug bash Phase 2.1: click everything. Every page loads clean and lays out
 // (all 4 projects, A, B, signed out); every visible control is clicked
@@ -7,12 +8,8 @@ import { test, expect, hasSession, storageFor, watch, sidewaysScroll, type Accou
 // so the sweep spends nothing; destructive controls and mailto are skipped;
 // browser dialogs are dismissed. Results: docs/bugbash/raw/sweep/*.json.
 
-export const SIGNED_IN = ["/", "/capture", "/calendar", "/projects", "/projects/school", "/tasks", "/tangents", "/welcome",
-  "/settings", "/settings/context", "/settings/schedule", "/settings/notifications", "/settings/privacy", "/settings/data",
-  "/settings/account", "/settings/security", "/settings/activity"];
-export const SIGNED_OUT = ["/", "/signin", "/waitlist", "/privacy", "/terms", "/parents", "/goodbye", "/not-yet", "/no-such-page"];
 const AI = /\/api\/(chat|voice|voice-browser|voice-token|grill|path-intake|daily-brief|short-titles|brief-sources\/find|rounds\/review|proactive)(\?|$)/;
-const SKIP = /delete|remove|forget|sign ?out|log ?out|reset|clear|disconnect|erase|wipe|discard|leave|revoke|start over|deny/i;
+const SKIP = /delete|remove|forget|sign ?out|log ?out|reset|clear|disconnect|erase|wipe|discard|leave|revoke|start over|redo setup|deny/i;
 const CLICK_PROJECTS = new Set(["phone-light", "laptop-light"]);
 
 type Issue = { page: string; kind: string; detail: string };
@@ -42,7 +39,16 @@ async function layout(page: Page, path: string, phone: boolean): Promise<Issue[]
         const r = el.getBoundingClientRect();
         // Inline links inside prose are exempt (WCAG 2.5.8 inline exception).
         if (el.tagName === "A" && el.closest("p, li") && !(el as HTMLElement).className) continue;
-        if (r.width < 44 || r.height < 44) out.push({ kind: "tap-target", detail: `${label(el)} ${Math.round(r.width)}x${Math.round(r.height)}` });
+        if (r.width >= 44 && r.height >= 44) continue;
+        // The style guide allows a smaller visible control with a 44px hit area
+        // (a pseudo-element): probe 22px out from the centre in each direction.
+        const hits = (x: number, y: number) => { const h = document.elementFromPoint(x, y); return !!h && (h === el || el.contains(h)); };
+        el.scrollIntoView({ block: "center", inline: "center" });
+        const b = el.getBoundingClientRect();
+        const cx = b.left + b.width / 2, cy = b.top + b.height / 2, d = 21.5;
+        const w = r.width >= 44 || (hits(cx - d, cy) && hits(cx + d, cy));
+        const h = r.height >= 44 || (hits(cx, cy - d) && hits(cx, cy + d));
+        if (!w || !h) out.push({ kind: "tap-target", detail: `${label(el)} ${Math.round(r.width)}x${Math.round(r.height)} (hit ${w ? "" : "narrow"}${!w && !h ? "+" : ""}${h ? "" : "short"})` });
       }
     }
     // Cut-off text: one-line text clipped without an ellipsis.
@@ -70,7 +76,8 @@ async function layout(page: Page, path: string, phone: boolean): Promise<Issue[]
         if (x > 4 && y > 4) out.push({ kind: "overlap", detail: `${label(a.el)} / ${label(b.el)}` });
       }
     }
-    return out.slice(0, 40);
+    window.scrollTo(0, 0);
+    return out.slice(0, 60);
   }, phone);
   for (const f of found) issues.push({ page: path, ...f });
   // Hidden under the tab bar: at the bottom of the page, the last content ends above it.
