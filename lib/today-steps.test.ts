@@ -168,6 +168,18 @@ test("Not today lands tomorrow or later and pushes the project's next step", () 
   assert.ok(moved.get(next.id)!.date > moved.get(step.id)!.date);
 });
 
+test("K5: Not today (no time) doesn't push the project's later steps when a day before them has room", () => {
+  // Thu has other work, Fri is the project's next step, Sat is empty. The
+  // lightest of Thu-Sat is Sat, which pushed Fri's step (and the one after).
+  const step = task({ planId: "k5", notes: "TIME: about 30 min" });
+  const busyThu = task({ date: "2026-11-05", time: "18:00", notes: "TIME: about 40 min" });
+  const fri = task({ planId: "k5", date: "2026-11-06", notes: "TIME: about 30 min" });
+  const mon = task({ planId: "k5", date: "2026-11-09", notes: "TIME: about 30 min" });
+  const moves = planNotToday([step, busyThu, fri, mon], step, ctx, "no_time");
+  assert.deepEqual(moves.map((m) => m.taskId), [step.id], JSON.stringify(moves));
+  assert.equal(moves[0].date, "2026-11-05");
+});
+
 test("Not today never moves a later step earlier, and a second tap moves it again (overnight 2 L9)", () => {
   assert.equal(notTodayFloor({ date: TODAY }, TODAY), "2026-11-05");
   assert.equal(notTodayFloor({ date: "2026-11-03" }, TODAY), "2026-11-05");

@@ -201,11 +201,12 @@ const LIGHT_DAY_WINDOW = 3;
 
 /** Of the `floor` day and the next few, the one with the fewest open minutes
  *  already on it. Ties go to the earliest. */
-export function lightestDay(tasks: Task[], floor: string, skipId?: string): string {
+export function lightestDay(tasks: Task[], floor: string, skipId?: string, last?: string): string {
   let best = floor;
   let bestLoad = Infinity;
   for (let i = 0; i < LIGHT_DAY_WINDOW; i++) {
     const day = addDaysYMD(floor, i);
+    if (last !== undefined && day > last) break;
     const load = tasks
       .filter((t) => t.id !== skipId && !t.completed && t.date === day && !isDueOnly(t))
       .reduce((sum, t) => sum + estimateMinutes(t), 0);
@@ -221,7 +222,13 @@ export function lightestDay(tasks: Task[], floor: string, skipId?: string): stri
  *  reason changes where the step lands. Other reasons keep the first free day. */
 export function planNotToday(tasks: Task[], task: Task, ctx: Context, reason?: string | null): StepMove[] {
   const floor = notTodayFloor(task, ctx.now.date);
-  const light = reason === "no_time" || reason === "too_tired" ? lightestDay(tasks, floor, task.id) : floor;
+  // Bug bash K5: the lightest day stays before the project's next step, so
+  // choosing it doesn't push the rest of the project along.
+  const nextInPlan = task.planId
+    ? tasks.filter((t) => t.planId === task.planId && t.id !== task.id && canMoveStep(t) && t.date >= floor).sort(byDateThenTime)[0]
+    : undefined;
+  const beforeNext = nextInPlan && nextInPlan.date > floor ? addDaysYMD(nextInPlan.date, -1) : undefined;
+  const light = reason === "no_time" || reason === "too_tired" ? lightestDay(tasks, floor, task.id, beforeNext) : floor;
   // The lightest day can't be past the project's deadline.
   const cap = task.planId ? planDeadlineCap(tasks, task.planId, floor) : null;
   const start = cap !== null && light > cap ? floor : light;
