@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { accessOf, gate, skipsSessionCheck } from "@/lib/auth/gate";
 import { safeNext } from "@/lib/auth/safe-next";
+import { clientIp } from "@/lib/auth/password";
+import { RATE_LIMITS, RATE_LIMITED_MESSAGE, RateLimiter, limitKeys, limitKind, type LimitKind } from "@/lib/rate-limit";
 
 // Runs on every app route (see matcher). Refreshes the Supabase session cookie,
 // then applies lib/auth/gate.ts:
@@ -18,8 +20,30 @@ function withCookies<T extends NextResponse>(res: T, from: NextResponse): T {
   return res;
 }
 
+// Bug bash Phase 2: per-student and per-IP limits (lib/rate-limit.ts).
+const limiter: RateLimiter = ((globalThis as { __tangentRateLimiter?: RateLimiter }).__tangentRateLimiter ??= new RateLimiter());
+
+/** A friendly 429 when this request is over a limit, else null (and it's counted). */
+function overLimit(kind: LimitKind, who: string | null, ip: string | null): NextResponse | null {
+  const r = limiter.hit(limitKeys(kind, who, ip), RATE_LIMITS[kind].windowMs);
+  if (r.ok) return null;
+  return NextResponse.json(
+    { ok: false, code: "rate_limited", error: RATE_LIMITED_MESSAGE },
+    { status: 429, headers: { "Retry-After": String(r.retryAfterSec) } }
+  );
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  const kind = limitKind(request.method, pathname);
+  const ip = clientIp(request.headers);
+  if (kind === "auth") {
+    // Sign-in routes: per email (from the JSON body) and per IP.
+    const body = (await request.clone().json().catch(() => null)) as { email?: unknown } | null;
+    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() || null : null;
+    const refused = overLimit("auth", email, ip);
+    if (refused) return refused;
+  }
   if (skipsSessionCheck(pathname)) return NextResponse.next({ request });
 
   const isDev = process.env.NODE_ENV === "development";
@@ -53,6 +77,13 @@ export async function middleware(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  // AI and write routes: per student and per IP, signed-in only (signed-out
+  // API calls get the gate's 401 below).
+  if (user && (kind === "ai" || kind === "write")) {
+    const refused = overLimit(kind, user.id, ip);
+    if (refused) return withCookies(refused, response);
+  }
 
   const decision = gate({
     pathname,
