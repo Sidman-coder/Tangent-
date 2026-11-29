@@ -8,9 +8,10 @@ Read this first after a restart. Branch `bugbash/beta-1` (from origin/main 90b30
 - Installed: @playwright/test 1.65.1, @axe-core/playwright, gremlins.js. Skill: plugin copy (D3).
 - `npm run bugbash` + `playwright.config.ts` (phone 390x844 touch / laptop 1440x900, light/dark, BUGBASH_URL).
 - Sessions [ran] `tests/bugbash/session.spec.ts`: A and B both signed in and allowed.
-- Server for testing: `npx next start -p 3000` after a 4 GB-heap build.
+- Server for testing: `TZ=UTC npx next start -p 3003` after a 4 GB-heap build (3000-3002 held by orphaned servers, D13). Run specs with `BUGBASH_URL=http://localhost:3003`.
+- Account A was onboarded as "Sam" (D13/D16); the theme is the app's own setting (`tangent-theme` in localStorage), so dark projects must seed it.
 
-## Phase 1: known bugs (in progress)
+## Phase 1: known bugs (done: all 27 fixed or recorded; live proofs K25, K26 [ran]; rest of the queue re-proven in Phase 3)
 Per fix: failing test first, then fix, then `npm test` + `tsc` via scratchpad fixcommit.sh, then commit. Live signed-in proofs are batched after a rebuild (see "Live proof queue").
 
 | ID | Commit | Test | Notes |
@@ -45,3 +46,19 @@ Per fix: failing test first, then fix, then `npm test` + `tsc` via scratchpad fi
 Live proof queue (needs rebuild + signed-in run): K1, K2, K3, K4 rail line, K5 receipt, K8 capture/rail, K9 School type label, K10 All day on Next up/detail, K13 bell rows, K17 sidebar School row.
 
 Gotcha: the Bash tool turns `\n` inside heredocs into a real newline; use Edit for strings with backslashes.
+
+## Phase 2: find everything else (in progress)
+Order (most uncertain / most severe first):
+1. Security: done except prompt injection / sensitive disclosure (AI; do with journeys).
+   - isolation [ran] `tests/bugbash/isolation.spec.ts` (B1-B4 fixed); gate [ran] `tests/bugbash/gate.spec.ts`;
+   - RLS [code]: all 26 tables have RLS; 17 have the four own-row policies; ai_usage, ai_decisions, events, step_events are select/insert(/delete) by design; waitlist RLS with no policies (service role only).
+   - secrets [ran]: none in tracked files; `.next/static` holds only the `anon` JWT.
+   - npm audit [ran]: B5 fixed; B6 (Next major) in NEEDS-SID 3.
+   - rate limits B7, length limits B8 [ran] `tests/bugbash/limits.spec.ts`; Report a problem B9.
+2. Click-everything sweep + layout, all 4 projects x A/B/signed out. (next; write INVENTORY.md first)
+3. Failure modes (500/timeout/offline per API, slow 3G, denied mic/notifications, back/refresh).
+4. axe on every route, both themes; 404; dead links.
+5. Forms + double submit + persistence; two tabs; time edges; gremlins (B).
+6. Journeys 1-11 (AI, spend-tracked), prompt injection + sensitive disclosure, then user-simulation.
+Findings -> docs/bugbash/BUGS.md (B-numbers). Fixes since last rebuild: 0 (rebuilt after B9).
+Server: port **3004** now (`TZ=UTC npx next start -p 3004`). Ports 3000-3003 are held by orphaned servers this session can't stop (report them to Sid).

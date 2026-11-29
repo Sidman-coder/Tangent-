@@ -35,7 +35,7 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 ## B5 · Minor security · zod and source-map-js advisories (npm audit)
 - **Evidence [ran]:** `npm audit --omit=dev` listed zod <4.6.6 (GHSA-mrhx-c7xc-m3w5, memory on oversized collections) and source-map-js 1.2.1 (GHSA-68fv-2mgg-jv7q).
 - **Fix:** `npm audit fix` (lockfile only): zod 4.6.7, source-map-js 1.2.4. Within the existing semver ranges.
-- **Status:** fixed (this commit; `npm audit --omit=dev` now lists only next and its postcss).
+- **Status:** fixed faf64b1 (`npm audit --omit=dev` now lists only next and its postcss).
 
 ## B6 · Major security · Next.js 14.2.35 advisories need a major upgrade
 - **Evidence [ran]:** `npm audit --omit=dev` lists 26 Next advisories (1 critical) and postcss (bundled by Next). 14.2.35 is the last 14.x (`npm view next versions`); the fix is Next 15/16, which brings React 19 and async `cookies()`/`headers()`.
@@ -45,13 +45,13 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 ## B7 · Major security · no per-student or per-IP request limits
 - **Evidence [code]:** before this fix, only failed passwords (`lib/auth/password.ts`, 5 per 15 min) and the daily AI budget (`lib/ai/call.ts`) were limited. One tab or script could send unlimited AI calls up to the budget, unlimited writes, and unlimited code checks or sign-up emails. Supabase's per-IP limits see Vercel's IP for server-side calls, so they don't tell students apart.
 - **Fix:** `lib/rate-limit.ts` (sliding window, in memory, no schema) applied in `middleware.ts`. AI routes: 30/min per student, 300/min per IP. Writes: 150/min per student, 1500/min per IP. Sign-in routes: 10 per 10 min per email, 60 per 10 min per IP. Over: `429 {code:"rate_limited", error:"That's a lot at once. Wait a minute, then try again."}` with `Retry-After`. Reads aren't limited. Test `lib/rate-limit.test.ts`; live `tests/bugbash/limits.spec.ts`.
-- **Status:** fixing.
+- **Status:** fixed 16aa3ff. Live [ran] `tests/bugbash/limits.spec.ts` on port 3004: first 429 at write 103 (B's isolation writes shared the window), `Retry-After: 33`, reads still 200; 11th code check for one email 429.
 
 ## B8 · Major security · text fields had no server-side length limit
 - **Evidence [code]:** only some routes trimmed (`facts` 300, context import 80,000, changesets 20,000). Task titles, notes, chat messages and settings fields reached the database at any length.
 - **Fix:** `lib/text-limits.ts` checked once in `withUser` (every signed-in route). Titles, names and ids: 500. Notes, messages, pasted text: 20,000. Anything else: 10,000. Context import: 80,000. Whole body: 1 MB. Over: `413 {code:"too_long", error:"That's too long to save. Shorten it and try again."}`; nothing is cut quietly. Test `lib/text-limits.test.ts`; live `tests/bugbash/limits.spec.ts`.
-- **Status:** fixing.
+- **Status:** fixed e0f8ffe. Live [ran] `tests/bugbash/limits.spec.ts`: 5,000-character title 413 with the plain sentence, nothing saved; 5,000-character notes 200.
 
 ## B9 · Minor · no "Report a problem" in Help and privacy
 - **Fix:** a "Report a problem" row on `/settings/privacy` (Get help) opens `mailto:tangentai.admin@gmail.com` with the page the student came from and the local time; no name, email or content.
-- **Status:** fixing.
+- **Status:** fixed be3c3f1.
