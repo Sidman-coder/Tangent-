@@ -9,7 +9,7 @@ import { SIGNED_IN, SIGNED_OUT } from "./routes";
 // browser dialogs are dismissed. Results: docs/bugbash/raw/sweep/*.json.
 
 const AI = /\/api\/(chat|voice|voice-browser|voice-token|grill|path-intake|daily-brief|short-titles|brief-sources\/find|rounds\/review|proactive)(\?|$)/;
-const SKIP = /delete|remove|forget|sign ?out|log ?out|reset|clear|disconnect|erase|wipe|discard|leave|revoke|start over|redo setup|deny/i;
+const SKIP = /delete|remove|forget|sign ?out|log ?out|reset|clear|disconnect|erase|wipe|discard|leave|revoke|start over|redo setup|deny|continue with google/i; // Google: leaves the site (D29)
 const CLICK_PROJECTS = new Set(["phone-light", "laptop-light"]);
 
 type Issue = { page: string; kind: string; detail: string };
@@ -40,6 +40,9 @@ async function layout(page: Page, path: string, phone: boolean): Promise<Issue[]
         // Inline links inside prose are exempt (WCAG 2.5.8 inline exception).
         if (el.tagName === "A" && el.closest("p, li") && !(el as HTMLElement).className) continue;
         if (r.width >= 44 && r.height >= 44) continue;
+        // WCAG 2.5.8's inline exception: a link inside a sentence sizes with the text.
+        const parentText = (el.parentElement?.textContent ?? "").trim().length;
+        if (el.tagName === "A" && getComputedStyle(el).display === "inline" && parentText > (el.textContent ?? "").trim().length + 20) continue;
         // The style guide allows a smaller visible control with a 44px hit area
         // (a pseudo-element): probe 22px out from the centre in each direction.
         const hits = (x: number, y: number) => { const h = document.elementFromPoint(x, y); return !!h && (h === el || el.contains(h)); };
@@ -48,7 +51,10 @@ async function layout(page: Page, path: string, phone: boolean): Promise<Issue[]
         const cx = b.left + b.width / 2, cy = b.top + b.height / 2, d = 21.5;
         const w = r.width >= 44 || (hits(cx - d, cy) && hits(cx + d, cy));
         const h = r.height >= 44 || (hits(cx, cy - d) && hits(cx, cy + d));
-        if (!w || !h) out.push({ kind: "tap-target", detail: `${label(el)} ${Math.round(r.width)}x${Math.round(r.height)} (hit ${w ? "" : "narrow"}${!w && !h ? "+" : ""}${h ? "" : "short"})` });
+        // What a missed probe landed on instead (a covering neighbour, or the clipping parent).
+        const miss = [[cx - d, cy], [cx + d, cy], [cx, cy - d], [cx, cy + d]].map(([x, y]) => document.elementFromPoint(x, y)).find((m) => !m || !(m === el || el.contains(m)));
+        const got = miss ? `${miss.tagName.toLowerCase()}.${String(miss.className).split(" ")[0]}` : "nothing";
+        if (!w || !h) out.push({ kind: "tap-target", detail: `${label(el)} ${Math.round(r.width)}x${Math.round(r.height)} (hit ${w ? "" : "narrow"}${!w && !h ? "+" : ""}${h ? "" : "short"}; got ${got})` });
       }
     }
     // Cut-off text: one-line text clipped without an ellipsis.
@@ -65,7 +71,20 @@ async function layout(page: Page, path: string, phone: boolean): Promise<Issue[]
       for (let e: Element | null = el; e; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return e;
       return null;
     };
-    const boxes = ctrls.map((el) => ({ el, r: el.getBoundingClientRect() }));
+    // The part of a control you can see: its box cut by every scrolling or
+    // clipping ancestor (a slot scrolled out of the week grid isn't on screen).
+    const shown = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      let left = r.left, top = r.top, right = r.right, bottom = r.bottom;
+      for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+        const s = getComputedStyle(e);
+        if (s.overflowX === "visible" && s.overflowY === "visible") continue;
+        const c = e.getBoundingClientRect();
+        left = Math.max(left, c.left); top = Math.max(top, c.top); right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom);
+      }
+      return { left, top, right, bottom };
+    };
+    const boxes = ctrls.map((el) => ({ el, r: shown(el) }));
     for (let i = 0; i < boxes.length; i++) {
       for (let j = i + 1; j < boxes.length; j++) {
         const a = boxes[i], b = boxes[j];
@@ -148,6 +167,8 @@ async function clickAll(page: Page, path: string, seen: Seen): Promise<{ issues:
     }
     const el = page.locator(`[data-bb="${idx}"]`).first();
     if (!(await el.isVisible().catch(() => false))) { log.push(`GONE "${name}"`); continue; }
+    // An already-selected filter, tab or option doing nothing on click is right, not dead.
+    const current = await el.evaluate((n) => ["aria-pressed", "aria-selected", "aria-checked", "aria-current"].some((a) => { const v = n.getAttribute(a); return v !== null && v !== "false"; })).catch(() => false);
     const before = { url: page.url(), errs: seen.pageErrors.length + seen.consoleErrors.length, bad: seen.badResponses.length };
     await page.evaluate(() => {
       const w = window as unknown as { __bbMut: number };
@@ -157,6 +178,12 @@ async function clickAll(page: Page, path: string, seen: Seen): Promise<{ issues:
     let reqs = 0;
     const onReq = () => { reqs++; };
     page.on("request", onReq);
+    // A file picker, a download or a focus move is a response too.
+    let other = 0;
+    const onOther = () => { other++; };
+    page.on("filechooser", onOther);
+    page.on("download", onOther);
+    const focusBefore = await page.evaluate(() => { const a = document.activeElement; return a ? a.outerHTML.slice(0, 200) : ""; }).catch(() => "");
     const t0 = Date.now();
     try {
       await el.click({ timeout: 4000 });
@@ -166,10 +193,15 @@ async function clickAll(page: Page, path: string, seen: Seen): Promise<{ issues:
     await page.waitForTimeout(700);
     const mut = await page.evaluate(() => (window as unknown as { __bbMut?: number }).__bbMut ?? -1).catch(() => -1);
     page.off("request", onReq);
+    page.off("filechooser", onOther);
+    page.off("download", onOther);
+    const focusAfter = await page.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? a.outerHTML.slice(0, 200) : ""; }).catch(() => "");
+    const clickedFocus = await el.evaluate((n) => n.outerHTML.slice(0, 200)).catch(() => "");
+    if (focusAfter && focusAfter !== focusBefore && focusAfter !== clickedFocus) other++;
     const moved = page.url() !== before.url;
     // A click that changes nothing: no navigation, no DOM change, no request.
     const here = href && new URL(href, page.url()).pathname === new URL(before.url).pathname;
-    if (!moved && mut === 0 && reqs === 0 && tag !== "select" && tag !== "input" && !here) issues.push({ page: path, kind: "dead-click", detail: `${tag} "${name}"` });
+    if (!moved && mut === 0 && reqs === 0 && tag !== "select" && tag !== "input" && !here && !current && other === 0) issues.push({ page: path, kind: "dead-click", detail: `${tag} "${name}"` });
     // Stuck loading: a busy indicator still up after 10 s.
     const busy = page.locator('[aria-busy="true"]').or(page.getByText(/^(Loading|Saving|Thinking|Working)…?$/)).first();
     if (await busy.isVisible().catch(() => false)) {
@@ -203,6 +235,10 @@ for (const acct of ["A", "B", "signedOut"] as Account[]) {
         await page.addInitScript((t) => { try { localStorage.setItem("tangent-theme", t); } catch { /* private mode */ } }, dark ? "dark" : "light");
         page.on("dialog", (d) => { d.dismiss().catch(() => {}); });
         await stubAi(page);
+        // The What Tangent knows map drifts slowly on purpose (pauses on hover and focus,
+        // still under reduced motion); Playwright can't click a moving node, so that page
+        // is swept still (D24).
+        if (path === "/settings/context") await page.emulateMedia({ reducedMotion: "reduce" });
         const seen = watch(page, { allowStatus: allow });
         const resp = await page.goto(path, { waitUntil: "networkidle" });
         await page.waitForTimeout(600);

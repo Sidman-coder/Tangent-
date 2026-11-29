@@ -82,3 +82,12 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** the subline in `components/FirstRun.tsx` is fixed text; the age field is conditional (`askAge`) and required (`ready = canContinue && (!askAge || age)`).
 - **Fix:** `aboutSubline(askAge)` in `lib/onboarding.ts` says "Only your name and age are required." when age is on the screen. Unit test in `lib/onboarding.test.ts` failed before the fix and passes after [ran].
 - **Status:** fixed 07fe7cf. Live [ran]: `journey1.spec.ts` (phone-light) sees "Only your name and age are required." with Continue disabled until age is chosen.
+
+## B13 · Minor (a11y) · buttons are smaller than 44px to tap on a phone
+- **Where:** phone width, signed in and out: small buttons (Add a task, Connect Canvas, Request an invite), chips and calendar filters, the task check, the setup sheet's mic and Answer, the `/capture` page (lens tabs, check, Start, Open app →), footer Privacy/Terms, What Tangent knows (Edit/Forget, the Tell box, map points).
+- **Steps:** at 390 px, tap 21.5 px from the centre of the control (just inside a 44 px square).
+- **Expected:** every pressable thing has a 44 px hit area (TANGENT-STYLE `--tap`). **Actual:** the tap lands on the background or a neighbour; hit areas were 41–42 px, and some controls had none.
+- **Evidence [ran]:** the sweep's tap probe; then `tests/bugbash/tap-targets.spec.ts` failed 14/14 pages at phone-light on the old build, each miss listing what the tap hit instead (e.g. `Add a task 91x36 (short; got section.calendar-agenda-shell)`).
+- **Root cause:** the shared `::after` hit areas set their inset as if the control had no border, but the inset counts from inside the 1–1.5 px border, so each fell 2–3 px short. The calendar filter row scrolls sideways, which clipped its chips' hit areas. Two neighbouring hit areas in the setup sheet overlapped (8 px gap). The capture page, footer links, fact buttons, Tell box and map points had no hit area.
+- **Fix (CSS only, same look):** insets add the border back (`ui.css`: sm button, chip, filter chip, task check; `get-to-know-you.css`: mic and Answer, gap 10 px); room inside the filter scroller (`calendar.css`); centred 44 px hit areas on the capture controls and map points; `min-width: 44px` on the footer links and fact buttons; a 44 px Tell box. Map points shrunk by depth are exempt (D30). Screenshots after: scratchpad `b13-*.png`, layout unchanged.
+- **Status:** fixed (commit below). `tap-targets.spec.ts` 14/14 at phone-light on the new build [ran].

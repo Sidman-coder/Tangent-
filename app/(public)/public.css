@@ -407,6 +407,8 @@
 .public-links a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
   color: var(--text-2);
   font-size: var(--t-label);

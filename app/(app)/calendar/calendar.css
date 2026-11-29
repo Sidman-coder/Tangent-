@@ -707,6 +707,9 @@
   display: flex;
   gap: 6px;
   min-width: 0;
+  /* Room inside the scroller for the chips' 44px hit areas (B13). */
+  padding-block: 7px;
+  margin-block: -7px;
   overflow-x: auto;
   scrollbar-width: none;
 }
