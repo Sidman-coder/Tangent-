@@ -368,7 +368,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             data-tooltip="Account"
             data-tooltip-side="right"
           >
-            <span className="app-user-avatar" aria-hidden="true">{profileInitial}</span>
+            {/* The letter is drawn by CSS so the link's text matches its label (B14). */}
+            <span className="app-user-avatar" aria-hidden="true" data-initial={profileInitial} />
             <span className="app-user-name">{profileName || "Your account"}</span>
           </Link>
         </div>

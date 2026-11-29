@@ -370,7 +370,7 @@
   font-weight: 550;
   white-space: nowrap;
 }
-.you-map-pill-none { color: color-mix(in srgb, var(--map-ink) 70%, transparent); font-size: 12px; font-weight: 500; }
+.you-map-pill-none { color: color-mix(in srgb, var(--map-ink) 80%, transparent); font-size: 12px; font-weight: 500; }
 .you-map-pill b {
   color: color-mix(in srgb, var(--map-ink) 78%, transparent);
   font-weight: 550;
@@ -410,7 +410,8 @@
   border-radius: 50%;
   background: var(--map-bg);
 }
-.you-map-sat-name { color: color-mix(in srgb, var(--map-ink) 78%, transparent); }
+/* Cut by CSS, not in the text, so the name read aloud matches what shows (B14). */
+.you-map-sat-name { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; color: color-mix(in srgb, var(--map-ink) 78%, transparent); }
 .you-map-sat:hover .you-map-sat-name,
 .you-map-sat.is-pinned .you-map-sat-name { color: var(--map-ink); text-decoration: underline; text-underline-offset: 3px; }
 .you-map-sat.is-pinned .you-map-sat-dot { background: var(--map-ink); }

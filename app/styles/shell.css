@@ -369,6 +369,9 @@
   color: var(--accent-text);
   font: 600 13px/1 var(--font-body);
 }
+.app-user-avatar::before {
+  content: attr(data-initial);
+}
 .app-user-name {
   flex: 1;
   min-width: 0;
