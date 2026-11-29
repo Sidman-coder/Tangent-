@@ -168,6 +168,9 @@ async function clickAll(page: Page, path: string, seen: Seen): Promise<{ issues:
     }
     const el = page.locator(`[data-bb="${idx}"]`).first();
     if (!(await el.isVisible().catch(() => false))) { log.push(`GONE "${name}"`); continue; }
+    // Inside a closed disclosure (the sidebar's recents once "Projects" closes it): inert
+    // and clipped, so no one can reach it, though Playwright still counts it visible (D50).
+    if (await el.evaluate((n) => !!n.closest("[inert]"), undefined, { timeout: 1500 }).catch(() => false)) { log.push(`INERT "${name}"`); continue; }
     // An already-selected filter, tab or option doing nothing on click is right, not dead.
     const current = await el.evaluate((n) => ["aria-pressed", "aria-selected", "aria-checked", "aria-current"].some((a) => { const v = n.getAttribute(a); return v !== null && v !== "false"; }), undefined, { timeout: 1500 }).catch(() => false);
     const before = { url: page.url(), errs: seen.pageErrors.length + seen.consoleErrors.length, bad: seen.badResponses.length };
