@@ -22,7 +22,7 @@ import { addTask, addPlanWithTasks, addRecurringTask, completeTask, deleteTask, 
 import { addDaysYMD, localNow, promptDateContext, singleRelativeDay, ymdFromParts } from "@/lib/time";
 import type { Plan, Task, TaskKind } from "@/lib/types";
 import { findMonthDates, upcomingRange, upcomingYmd } from "@/lib/upcoming-date";
-import { needsAgentTools, needsDataTools, runVoiceAgentToolLoop } from "@/lib/voice-agent-tools";
+import { agentToolsFor, runVoiceAgentToolLoop } from "@/lib/voice-agent-tools";
 import { extractStructuredJson } from "@/lib/anthropic-json";
 import { generatePlan, isClearPlanRequest } from "@/lib/ai/plan";
 import { placeNewTask, placementContext, spreadPlanDates, studentStepMinutes } from "@/lib/spacing";
@@ -873,7 +873,7 @@ async function handleVoiceTextInner(
 
     // Gmail / Canvas commands — routed through a genuine multi-turn Claude tool-use loop
     // so Claude can read real inbox/assignment data, then act using add_task / create_plan.
-    if (opts.forceTask ? needsDataTools(text) : needsAgentTools(text)) {
+    if (agentToolsFor(text, opts)) {
       received("agent");
       routeAs(ROUTES.smart);
       console.log("[api/voice] Detected Gmail/Canvas/Calendar command — running agent tool loop");

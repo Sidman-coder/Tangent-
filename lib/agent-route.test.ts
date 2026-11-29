@@ -19,7 +19,21 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
 });
 
 type Mod = typeof import("./agent-route");
-void (import("./agent-route") as Promise<Mod>).then(({ needsAgentTools, needsDataTools }) => {
+void (import("./agent-route") as Promise<Mod>).then(({ needsAgentTools, needsDataTools, agentToolsFor }) => {
+  // Bug bash B24: "Plan this into my calendar" under "How do I get better at
+  // public speaking? I get nervous presenting in class." went to the tool loop
+  // ("class" + "?"), which only replied, so the student got a question, not a plan.
+  test("a plan they asked for uses live data only for a named source", () => {
+    const goal = "How do I get better at public speaking? I get nervous presenting in class.";
+    assert.equal(agentToolsFor(goal, { forcePlan: true }), false);
+    assert.equal(agentToolsFor("What should I do about my homework due Friday?", { forcePlan: true }), false);
+    assert.equal(agentToolsFor("plan my week around my canvas assignments", { forcePlan: true }), true);
+    // Unchanged: a task uses the narrow check, anything else the broad one.
+    assert.equal(agentToolsFor("move my homework to friday", { forceTask: true }), false);
+    assert.equal(agentToolsFor(goal), true);
+    assert.equal(agentToolsFor("what's due tomorrow?"), true);
+  });
+
   // Overnight 2 eval: plain captures were sent to the Sonnet tool loop because
   // they contained "homework", "due" or "meeting".
   test("a capture that names homework, a due date or a meeting stays on the single call", () => {

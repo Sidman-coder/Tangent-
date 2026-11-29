@@ -29,7 +29,7 @@ import { AGENT_CUTOFF_REPLY, AGENT_RETRY_MAX_TOKENS, afterAgentTurn, fitToolResu
 
 const MAX_TOOL_TURNS = 8;
 
-export { needsAgentTools, needsDataTools, ownWords } from "@/lib/agent-route";
+export { agentToolsFor, needsAgentTools, needsDataTools, ownWords } from "@/lib/agent-route";
 
 const TOOLS = [
   {

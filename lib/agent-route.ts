@@ -63,3 +63,10 @@ export function needsAgentTools(fullText: string): boolean {
 
   return group !== null;
 }
+
+/** Which check a request gets. A task (forceTask) or a plan the student asked
+ *  for (forcePlan) needs live data only when it names a source: "class",
+ *  "due" and a "?" in a goal are the goal, not a lookup (bug bash B24). */
+export function agentToolsFor(fullText: string, opts: { forceTask?: boolean; forcePlan?: boolean } = {}): boolean {
+  return opts.forceTask || opts.forcePlan ? needsDataTools(fullText) : needsAgentTools(fullText);
+}

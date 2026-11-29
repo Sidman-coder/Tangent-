@@ -176,3 +176,19 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** `useMonthDrag` skips the click that ends a drag with a flag cleared only by the next click. The drop moves the step to its new day before the click, so that click never reaches a step or a day and the flag stayed armed for the student's next tap. Escape-cancelling a drag armed it the same way.
 - **Fix:** the skip lasts until the end of the pointerup's task (the click a drag makes comes in that task); Escape arms it on the button's release (`components/calendar/useMonthDrag.ts`).
 - **Status:** fixed; `month-view.spec.ts` 3/3 (incl. a drag that ends on its own day still doesn't open the step) and `journey6.spec.ts` 2/2 on the rebuilt server [ran].
+
+## B24 · Major · "Plan this" on a goal that mentions class or "due" asks a question instead of planning
+- **Where:** Home → talk-first answer → "Plan this"; also any message routed to plan (forcePlan) or to a task (forceTask).
+- **Steps:** ask "I want to get better at public speaking for class, how do I start?"; tap "Plan this".
+- **Expected:** a plan brief with Confirm. **Actual:** a chat reply asking "Do you want me to turn this into a week-long practice plan…?" [ran] journey 3 ended "settled"; server log: `talk route: plan home` → `needsAgentTools matched "class" (canvas keyword)` → agent loop → assistant_reply.
+- **Root cause:** `lib/voice-handler.ts` sent every message with a Canvas word ("class", "due", "?") to the agent tool loop, even when the student had already asked to plan; the loop answers in chat.
+- **Fix:** `agentToolsFor(text, opts)` in `lib/agent-route.ts`: a plan or task request uses the loop only when it names a data source (`needsDataTools`); the voice handler calls it.
+- **Status:** fixed; `lib/agent-route.test.ts` B24 test failed before, passes after; journeys 3 and 7 pass at phone-light and laptop-light on the rebuilt server [ran].
+
+## B25 · Major · "Start this" on a Tangent answers and asks "Want me to plan it?" again
+- **Where:** Tangents → an idea → "Start this".
+- **Steps:** open a Tangent; tap "Start this" on an idea.
+- **Expected:** Home plans it and offers Confirm (ROUND4-PLAN.md: it goes to Home's planning flow and creates the project). **Actual:** an answer plus "Want me to plan it?" — the student asked twice [ran] journey 8 timed out on the answer; server log routed it `answer`.
+- **Root cause:** "Start this" sends "Plan: <goal>" (`lib/tangent-start.ts`); Round 5A's talk-first routing (`lib/pipeline/talk-route.ts`) didn't count that label as a request to plan.
+- **Fix:** `PLAN_LABEL` (`/^plan\s*:\s*\S/i`) routes like an explicit plan request.
+- **Status:** fixed; `lib/pipeline/talk-route.test.ts` B25 test failed before, passes after; server log on the rebuilt server shows `talk route: plan home` and a plan brief with Confirm [ran] (journey 8 harness re-run pending).
