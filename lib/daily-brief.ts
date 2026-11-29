@@ -25,6 +25,7 @@ import type { Notification } from "@/lib/types";
 import { briefHasContent } from "@/lib/notification-expiry";
 import { extractStructuredJson } from "@/lib/anthropic-json";
 import { studentFactsText } from "@/lib/ai/student-context";
+import { busyText } from "@/lib/student/busy-lines";
 import { modelParams } from "@/lib/ai/models";
 import { submitMessageBatch, getBatchStatus, fetchBatchResults } from "@/lib/anthropic-batch";
 import { checkStaleItems, fetchRSSSummary, summarizeManualUrl, generateBriefNarration } from "@/lib/brief-sources";
@@ -126,6 +127,8 @@ ${todayTasks.map((t) => `- ${t.time} ${t.title} [${t.completed ? "✓" : "pendin
 
 Tomorrow:
 ${tomorrowTasks.map((t) => `- ${t.time} ${t.title}`).join("\n") || "Nothing scheduled yet"}
+
+${busyText(tasks, today, tomorrow) || "No other commitments today or tomorrow."}
 
 Overdue (${overdueTasks.length}):
 ${overdueTasks.slice(0, 5).map((t) => `- ${t.date} ${t.title}`).join("\n") || "None"}

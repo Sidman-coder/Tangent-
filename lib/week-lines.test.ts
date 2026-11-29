@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknown) => unknown) => unknown;
 (nodeModule as unknown as { registerHooks: (h: { resolve: Resolve }) => void }).registerHooks({
   resolve(specifier, context, next) {
-    if (specifier.startsWith(".") && !/\.[cm]?[jt]s$/.test(specifier)) {
+    if (specifier.startsWith("@/")) specifier = new URL(`../${specifier.slice(2)}`, import.meta.url).href;
+    if ((specifier.startsWith(".") || specifier.startsWith("file:")) && !/\.[cm]?[jt]s$/.test(specifier)) {
       try {
         return next(`${specifier}.ts`, context);
       } catch {
@@ -35,5 +36,12 @@ void (import("./week-lines") as Promise<Mod>).then(({ weekLines }) => {
 
   test("a week with only school hours reads as empty", () => {
     assert.deepEqual(weekLines([school("2026-11-18"), school("2026-11-19")], "2026-11-18"), ["Nothing on your calendar for the next 7 days."]);
+  });
+  test("K4: the rail names commitments as busy time, not things to do", () => {
+    const practice = (date: string) =>
+      task({ id: `p-${date}`, title: "Soccer practice", date, time: "17:00", kind: "commitment", notes: "Until 7:00 PM", recurring: { parentId: "cmt_x_1_0_practice_w1", frequency: "weekly", daysOfWeek: [3, 5] } });
+    const lines = weekLines([practice("2026-11-18"), practice("2026-11-20"), task({ id: "e", title: "Essay", date: "2026-11-19" })], "2026-11-18");
+    assert.equal(lines[0].startsWith("1 thing to do in the next 7 days"), true, lines[0]);
+    assert.ok(lines.includes("Busy: today 5:00 PM–7:00 PM (Soccer practice), Friday 5:00 PM–7:00 PM (Soccer practice)."), lines.join(" | "));
   });
 });

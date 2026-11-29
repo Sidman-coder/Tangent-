@@ -20,7 +20,13 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
 });
 
 type Mod = typeof import("./busy-lines");
-void (import("./busy-lines") as Promise<Mod>).then(({ busyLines, timeForModel }) => {
+void (import("./busy-lines") as Promise<Mod>).then(({ busyLines, busyText, timeForModel }) => {
+  test("K4: one busy paragraph for every AI prompt; empty when there's nothing", () => {
+    const soccerK = { id: "s", title: "Soccer practice", date: "2026-12-02", time: "17:00", completed: false, kind: "commitment", notes: "Until 7:00 PM", recurring: { enabled: true, parentId: "cmt_x_1_0_practice_w1", frequency: "weekly", daysOfWeek: [3] }, commitment: "fixed" };
+    assert.equal(busyText([soccerK] as unknown as Task[], "2026-11-28", "2026-12-04"), ["ALREADY BUSY (commitments, not work; never plan over these):", "- 2026-12-02 (Wed) 5:00 PM–7:00 PM: Soccer practice"].join("\n"));
+    assert.equal(busyText([] as Task[], "2026-11-28", "2026-12-04"), "");
+  });
+
   const soccer = { id: "s", title: "Soccer practice", date: "2026-12-02", time: "17:00", completed: false, kind: "commitment", notes: "Until 7:00 PM", recurring: { enabled: true, parentId: "cmt_x_1_0_practice_w1", frequency: "weekly", daysOfWeek: [3] }, commitment: "fixed" };
   const school = { id: "k", title: "School", date: "2026-12-02", time: "08:00", completed: false, kind: "school", notes: "Until 5:00 PM", recurring: { enabled: true, parentId: "cmt_x_0", frequency: "weekly" } };
   const essay = { id: "e", title: "English essay", date: "2026-12-02", time: "19:00", completed: false };
