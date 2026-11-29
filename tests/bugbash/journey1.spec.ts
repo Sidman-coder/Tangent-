@@ -22,6 +22,9 @@ test.describe("journey 1: onboarding", () => {
     // Continue waits for a name.
     await expect(dialog.getByRole("button", { name: "Continue" })).toBeDisabled();
     await dialog.getByLabel("First name").fill("Bea");
+    // B12: with a name but no age, Continue still waits, and the copy says so.
+    await expect(dialog.getByRole("button", { name: "Continue" })).toBeDisabled();
+    await expect(dialog.getByText("Only your name and age are required.")).toBeVisible();
     await dialog.getByLabel("How old are you?").selectOption("15");
     await dialog.getByRole("radio", { name: "10th" }).click();
     await shot("1-about");
