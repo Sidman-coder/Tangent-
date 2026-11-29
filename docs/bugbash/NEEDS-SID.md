@@ -24,3 +24,11 @@ The app works before and after these. Each is in `docs/MANUAL-STEPS.md` under "B
 - **Why not fixed here:** it's Next 15 or 16 plus React 19, with async `cookies()`/`headers()` across every route and the Supabase server client. That's a migration, not a bug fix, and it needs a full regression run you can watch.
 - **Exposure now [code]:** most listed issues need features Tangent doesn't use (Server Actions, `images.remotePatterns`, rewrites, i18n Pages Router, Windows hosting). Vercel's platform also filters several request-level ones.
 - **Do:** on a branch, run `npx @next/codemod@canary upgrade latest`, then `npm run build`, `npm test`, and `BUGBASH_URL=http://localhost:3000 npm run bugbash`.
+
+## 4. Product calls from the user simulations (no rush, your choice)
+
+These are product changes, not bugs, so they weren't changed here. Each came from a 9th–10th-grader simulation (`docs/bugbash/sims/`).
+
+- **Home's hint promises a plan, but a dated capture only saves the task.** The hint says "Say what's coming up above and I'll plan it". Typing "algebra test friday" saves one task, as Round 5A intends (talk first). Sam expected a plan. Either change the hint (for example "Say what's coming up. Open it to plan it.") or offer "Plan this" on the receipt.
+- **The step sheet's big "Done" marks the whole thing done.** Sam read it as "close this sheet" and was afraid to press it. Consider "Mark done" or "I did it".
+- **A capture with a day but no time gets 3:30 PM, with no explanation.** Consider showing "3:30 PM (after school)" so it doesn't look made up.
