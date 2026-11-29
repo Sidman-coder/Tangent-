@@ -19,7 +19,7 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
 
 type Mod = typeof import("./task-kind");
 void (import("./task-kind") as Promise<Mod>).then(
-  ({ classifyTaskKind, classifyWithAsk, commitmentOf, commitmentLabel, createClassifyCache, isBusyBlock, isCalendarImport, CLASSIFY_CONFIDENCE_FLOOR }) => {
+  ({ classifyTaskKind, classifyWithAsk, commitmentOf, commitmentLabel, createClassifyCache, isBusyBlock, isCalendarImport, isDeadline, CLASSIFY_CONFIDENCE_FLOOR }) => {
     test("practice, games and shifts are busy blocks with no Done circle; deadlines and graded tests keep theirs (C20)", () => {
       const task = (over: Record<string, unknown>) => ({ id: "t", title: "x", date: "2026-11-18", time: "16:00", completed: false, ...over }) as never;
       assert.equal(isBusyBlock(task({ title: "Soccer practice 5pm" })), true);
@@ -101,7 +101,7 @@ void (import("./task-kind") as Promise<Mod>).then(
     test("commitmentOf falls back to the rules before the migration", () => {
       assert.equal(commitmentOf(task({ title: "Dentist appointment", time: "15:30" })), "fixed");
       assert.equal(commitmentOf(task({ title: "call grandma" })), "reminder");
-      assert.equal(commitmentOf(task({ source: "canvas", title: "Lab 4" })), "fixed");
+      assert.equal(commitmentOf(task({ source: "canvas", title: "Quiz 4" })), "fixed");
       assert.equal(commitmentOf(task({ kind: "commitment", title: "Robotics" })), "fixed");
       assert.equal(commitmentOf(task({ planId: "p", title: "Dentist appointment", time: "15:30" })), "flexible");
     });
@@ -171,6 +171,26 @@ void (import("./task-kind") as Promise<Mod>).then(
       assert.equal(cache.get("a"), undefined);
       assert.equal(cache.get("b"), "reminder");
       assert.equal(cache.get("c"), "flexible");
+    });
+
+    test("K9: a Canvas essay is work (Goal step) with a deadline; a School block is fixed, even when stored the old way", () => {
+      const t = (over: Record<string, unknown>) => ({ id: "t", title: "x", date: "2026-12-02", time: "23:59", completed: false, ...over }) as never;
+      // The Round 2 eval fixtures say Canvas work is flexible; a quiz or exam is still fixed.
+      assert.equal(classifyTaskKind({ title: "Frankenstein essay", hasFixedTime: true, source: "canvas" }).kind, "flexible");
+      assert.equal(classifyTaskKind({ title: "finish calc problem set", hasFixedTime: false, source: "canvas" }).kind, "flexible");
+      assert.equal(classifyTaskKind({ title: "Unit 3 exam", hasFixedTime: true, source: "canvas" }).kind, "fixed");
+      // Rows the old rule stored as fixed read as flexible; the deadline stays a deadline.
+      const essay = t({ title: "Frankenstein essay", source: "canvas", kind: "school", commitment: "fixed" });
+      assert.equal(commitmentOf(essay), "flexible");
+      assert.equal(isDeadline(essay), true);
+      assert.equal(commitmentOf(t({ title: "Quiz 4", source: "canvas", kind: "school", commitment: "fixed" })), "fixed");
+      // School blocks: onboarding's series and the commitments editor's, stored flexible or not stored at all.
+      const school = { title: "School", time: "08:00", kind: "school", notes: "Until 3:00 PM", recurring: { enabled: true, parentId: "abc", frequency: "weekly" } };
+      assert.equal(commitmentOf(t(school)), "fixed");
+      assert.equal(commitmentOf(t({ ...school, commitment: "flexible" })), "fixed");
+      assert.equal(commitmentOf(t({ ...school, title: "Lincoln High", recurring: { enabled: true, parentId: "cmt_x_0", frequency: "weekly" }, commitment: "flexible" })), "fixed");
+      // A one-off school test the student made flexible stays theirs.
+      assert.equal(commitmentOf(t({ title: "Bio test review", kind: "school", commitment: "flexible" })), "flexible");
     });
   }
 );

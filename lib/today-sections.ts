@@ -11,7 +11,7 @@
 import { DEFAULT_TIMEZONE, formatTime12, isAllDayTask } from "./dates";
 import { isOnboardingSchoolTask } from "./school-block";
 import { taskView } from "./task-filters";
-import { commitmentOf, isCalendarImport } from "./task-kind";
+import { commitmentOf, isCalendarImport, isDeadline } from "./task-kind";
 import { addDaysYMD, getUserToday, localNow } from "./time";
 import { planningGoal } from "./pipeline/planning-intent";
 import { tracksCompletion } from "./urgency";
@@ -161,7 +161,7 @@ export function overdueStyle(task: Task, now: Date, tz: string = DEFAULT_TIMEZON
   const earlier = task.date < today;
   if (earlier && task.recurring) return null;
 
-  if (commitmentOf(task) === "flexible") return earlier ? "soft" : null;
+  if (commitmentOf(task) === "flexible" && !isDeadline(task)) return earlier ? "soft" : null;
   if (isCalendarImport(task)) return null;
   if (earlier) return "hard";
   const at = clockMinutes(task.time);
@@ -219,7 +219,7 @@ export function groupTodayTasks(tasks: Task[], now: Date, tz: string, plans: rea
     parts,
     counts: {
       left: openToday.length,
-      must: openToday.filter((t) => commitmentOf(t) !== "flexible").length,
+      must: openToday.filter((t) => commitmentOf(t) !== "flexible" || isDeadline(t)).length,
       pastDue: pastDue.length + older,
       done: onDay.length - openToday.length,
     },
@@ -275,7 +275,7 @@ export function glanceLine(groups: TodayGroups, now: Date, tz: string, opts: { p
   for (const t of groups.parts.flatMap((p) => p.tasks)) {
     const at = clockMinutes(t.time);
     if (t.completed || at === null || at < minutes) continue;
-    if (commitmentOf(t) === "flexible" && !t.planId) continue;
+    if (commitmentOf(t) === "flexible" && !t.planId && !isDeadline(t)) continue;
     if (at < nextAt) {
       next = t;
       nextAt = at;

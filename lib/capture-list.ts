@@ -5,7 +5,7 @@ import type { Plan, Task } from "./types";
 import { addDaysYMD } from "./time";
 import { tracksCompletion } from "./urgency";
 import { isCanvasCleared } from "./canvas-clear";
-import { commitmentOf } from "./task-kind";
+import { commitmentOf, isDeadline } from "./task-kind";
 
 export const CAPTURE_WINDOW_DAYS = 14;
 
@@ -77,6 +77,7 @@ function isGoalStep(t: Task, plans: Plan[]): boolean {
  *  slide. Whether it's due soon is a separate question (urgentRows). */
 export function isUrgent(t: Task, plans: Plan[]): boolean {
   if (isGoalStep(t, plans)) return false;
+  if (isDeadline(t)) return true;
   const c = commitmentOf(t);
   return c === "fixed" || c === "reminder";
 }

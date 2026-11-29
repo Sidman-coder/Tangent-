@@ -13,7 +13,7 @@ import { openTask } from "@/components/TaskDetail";
 import TaskTitle from "@/components/ui/TaskTitle";
 import { formatTime12, isAllDayTask, isDueOnly } from "@/lib/dates";
 import { rowPresence, spring } from "@/lib/motion";
-import { commitmentOf, isBusyBlock } from "@/lib/task-kind";
+import { commitmentOf, isBusyBlock, isDeadline } from "@/lib/task-kind";
 import { formatTaskDay } from "@/lib/task-when";
 import { overdueStyle } from "@/lib/today-sections";
 import type { SmallerStep } from "@/lib/today-steps";
@@ -50,7 +50,7 @@ export default function TodayRow({ task, plans, now, today, timezone, busy, hasQ
   const [split, setSplit] = useState<Split>({ state: "closed" });
   const [moreOpen, setMoreOpen] = useState(false);
   const overdue = overdueStyle(task, now, timezone);
-  const flexible = commitmentOf(task) === "flexible";
+  const flexible = commitmentOf(task) === "flexible" && !isDeadline(task);
   // Practice, games and shifts are something you attend: a busy block, no Done circle.
   const busyBlock = isBusyBlock(task);
   const earlier = task.date < today;
