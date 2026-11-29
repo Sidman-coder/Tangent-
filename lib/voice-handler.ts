@@ -28,7 +28,7 @@ import { generatePlan, isClearPlanRequest } from "@/lib/ai/plan";
 import { placeNewTask, placementContext, spreadPlanDates, studentStepMinutes } from "@/lib/spacing";
 import { deadlineFromNotes, deadlineNote, planConstraints, type Deadline } from "@/lib/plan-constraints";
 import { checkPlacement, dayItems, shortDate } from "@/lib/placement-check";
-import { ifThenLine, shortTitle } from "@/lib/if-then";
+import { ifThenLine, stepTitle } from "@/lib/if-then";
 import { planDeadlineCap } from "@/lib/today-steps";
 import { ROUND_ONE_COPY, roundDates, roundLine } from "@/lib/rounds";
 import { minutesFromNotes, PACKED_NOTE } from "@/lib/load";
@@ -1115,14 +1115,15 @@ async function handleVoiceTextInner(
         };
         const calendarIds = new Map<string, string>();
         for (const id of Array.from(new Set(generated.tasks.map((t) => t.calendarId)))) calendarIds.set(id, await resolveCalendarId(id, generated.title));
+        // Bug bash K22: a long title loses a clause, never its articles; the full
+        // wording stays in the notes as "What to do".
         const placedTasks = generated.tasks.map((t, i) => ({
-          title: shortTitle(cleanTitle(titleFor(t.title, i))),
+          ...stepTitle(cleanTitle(titleFor(t.title, i)), t.notes),
           date: t.date,
           time: timeByDate.get(t.date) ?? t.time,
           kind: planKind,
           completed: false,
           calendarId: calendarIds.get(t.calendarId) ?? inferCalendarGroup(t.title),
-          notes: t.notes,
           startAction: t.startAction || undefined,
           resources: t.resources.length > 0 ? t.resources : undefined,
         }));
