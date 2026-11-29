@@ -144,3 +144,11 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** `glanceLine` (`lib/today-sections.ts`) put `next.title` in whole.
 - **Fix:** it uses the existing `clipTitle` (word break plus ellipsis) at 36 characters.
 - **Status:** fixed; `lib/today-sections.test.ts` "glance line shortens a long next title" failed before, passes after [ran].
+
+## B20 · Minor · Escape doesn't close "How did it go?"
+- **Where:** the card that opens after Done (Home, Calendar, task detail), also "Why not today?" and the saved note. Any size, keyboard.
+- **Steps:** mark a task Done; the card opens with focus on its first chip; press Escape.
+- **Expected:** the card skips, like its Skip. **Actual:** nothing; focus stays in the card and on a phone it keeps covering Home's buttons [ran] phone-light sweep of B `/` ("Hide until tomorrow", "COMING UP": `div.step-follow role=dialog` intercepts pointer events), `tests/bugbash/step-follow.spec.ts` failed at phone-light and laptop-light (still visible after Escape).
+- **Root cause:** `components/today/StepFollowUp.tsx` is a non-modal `role="dialog"` that takes focus but has no Escape handling.
+- **Fix:** an `onKeyDown` on each variant: Escape calls the same Skip/Close the card's own buttons call.
+- **Status:** fixed; `step-follow.spec.ts` "Escape closes the card" passes at phone-light and laptop-light on the rebuilt server [ran].
