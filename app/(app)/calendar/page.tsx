@@ -580,6 +580,8 @@ export default function CalendarPage() {
         setAddModalDate(dateParam);
         setAddModalTime(params.get("time") ?? undefined);
         setShowAddModal(true);
+        // As "Add task for this day" does: the day panel's scrim would cover the form (B15).
+        setSelectedDay(null);
       }
       window.history.replaceState(null, "", "/calendar");
     }
