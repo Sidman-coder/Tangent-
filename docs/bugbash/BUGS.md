@@ -240,3 +240,11 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** `WorkCard` (components/path/PathPlan.tsx) showed the full unknown-activity note whenever the activity had no detail, whatever was under it.
 - **Fix:** `unknownWorkNote(ideaCount)` (lib/path-format.ts): the "ask before suggesting" half shows only while nothing is suggested. Steps nesting under "What you already do" is the project model (moves branch off what the student already does), so it stays.
 - **Status:** fixed; `lib/path-format.test.ts` failed before (no such rule), passes after [ran].
+
+## B32 · Minor · A ticked task's done toggle is named "Not done: …" while pressed
+- **Found by:** heuristic test, finding F01.
+- **Steps:** tick a task on Home, Calendar or All tasks; read its button's accessible name.
+- **Expected:** one name ("Done: Algebra test") with its pressed state saying whether it's done. **Actual:** `button "Not done: x" [pressed]` [ran] site crawl snapshot (Calendar), `user-simulation-tests/heuristic/results/shots-2026-11-29/calendar.png`. A screen reader heard "Not done, pressed", which reads as the opposite of the state.
+- **Root cause:** four toggles (calendar day panel, AgendaView, TodayRow, TaskRow) flipped their aria-label with the state as well as setting aria-pressed.
+- **Fix:** constant `Done: <title>` name; aria-pressed carries the state. `tests/bugbash/journey6.spec.ts` now un-ticks with `{ name: "Done: …", pressed: true }`.
+- **Status:** fixed; `lib/done-toggle.test.ts` failed before (calendar page still flipped its name), passes after [ran].

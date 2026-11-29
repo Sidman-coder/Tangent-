@@ -910,7 +910,7 @@ export default function CalendarPage() {
                             type="button"
                             className="ui-task-check"
                             aria-pressed={t.completed}
-                            aria-label={t.completed ? `Not done: ${t.title}` : `Done: ${t.title}`}
+                            aria-label={`Done: ${t.title}`}
                             onClick={() => void toggleTask(t.id)}
                           >
                             {t.completed && <Check size={12} strokeWidth={2.8} aria-hidden="true" />}

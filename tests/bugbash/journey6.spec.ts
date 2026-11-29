@@ -84,7 +84,7 @@ test.describe("journey 6: Calendar", () => {
       await expect(panel.getByRole("heading", { level: 3 })).toBeVisible();
       await panel.getByRole("button", { name: `Done: ${title}` }).click();
       await expect.poll(async () => (await find(page, id)).completed).toBe(true);
-      await panel.getByRole("button", { name: `Not done: ${title}` }).click();
+      await panel.getByRole("button", { name: `Done: ${title}`, pressed: true }).click();
       await expect.poll(async () => (await find(page, id)).completed ?? false).toBe(false);
       await panel.getByLabel(`Move ${title} to`).fill(d3);
       await panel.getByRole("button", { name: "Move", exact: true }).click();

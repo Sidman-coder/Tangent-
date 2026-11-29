@@ -122,7 +122,7 @@ export default function TodayRow({ task, plans, now, today, timezone, busy, hasQ
             type="button"
             className="ui-task-check"
             aria-pressed={done}
-            aria-label={done ? `Not done: ${task.title}` : `Done: ${task.title}`}
+            aria-label={`Done: ${task.title}`}
             disabled={busy}
             onClick={() => (done ? onUndone(task) : onDone(task))}
           >
