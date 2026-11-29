@@ -262,8 +262,8 @@ for (const acct of ["A", "B", "signedOut"] as Account[]) {
         await stubAi(page);
         // The What Tangent knows map drifts slowly on purpose (pauses on hover and focus,
         // still under reduced motion); Playwright can't click a moving node, so that page
-        // is swept still (D24).
-        if (path === "/settings/context") await page.emulateMedia({ reducedMotion: "reduce" });
+        // is swept still (D24). On a laptop /settings opens it too (D51).
+        if (path === "/settings/context" || path === "/settings") await page.emulateMedia({ reducedMotion: "reduce" });
         const seen = watch(page, { allowStatus: allow });
         const resp = await page.goto(path, { waitUntil: "networkidle" });
         await page.waitForTimeout(600);
