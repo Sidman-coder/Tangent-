@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { accessOf, gate, skipsSessionCheck } from "@/lib/auth/gate";
 import { safeNext } from "@/lib/auth/safe-next";
 import { clientIp } from "@/lib/auth/password";
+import { ENTERED_COOKIE, entryRedirect } from "@/lib/entry";
 import { RATE_LIMITS, RATE_LIMITED_MESSAGE, RateLimiter, limitKeys, limitKind, type LimitKind } from "@/lib/rate-limit";
 
 // Runs on every app route (see matcher). Refreshes the Supabase session cookie,
@@ -94,8 +95,11 @@ export async function middleware(request: NextRequest) {
   });
 
   switch (decision.kind) {
-    case "next":
-      return response;
+    case "next": {
+      // Opening the app starts on the capture home; old addresses move (lib/entry.ts, B10).
+      const entry = entryRedirect(pathname, request.nextUrl.searchParams, Boolean(request.cookies.get(ENTERED_COOKIE)));
+      return entry ? withCookies(NextResponse.redirect(new URL(entry, request.url)), response) : response;
+    }
     case "not_found":
       return new NextResponse("Not found", { status: 404 });
     case "json":

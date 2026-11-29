@@ -55,3 +55,12 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 ## B9 · Minor · no "Report a problem" in Help and privacy
 - **Fix:** a "Report a problem" row on `/settings/privacy` (Get help) opens `mailto:tangentai.admin@gmail.com` with the page the student came from and the local time; no name, email or content.
 - **Status:** fixed be3c3f1.
+
+## B10 · Major · React error #310 on every app open and every old address
+- **Where:** `/` with no `tg_entered` cookie (every new browser session, signed in), `/?capture=1`, `/today`, `/ai`, `/path`. Phone and laptop.
+- **Steps:** signed in, open `/today` (or open the app in a new browser session).
+- **Expected:** lands on `/` (or `/capture`) with a clean console. **Actual:** lands, but logs `Minified React error #310` (hooks order) from Next's AppRouter.
+- **Evidence [ran]:** `tests/bugbash/redirects.spec.ts` failed 5 of 8 on the old build; the sweep found it on `/today` (`docs/bugbash/raw/sweep/phone-light-B-_today.json`).
+- **Root cause:** those pages called `redirect()` while `app/(app)/loading.tsx` streams, so Next 14.2's client router handles the redirect and trips #310. The settings redirects don't go through that path and are clean.
+- **Fix:** redirect before rendering, in middleware after the gate (signed-out visits still go to sign-in and come back): `entryRedirect` in `lib/entry.ts` (unit test `lib/entry.test.ts`). The three legacy page files are gone; `app/(app)/page.tsx` just renders Today.
+- **Status:** fixed (this commit). Live [ran]: `redirects.spec.ts` 8/8 on phone-light and laptop-light; `gate.spec.ts` 5/5.
