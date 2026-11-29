@@ -3,6 +3,7 @@ import { getRequestContext, requestMemo, forgetMemo, factsUsedThisRequest } from
 import { isCanvasEventConflict } from "./canvas-repair";
 import { DEFAULT_TIMEZONE, isValidTimezone } from "./dates";
 import { addDaysYMD, expandRecurrence, getUserToday, weekRange } from "./time";
+import { noSchoolDay, schoolBlockOff } from "./holidays";
 import { preferencesFrom } from "./onboarding";
 import type { OnboardingPreferences, OnboardingSubmission, PreferencesPatch, SchoolHours } from "./onboarding";
 import { ONBOARDING_SLOT_PREFIX, onboardingFacts, onboardingSlots } from "./onboarding-facts";
@@ -257,7 +258,9 @@ async function selectTasks(where: string, filter?: (q: any) => any): Promise<Tas
       return q.order("date").order("time").order("created_at").order("id").range(from, to);
     }) as PromiseLike<{ data: TaskRow[] | null; error: { message: string } | null }>
   );
-  return rows.map(taskFromRow);
+  // Bug bash K18: a School block saved before the holiday rule on Thanksgiving
+  // or over winter break isn't school; it never shows and the planner never sees it.
+  return rows.map(taskFromRow).filter((t) => !schoolBlockOff(t));
 }
 
 async function getTask(id: string): Promise<Task | null> {
@@ -547,7 +550,8 @@ export async function addRecurringTask(
 ): Promise<Task[]> {
   const { db, userId } = ctx();
   const parentId = `rec_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  const dates = expandRecurrence(task.date, recurring);
+  // Bug bash K18: School blocks skip no-school days.
+  const dates = expandRecurrence(task.date, recurring).filter((d) => task.kind !== "school" || !noSchoolDay(d));
   console.log("[store] addRecurringTask start — parentId:", parentId, "| freq:", recurring.frequency, "| from:", task.date, "| instances:", dates.length);
   if (dates.length === 0) return [];
 
@@ -1187,6 +1191,16 @@ export async function getAllPlans(): Promise<Plan[]> {
 }
 
 const missingPlanKind = createColumnMemo();
+
+/** Bug bash K18: the student said there's no school on `date`. Takes that
+ *  day's School blocks off (only repeating School blocks, never a test or an
+ *  assignment) and returns how many. */
+export async function clearSchoolDay(date: string): Promise<number> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 0;
+  const day = await selectTasks("clearSchoolDay", (q) => q.eq("date", date));
+  const ids = day.filter((t) => t.kind === "school" && !!t.recurring?.parentId).map((t) => t.id);
+  return ids.length ? deleteTaskIds("clearSchoolDay", ids) : 0;
+}
 
 /** Round 5A Phase 3: creates the School and/or Work project the student has
  *  told Tangent about (lib/school-work.ts areasFor), once each. Never throws:

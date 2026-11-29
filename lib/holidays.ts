@@ -51,3 +51,22 @@ export function holidayLine(today: string): string {
   if (!list.length) return "";
   return ` Coming up: ${list.map((h) => `${h.date} is ${h.name}`).join("; ")}. Most US schools are closed then, so don't assume school hours on those days.`;
 }
+
+/** Bug bash K18: the days School blocks are never on. Thanksgiving Thursday
+ *  and Friday, winter break (Dec 24 through Jan 1), and the federal Mondays
+ *  nearly every US district closes (Labor Day, MLK Day, Memorial Day).
+ *  Presidents' Day is left out: many districts stay open. The holiday's
+ *  name, or null on a school day. */
+export function noSchoolDay(date: string): string | null {
+  const md = date.slice(5);
+  if (md >= "12-24" || md === "01-01") return "winter break";
+  const named = new Set(["Thanksgiving", "the day after Thanksgiving", "Labor Day", "Martin Luther King Jr. Day", "Memorial Day"]);
+  const hit = usSchoolHolidays(Number(date.slice(0, 4))).find((h) => h.date === date && named.has(h.name));
+  return hit ? hit.name : null;
+}
+
+/** A repeating School block (onboarding hours or a school commitment) on a
+ *  no-school day: never generated, and hidden when an older series has one. */
+export function schoolBlockOff(task: { kind?: string | null; date: string; recurring?: { parentId?: string } | null }): boolean {
+  return task.kind === "school" && !!task.recurring?.parentId && noSchoolDay(task.date) !== null;
+}

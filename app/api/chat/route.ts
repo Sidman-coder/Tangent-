@@ -11,7 +11,7 @@ import { routeAnswerReply } from "@/lib/pipeline/understand";
 import { type HomeKind } from "@/lib/pipeline/home-route";
 import { planRequestText, routeMessage, type TalkScope } from "@/lib/pipeline/talk-route";
 import { extendPlan } from "@/lib/pipeline/extend-plan";
-import { addPendingConfirmation, addTask, addVoiceLog, completeTask, countChatSessions, getAllPlans, getAllTasks, getUserTimezone, recordAction, setCapacity, updateTask } from "@/lib/store";
+import { addPendingConfirmation, addTask, addVoiceLog, clearSchoolDay, completeTask, countChatSessions, getAllPlans, getAllTasks, getUserTimezone, recordAction, setCapacity, updateTask } from "@/lib/store";
 import { proposeBulk } from "@/lib/pipeline/bulk-action-run";
 import { isDatedExam, quickCapture, splitCaptureItems, type QuickCapture } from "@/lib/ai/router";
 import { inferCalendarGroup } from "@/lib/calendars";
@@ -23,6 +23,8 @@ import { grillTurn, parseSlotTurn } from "@/lib/context/grill";
 import { matchProject } from "@/lib/project-match";
 import { placeNewTask, reliefSuggestion } from "@/lib/spacing";
 import { addDaysYMD, localNow } from "@/lib/time";
+import { statedNoSchoolDay } from "@/lib/no-school";
+import { formatTaskDay } from "@/lib/task-when";
 import { cleanTitle } from "@/lib/quick-add";
 import { projectContext, taskContext } from "@/lib/chat/server";
 import { getChatSession } from "@/lib/store";
@@ -399,6 +401,27 @@ export const POST = withUser(async (req: Request) => {
     }
     // A plain task or a change: never grilled. A new goal or "grill me": asked.
     const mayAsk = homeKind === null || homeKind === "plan" || homeKind === "grill";
+
+    // Bug bash K18: "no school Friday" takes that day's School block off, so
+    // the calendar and the planner both treat it as a day without school.
+    if (messages.length === 1 && homeKind !== "plan" && homeKind !== "grill" && homeKind !== "answer") {
+      const tzNow = await getUserTimezone();
+      const offDay = statedNoSchoolDay(userText, tzNow);
+      if (offDay) {
+        const removed = await clearSchoolDay(offDay);
+        const day = formatTaskDay(offDay, new Date(), tzNow);
+        const reply = {
+          ok: true,
+          action: "chat_reply",
+          message: removed ? `No school ${day}. School is off your calendar that day.` : `No school ${day}. There was no School block that day, so nothing changed.`,
+        };
+        await addVoiceLog({ text: userText, response: reply.message, action: "chat_reply", ok: true }).catch(() => {});
+        if (body.stream !== true) return NextResponse.json(reply);
+        return new Response(JSON.stringify({ type: "result", ...reply }) + "\n", {
+          headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
+        });
+      }
+    }
 
     // Instant capture: a plain to-do is saved straight away — no model in the
     // way — and polished a moment later by /api/questions (enrich). Anything

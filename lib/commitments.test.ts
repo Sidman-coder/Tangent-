@@ -102,7 +102,13 @@ void load.then(([cm, slots]) => {
     ])!;
     const tasks = withIds(cm.commitmentTasks(list, TODAY, "abc123"));
     const school = tasks.filter((t) => t.title === "School");
-    assert.equal(school.length, 16 * 5 + 1); // 16 weeks of weekdays, plus the Monday at the end
+    // 16 weeks of weekdays, plus the Monday at the end, less the 10 no-school
+    // weekdays in that span (bug bash K18): Thanksgiving Thu-Fri, Dec 24-Jan 1, MLK Day.
+    assert.equal(school.length, 16 * 5 + 1 - 10);
+    for (const off of ["2026-11-26", "2026-11-27", "2026-12-24", "2026-12-28", "2027-01-01", "2027-01-18"]) {
+      assert.ok(!school.some((t) => t.date === off), `no School block on ${off}`);
+    }
+    assert.ok(school.some((t) => t.date === "2026-11-25") && school.some((t) => t.date === "2027-01-04"));
     assert.deepEqual([school[0].kind, school[0].calendarId, school[0].commitment, school[0].notes], ["school", "cal_school", "fixed", "Until 2:50 PM"]);
     const soccer = tasks.find((t) => t.title === "Soccer")!;
     assert.deepEqual([soccer.kind, soccer.calendarId, soccer.notes], ["commitment", "cal_other", "Until 5:30 PM"]);
