@@ -25,7 +25,7 @@ export type HomeKind = "answer" | "extend" | "grill" | "plan" | "add" | "action"
 /** `action` carries the parsed bulk action (lib/pipeline/bulk-action.ts). */
 export type HomeRoute = { kind: HomeKind; projectId: string | null; action?: BulkAction };
 
-type Project = { id: string; title: string };
+type Project = { id: string; title: string; aliases?: readonly string[] };
 
 const GRILL = /\b(?:grill me|quiz me|interview me|ask me (?:some |a few |more |any )?questions|question me)\b/i;
 

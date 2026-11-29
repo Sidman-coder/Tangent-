@@ -120,5 +120,18 @@ void (import("./match") as Promise<Mod>).then(
       assert.equal(T.unsure, 0.6);
       assert.ok(T.unsure < T.soundAlike && T.soundAlike < T.sure && T.sure < T.contains);
     });
+
+    test("K20: dancing, my dances and insta name the plan", () => {
+      const plans = [
+        { id: "d", title: "Dance" },
+        { id: "i", title: "Instagram growth" },
+        { id: "s", title: "SAT prep" },
+        { id: "p", title: "Python", aliases: ["coding"] },
+      ];
+      for (const [said, id] of [["my dances", "d"], ["dancing", "d"], ["insta", "i"], ["sat", "s"], ["coding", "p"]] as const) {
+        const m = matchPlan(said, plans, new Date("2026-11-28T12:00:00Z"));
+        assert.equal(m.decision === "sure" ? m.target.id : m.decision, id, said);
+      }
+    });
   }
 );

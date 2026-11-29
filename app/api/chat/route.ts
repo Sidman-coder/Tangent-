@@ -11,7 +11,7 @@ import { routeAnswerReply } from "@/lib/pipeline/understand";
 import { type HomeKind } from "@/lib/pipeline/home-route";
 import { planRequestText, routeMessage, type TalkScope } from "@/lib/pipeline/talk-route";
 import { extendPlan } from "@/lib/pipeline/extend-plan";
-import { addPendingConfirmation, addTask, addVoiceLog, clearSchoolDay, completeTask, countChatSessions, getAllPlans, getAllTasks, getUserTimezone, recordAction, setCapacity, updateTask } from "@/lib/store";
+import { addPendingConfirmation, addTask, addVoiceLog, clearSchoolDay, completeTask, countChatSessions, getAllPlans, getAllTasks, getPlanAliases, getUserTimezone, recordAction, setCapacity, updateTask } from "@/lib/store";
 import { proposeBulk } from "@/lib/pipeline/bulk-action-run";
 import { isDatedExam, quickCapture, splitCaptureItems, type QuickCapture } from "@/lib/ai/router";
 import { inferCalendarGroup } from "@/lib/calendars";
@@ -328,7 +328,7 @@ export const POST = withUser(async (req: Request) => {
     if (body.home === true && body.talk !== true && body.route !== "chat" && body.newProject !== true && (firstTurn || planThis)) {
       const plans = await getAllPlans().catch(() => []);
       const scope = parseScope(body.scope);
-      const routed = routeMessage(userText, { projects: plans.map((p) => ({ id: p.id, title: p.title })), scoped: projectId || null, planThis, scope });
+      const routed = routeMessage(userText, { projects: await withAliases(plans.map((p) => ({ id: p.id, title: p.title }))), scoped: projectId || null, planThis, scope });
       if (routed.kind === "report") {
         const logged = await logProgressReport(userText).catch(() => null);
         if (logged) {
@@ -458,7 +458,7 @@ export const POST = withUser(async (req: Request) => {
       // A request that may belong to an existing project keeps the older
       // "Part of your … project?" question (and so the older path).
       const plans = projectId || body.newProject === true ? [] : await getAllPlans().catch(() => []);
-      const joinsExisting = !projectId && body.newProject !== true && slotTurn === null && matchProject(userText, plans) !== null;
+      const joinsExisting = !projectId && body.newProject !== true && slotTurn === null && matchProject(userText, await withAliases(plans)) !== null;
       if (!joinsExisting) {
         const title = projectId ? (await getAllPlans().catch(() => [])).find((p) => p.id === projectId)?.title : undefined;
         // A project they have tells the grill what it's about and what's done,
@@ -512,7 +512,7 @@ export const POST = withUser(async (req: Request) => {
         ? await clarifyQuestions(userText, picture.text, {
             askCapacity: !picture.capacityKnown,
             chat: messages.slice(0, -1).filter((m) => m.role === "user").map((m) => m.content).join("\n").slice(-2000),
-            projects: projectId ? [] : picture.projects,
+            projects: projectId ? [] : await withAliases(picture.projects ?? []),
             newProject: body.newProject === true,
           }).catch(() => [])
         : [];
@@ -617,4 +617,11 @@ function parsePlanAnswer(raw: unknown): { question: string; answer: string } | n
   const { question, answer } = raw as { question?: unknown; answer?: unknown };
   if (typeof question !== "string" || typeof answer !== "string" || !answer.trim()) return null;
   return { question: question.slice(0, 300), answer: answer.trim().slice(0, 500) };
+}
+
+/** Bug bash K20: each project with the nicknames the student taught it by
+ *  picking it ("coding" for Python), so Home and the project question match them. */
+async function withAliases<T extends { id: string }>(list: T[]): Promise<(T & { aliases: string[] })[]> {
+  const aliases = list.length ? await getPlanAliases().catch(() => new Map<string, string[]>()) : new Map<string, string[]>();
+  return list.map((p) => ({ ...p, aliases: aliases.get(p.id) ?? [] }));
 }
