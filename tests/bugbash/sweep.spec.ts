@@ -1,0 +1,224 @@
+import fs from "node:fs";
+import { test, expect, hasSession, storageFor, watch, sidewaysScroll, type Account, type Page } from "./helpers";
+
+// Bug bash Phase 2.1: click everything. Every page loads clean and lays out
+// (all 4 projects, A, B, signed out); every visible control is clicked
+// (B and signed out, phone-light and laptop-light: D19). AI routes are stubbed,
+// so the sweep spends nothing; destructive controls and mailto are skipped;
+// browser dialogs are dismissed. Results: docs/bugbash/raw/sweep/*.json.
+
+export const SIGNED_IN = ["/", "/capture", "/calendar", "/projects", "/projects/school", "/tasks", "/tangents", "/welcome",
+  "/settings", "/settings/context", "/settings/schedule", "/settings/notifications", "/settings/privacy", "/settings/data",
+  "/settings/account", "/settings/security", "/settings/activity"];
+export const SIGNED_OUT = ["/", "/signin", "/waitlist", "/privacy", "/terms", "/parents", "/goodbye", "/not-yet", "/no-such-page"];
+const AI = /\/api\/(chat|voice|voice-browser|voice-token|grill|path-intake|daily-brief|short-titles|brief-sources\/find|rounds\/review|proactive)(\?|$)/;
+const SKIP = /delete|remove|forget|sign ?out|log ?out|reset|clear|disconnect|erase|wipe|discard|leave|revoke|start over|deny/i;
+const CLICK_PROJECTS = new Set(["phone-light", "laptop-light"]);
+
+type Issue = { page: string; kind: string; detail: string };
+
+async function stubAi(page: Page) {
+  await page.route(AI, (r) => r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "AI stubbed by the bug-bash sweep." }) }));
+}
+const allow = (url: string, status: number) => AI.test(new URL(url).pathname) && status === 503;
+/** The browser's own line for a stubbed AI call. */
+const STUB_LINE = /^Failed to load resource: the server responded with a status of 503/;
+
+async function layout(page: Page, path: string, phone: boolean): Promise<Issue[]> {
+  const issues: Issue[] = [];
+  const side = await sidewaysScroll(page);
+  if (side > 1) issues.push({ page: path, kind: "sideways-scroll", detail: `${side}px` });
+  const found = await page.evaluate((phone) => {
+    const out: { kind: string; detail: string }[] = [];
+    const vis = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      return r.width > 2 && r.height > 2 && r.bottom + window.scrollY > 0 && r.right > 0 && s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0.05 && s.clip !== "rect(0px, 0px, 0px, 0px)" && !/inset\(50%\)/.test(s.clipPath);
+    };
+    const label = (el: Element) => (el.getAttribute("aria-label") || (el as HTMLElement).innerText || el.getAttribute("title") || el.tagName).trim().replace(/\s+/g, " ").slice(0, 50);
+    const ctrls = Array.from(document.querySelectorAll('button, a[href], [role="button"], input:not([type=hidden]), select, textarea, [role="tab"], [role="switch"], [role="checkbox"]')).filter(vis);
+    if (phone) {
+      for (const el of ctrls) {
+        const r = el.getBoundingClientRect();
+        // Inline links inside prose are exempt (WCAG 2.5.8 inline exception).
+        if (el.tagName === "A" && el.closest("p, li") && !(el as HTMLElement).className) continue;
+        if (r.width < 44 || r.height < 44) out.push({ kind: "tap-target", detail: `${label(el)} ${Math.round(r.width)}x${Math.round(r.height)}` });
+      }
+    }
+    // Cut-off text: one-line text clipped without an ellipsis.
+    for (const el of Array.from(document.querySelectorAll("body *")).filter(vis)) {
+      const h = el as HTMLElement;
+      if (!Array.from(h.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? "").trim())) continue;
+      const s = getComputedStyle(h);
+      if ((s.overflowX === "hidden" || s.overflow === "hidden") && h.scrollWidth > h.clientWidth + 2 && s.textOverflow !== "ellipsis" && !/-webkit-box/.test(s.display)) {
+        out.push({ kind: "cut-off-text", detail: `${label(h)} (${h.scrollWidth}>${h.clientWidth})` });
+      }
+    }
+    // Overlap: two visible controls whose boxes overlap, in the same layer.
+    const pinned = (el: Element): Element | null => {
+      for (let e: Element | null = el; e; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return e;
+      return null;
+    };
+    const boxes = ctrls.map((el) => ({ el, r: el.getBoundingClientRect() }));
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], b = boxes[j];
+        if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+        if (pinned(a.el) !== pinned(b.el)) continue;
+        const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+        const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+        if (x > 4 && y > 4) out.push({ kind: "overlap", detail: `${label(a.el)} / ${label(b.el)}` });
+      }
+    }
+    return out.slice(0, 40);
+  }, phone);
+  for (const f of found) issues.push({ page: path, ...f });
+  // Hidden under the tab bar: at the bottom of the page, the last content ends above it.
+  if (phone) {
+    const hidden = await page.evaluate(async () => {
+      const bar = document.querySelector(".app-tabbar") as HTMLElement | null;
+      if (!bar || !bar.offsetParent) return null;
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      await new Promise((r) => setTimeout(r, 300));
+      const top = bar.getBoundingClientRect().top;
+      const main = document.querySelector("main") ?? document.body;
+      let bottom = 0;
+      let who = "";
+      for (const el of Array.from(main.querySelectorAll("*"))) {
+        if (bar.contains(el) || el.closest(".app-tabbar, [role=dialog], [aria-live]")) continue;
+        const r = el.getBoundingClientRect();
+        const s = getComputedStyle(el);
+        if (!r.height || s.position === "fixed" || s.visibility === "hidden") continue;
+        const text = (el as HTMLElement).innerText?.trim();
+        if (r.bottom > bottom && text) { bottom = r.bottom; who = text.slice(0, 40); }
+      }
+      window.scrollTo(0, 0);
+      return bottom > top + 1 ? `${who} ends at ${Math.round(bottom)}, bar at ${Math.round(top)}` : null;
+    });
+    if (hidden) issues.push({ page: path, kind: "under-tab-bar", detail: hidden });
+  }
+  return issues;
+}
+
+async function controls(page: Page): Promise<string[]> {
+  return page.evaluate((skip) => {
+    const vis = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && r.bottom + window.scrollY > 0 && r.right > 0 && s.visibility !== "hidden" && s.display !== "none";
+    };
+    const els = Array.from(document.querySelectorAll('button, a[href], [role="button"], [role="tab"], [role="switch"], [role="checkbox"], input[type=checkbox], input[type=radio], summary, select'))
+      .filter((el) => vis(el) && !(el as HTMLButtonElement).disabled && el.getAttribute("aria-disabled") !== "true");
+    const re = new RegExp(skip, "i");
+    const seenKeys: Record<string, number> = {};
+    return els.map((el) => {
+      const name = (el.getAttribute("aria-label") || (el as HTMLElement).innerText || el.getAttribute("title") || (el as HTMLInputElement).name || el.tagName).trim().replace(/\s+/g, " ").replace(/\|/g, "/").slice(0, 60);
+      const href = el.getAttribute("href") || "";
+      const base = `${el.tagName}:${name}`;
+      seenKeys[base] = (seenKeys[base] ?? 0) + 1;
+      const i = encodeURIComponent(`${base}:${seenKeys[base]}`).replace(/[^A-Za-z0-9%_.-]/g, "_");
+      el.setAttribute("data-bb", i);
+      const skipIt = re.test(name) || href.startsWith("mailto:") || href.startsWith("tel:");
+      return `${i}|${el.tagName.toLowerCase()}|${name}|${href}|${skipIt ? "skip" : ""}`;
+    });
+  }, SKIP.source);
+}
+
+type Seen = ReturnType<typeof watch>;
+
+async function clickAll(page: Page, path: string, seen: Seen): Promise<{ issues: Issue[]; log: string[] }> {
+  const issues: Issue[] = [];
+  const log: string[] = [];
+  const list = (await controls(page)).slice(0, 45);
+  const origin = new URL(page.url()).origin;
+  for (const row of list) {
+    const [idx, tag, name, href, skip] = row.split("|");
+    if (skip) { log.push(`SKIP ${tag} "${name}" ${href}`); continue; }
+    if (href && /^https?:/.test(href) && !href.startsWith(origin)) { log.push(`EXTERNAL "${name}" ${href}`); continue; }
+    if (!(await page.locator(`[data-bb="${idx}"]`).count())) {
+      await page.goto(path, { waitUntil: "networkidle" });
+      await controls(page);
+    }
+    const el = page.locator(`[data-bb="${idx}"]`).first();
+    if (!(await el.isVisible().catch(() => false))) { log.push(`GONE "${name}"`); continue; }
+    const before = { url: page.url(), errs: seen.pageErrors.length + seen.consoleErrors.length, bad: seen.badResponses.length };
+    await page.evaluate(() => {
+      const w = window as unknown as { __bbMut: number };
+      w.__bbMut = 0;
+      new MutationObserver((m) => { w.__bbMut += m.length; }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+    }).catch(() => {});
+    let reqs = 0;
+    const onReq = () => { reqs++; };
+    page.on("request", onReq);
+    const t0 = Date.now();
+    try {
+      await el.click({ timeout: 4000 });
+    } catch (e) {
+      issues.push({ page: path, kind: "unclickable", detail: `"${name}": ${String(e).split("\n")[0].slice(0, 120)}` });
+    }
+    await page.waitForTimeout(700);
+    const mut = await page.evaluate(() => (window as unknown as { __bbMut?: number }).__bbMut ?? -1).catch(() => -1);
+    page.off("request", onReq);
+    const moved = page.url() !== before.url;
+    // A click that changes nothing: no navigation, no DOM change, no request.
+    const here = href && new URL(href, page.url()).pathname === new URL(before.url).pathname;
+    if (!moved && mut === 0 && reqs === 0 && tag !== "select" && tag !== "input" && !here) issues.push({ page: path, kind: "dead-click", detail: `${tag} "${name}"` });
+    // Stuck loading: a busy indicator still up after 10 s.
+    const busy = page.locator('[aria-busy="true"]').or(page.getByText(/^(Loading|Saving|Thinking|Working)…?$/)).first();
+    if (await busy.isVisible().catch(() => false)) {
+      await page.waitForTimeout(10_000);
+      if (await busy.isVisible().catch(() => false)) issues.push({ page: path, kind: "stuck-loading", detail: `after "${name}"` });
+    }
+    const newErrs = [...seen.pageErrors, ...seen.consoleErrors].slice(before.errs);
+    const newBad = seen.badResponses.slice(before.bad);
+    const what = moved ? "NAV " + new URL(page.url()).pathname : mut > 0 ? "DOM" : reqs ? "REQ" : "NONE";
+    log.push(`${what} ${tag} "${name}" ${Date.now() - t0}ms${newErrs.length ? " ERR " + newErrs.join(" | ") : ""}${newBad.length ? " HTTP " + newBad.join(",") : ""}`);
+    if (moved) {
+      await page.goto(path, { waitUntil: "networkidle" });
+      await controls(page);
+    } else {
+      await page.keyboard.press("Escape").catch(() => {});
+      await page.keyboard.press("Escape").catch(() => {});
+    }
+  }
+  return { issues, log };
+}
+
+for (const acct of ["A", "B", "signedOut"] as Account[]) {
+  test.describe(`sweep ${acct}`, () => {
+    test.skip(!hasSession(acct), `no session file for ${acct}`);
+    test.use({ storageState: storageFor(acct) ?? { cookies: [], origins: [] } });
+    for (const path of acct === "signedOut" ? SIGNED_OUT : SIGNED_IN) {
+      test(`${acct} ${path}`, async ({ page }, info) => {
+        test.setTimeout(600_000);
+        const phone = info.project.name.startsWith("phone");
+        const dark = info.project.name.endsWith("dark");
+        await page.addInitScript((t) => { try { localStorage.setItem("tangent-theme", t); } catch { /* private mode */ } }, dark ? "dark" : "light");
+        page.on("dialog", (d) => { d.dismiss().catch(() => {}); });
+        await stubAi(page);
+        const seen = watch(page, { allowStatus: allow });
+        const resp = await page.goto(path, { waitUntil: "networkidle" });
+        await page.waitForTimeout(600);
+        const issues: Issue[] = [];
+        if (path !== "/no-such-page" && (resp?.status() ?? 0) >= 400) issues.push({ page: path, kind: "http", detail: String(resp?.status()) });
+        issues.push(...(await layout(page, path, phone)));
+        const nErr = seen.consoleErrors.length + seen.pageErrors.length;
+        const nBad = seen.badResponses.length;
+        for (const e of [...seen.consoleErrors, ...seen.pageErrors]) if (!STUB_LINE.test(e)) issues.push({ page: path, kind: "console", detail: e });
+        for (const e of seen.badResponses) issues.push({ page: path, kind: "bad-response", detail: e });
+        let log: string[] = [];
+        if (acct !== "A" && CLICK_PROJECTS.has(info.project.name)) {
+          const r = await clickAll(page, path, seen);
+          issues.push(...r.issues);
+          log = r.log;
+          for (const e of [...seen.consoleErrors, ...seen.pageErrors].slice(nErr)) if (!STUB_LINE.test(e)) issues.push({ page: path, kind: "console-after-click", detail: e });
+          for (const e of seen.badResponses.slice(nBad)) issues.push({ page: path, kind: "bad-response-after-click", detail: e });
+        }
+        const file = `docs/bugbash/raw/sweep/${info.project.name}-${acct}-${path.replace(/\//g, "_") || "_"}.json`;
+        fs.writeFileSync(file, JSON.stringify({ path, acct, project: info.project.name, url: page.url(), issues, log }, null, 1));
+        if (issues.length) console.log(`${info.project.name} ${acct} ${path}: ${issues.length} issues`);
+        expect.soft(issues.filter((i) => !["tap-target", "cut-off-text", "overlap"].includes(i.kind))).toEqual([]);
+      });
+    }
+  });
+}

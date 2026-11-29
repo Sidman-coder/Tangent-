@@ -63,4 +63,4 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Evidence [ran]:** `tests/bugbash/redirects.spec.ts` failed 5 of 8 on the old build; the sweep found it on `/today` (`docs/bugbash/raw/sweep/phone-light-B-_today.json`).
 - **Root cause:** those pages called `redirect()` while `app/(app)/loading.tsx` streams, so Next 14.2's client router handles the redirect and trips #310. The settings redirects don't go through that path and are clean.
 - **Fix:** redirect before rendering, in middleware after the gate (signed-out visits still go to sign-in and come back): `entryRedirect` in `lib/entry.ts` (unit test `lib/entry.test.ts`). The three legacy page files are gone; `app/(app)/page.tsx` just renders Today.
-- **Status:** fixed (this commit). Live [ran]: `redirects.spec.ts` 8/8 on phone-light and laptop-light; `gate.spec.ts` 5/5.
+- **Status:** fixed f0f8d7b. Live [ran]: `redirects.spec.ts` 8/8 on phone-light and laptop-light; `gate.spec.ts` 5/5.
