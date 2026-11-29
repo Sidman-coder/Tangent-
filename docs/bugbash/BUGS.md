@@ -136,3 +136,11 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** `.today-block` is a grid item in `.today-section` with the default `min-width: auto`, so the track grows to the min-content of its nowrap project header and the title row instead of ellipsizing.
 - **Fix:** `.today-block { min-width: 0; }` in `components/today/today.css`. The test harness also measured sideways scroll against `innerWidth`, which an emulated phone widens to fit the content; it now uses the set viewport (D36).
 - **Status:** fixed; the B18 test passes at phone-light and laptop-light on the rebuilt server [ran].
+
+## B19 · Polish · a long next title fills Home's greeting
+- **Where:** Home greeting line ("4 left today · next: … at 8:00 AM"), any size.
+- **Steps:** have the next timed item today carry a long title (a pasted paragraph, a long Canvas name).
+- **Expected:** one glance: the title shortened. **Actual:** the whole title, 12 lines at 390px for a 480-character title [ran] screenshot `docs/bugbash/raw/time/heavy-390-_.png`.
+- **Root cause:** `glanceLine` (`lib/today-sections.ts`) put `next.title` in whole.
+- **Fix:** it uses the existing `clipTitle` (word break plus ellipsis) at 36 characters.
+- **Status:** fixed; `lib/today-sections.test.ts` "glance line shortens a long next title" failed before, passes after [ran].

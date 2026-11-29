@@ -286,6 +286,14 @@ void (import("./today-sections") as Promise<Mod>).then(({ groupTodayTasks, overd
     assert.equal(glanceLine(groupTodayTasks([dentist, later], NOW, TZ), NOW, TZ), "2 left today · next: Dentist at 3:30 PM");
   });
 
+  test("glance line shortens a long next title to one glance (B19)", () => {
+    const long = task({ commitment: "fixed", title: `Read ${"chapter five of the novel and take notes ".repeat(10)}`, time: "15:30" });
+    const line = glanceLine(groupTodayTasks([long], NOW, TZ), NOW, TZ);
+    assert.ok(line.length < 80, line);
+    assert.match(line, /^1 left today · next: Read chapter five of the novel and…/);
+    assert.match(line, / at 3:30 PM$/);
+  });
+
   test("glance line for an empty day and a finished one", () => {
     assert.equal(glanceLine(groupTodayTasks([], NOW, TZ), NOW, TZ), "Nothing planned today");
     const done = task({ commitment: "flexible", completed: true });

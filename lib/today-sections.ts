@@ -14,6 +14,7 @@ import { taskView } from "./task-filters";
 import { commitmentOf, isCalendarImport, isDeadline } from "./task-kind";
 import { addDaysYMD, getUserToday, localNow } from "./time";
 import { planningGoal } from "./pipeline/planning-intent";
+import { clipTitle } from "./student/context-pack";
 import { tracksCompletion } from "./urgency";
 import type { Plan, Task } from "./types";
 
@@ -284,6 +285,7 @@ export function glanceLine(groups: TodayGroups, now: Date, tz: string, opts: { p
 
   const parts = [left > 0 ? `${left} left today` : done > 0 ? "All done for today" : "Nothing planned today"];
   if (pastDue > 0 && opts.pastDue !== false) parts.push(`${pastDue} past due`);
-  if (next) parts.push(`next: ${next.title} at ${formatTime12(next.time)}`);
+  // B19: a pasted paragraph of a title would fill the greeting; one glance is enough.
+  if (next) parts.push(`next: ${clipTitle(next.title, 36)} at ${formatTime12(next.time)}`);
   return parts.join(" · ");
 }
