@@ -7,7 +7,7 @@
 // Tasks have no duration field, so each one's size is estimated (TIME: line in
 // its notes when the AI wrote one, otherwise by what kind of thing it is).
 
-import { firstOpenTime, isSchoolBlock } from "./schedule-slots";
+import { fallbackOpenTime, firstOpenTime, isSchoolBlock } from "./schedule-slots";
 import { commitmentOf } from "./task-kind";
 import { addDaysYMD, daysBetweenYMD, weekdayOf, WEEKDAY_NAMES } from "./time";
 import type { Task } from "./types";
@@ -238,7 +238,10 @@ export function spreadSessions(
       placed = placeTask(working, { ...base, latest: lastDate }) ?? placed;
     }
     const date = placed?.date ?? cap(target < floor ? floor : target);
-    const time = placed?.time ?? "16:00";
+    const time =
+      placed?.time ??
+      fallbackOpenTime(working, date, date === opts.now.date ? opts.now.minutes + LEAD_MIN : 0, minutes, opts.rules) ??
+      "16:00";
     out.push(placed?.note === PACKED_NOTE ? { date, time, note: PACKED_NOTE } : { date, time });
     working.push({
       id: `pending-${out.length}`,

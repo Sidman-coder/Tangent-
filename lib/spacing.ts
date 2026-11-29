@@ -23,6 +23,7 @@ import {
 } from "@/lib/load";
 import { beforeDeadline, localNow } from "@/lib/time";
 import type { AvoidWindow } from "@/lib/avoid-times";
+import { fallbackOpenTime } from "@/lib/schedule-slots";
 import type { Task } from "@/lib/types";
 import { getContextSlots } from "@/lib/context/store";
 import { preferredWindows } from "@/lib/context/flow";
@@ -94,7 +95,8 @@ export async function placeNewTask(input: {
     const over = dayLoad(tasks, date) + (minutes ?? 45) > capacityOn(date, cap);
     return {
       date,
-      time: placed?.time ?? "16:00",
+      // Bug bash K21: a full day gets its first free slot, not 4:00 PM on top of it.
+      time: placed?.time ?? fallbackOpenTime(tasks, date, date === now.date ? now.minutes + 60 : 0, minutes ?? 45, rules) ?? "16:00",
       note: over ? `Heads up: ${dayName(date)} is now over your usual load.` : undefined,
     };
   }
@@ -103,7 +105,12 @@ export async function placeNewTask(input: {
   // Work for something due on a day is done before that day, even when no
   // slot fits (bug bash K7: the fallback was tomorrow, the test day itself).
   const { latest, fallback } = beforeDeadline(now.date, deadline);
-  return placeTask(tasks, { now, cap, minutes, latest, rules }) ?? { date: fallback, time: "16:00" };
+  return (
+    placeTask(tasks, { now, cap, minutes, latest, rules }) ?? {
+      date: fallback,
+      time: fallbackOpenTime(tasks, fallback, fallback === now.date ? now.minutes + 60 : 0, minutes ?? 45, rules) ?? "16:00",
+    }
+  );
 }
 
 /** One suggested move if the next week has an overloaded day, else null.
