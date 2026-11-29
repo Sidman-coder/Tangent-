@@ -7,6 +7,7 @@
 
 import { Fragment, type ReactNode } from "react";
 import { parseMarkdown, type Inline } from "@/components/console/markdown-parse";
+import { sayPastDue } from "@/lib/past-due";
 
 export default function Markdown({ text, reveal = false }: { text: string; reveal?: boolean }) {
   let word = 0;
@@ -38,7 +39,7 @@ export default function Markdown({ text, reveal = false }: { text: string; revea
 
   return (
     <div className="tg-md">
-      {parseMarkdown(text).map((b, i) => {
+      {parseMarkdown(sayPastDue(text)).map((b, i) => {
         if (b.type === "p")
           return (
             <p key={i}>

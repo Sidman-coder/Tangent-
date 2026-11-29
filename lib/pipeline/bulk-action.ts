@@ -198,7 +198,7 @@ function list(parts: string[]): string {
   return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
 
-const SCOPE_WORDS: Record<BulkScope, string> = { all: "", today: " from today", overdue: " that are overdue", week: " from this week" };
+const SCOPE_WORDS: Record<BulkScope, string> = { all: "", today: " from today", overdue: " that are past due", week: " from this week" };
 
 export type BulkPlanResult =
   | { kind: "empty"; message: string }

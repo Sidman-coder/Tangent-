@@ -180,7 +180,7 @@ export async function buildStudentContext(opts: ContextPackOptions = {}): Promis
     push(
       "overdue",
       65,
-      `OVERDUE (${overdue.length}):\n${overdue
+      `PAST DUE (${overdue.length}, call these "past due", never "overdue"):\n${overdue
         .slice(0, MAX_LISTED)
         .map((t) => `- ${t.date}: ${clipTitle(t.title)}`)
         .join("\n")}${overdue.length > MAX_LISTED ? `\n- …and ${overdue.length - MAX_LISTED} more` : ""}`,
