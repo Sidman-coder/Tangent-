@@ -16,3 +16,16 @@ export function keepDueLine(before: string | undefined | null, tidied: string): 
     .trim();
   return rest ? `${rest}\n${due}` : due;
 }
+
+const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+
+/** Bug bash K15: the tidy runs on the student's raw words and may only fix
+ *  casing and whitespace. A proposal that changes any word, adds or drops
+ *  anything ("[TEST]" removed, "— titration" added) is ignored: their words
+ *  stay, with spaces tidied and the first letter capitalized. */
+export function faithfulTitle(original: string, proposed: string): string {
+  const mine = squash(original);
+  const theirs = squash(proposed);
+  if (theirs && theirs.toLowerCase() === mine.toLowerCase()) return theirs;
+  return mine.charAt(0).toUpperCase() + mine.slice(1);
+}
