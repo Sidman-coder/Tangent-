@@ -10,6 +10,7 @@ import { closeQuestions, openQuestionSets, queueQuestions } from "@/lib/task-que
 import { categoryPatch } from "@/lib/capture-category";
 import { promptDateContext } from "@/lib/time";
 import { worthAsking } from "@/lib/ask-gate";
+import { keepDueLine } from "@/lib/tidy-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,7 +58,8 @@ export const POST = withUser(async (req: Request) => {
     if (tidy) {
       await updateTask(task.id, {
         title: tidy.title.trim() || task.title,
-        notes: tidy.notes.trim() || task.notes,
+        // Bug bash K1: the DUE day the capture was saved with stays as typed.
+        notes: keepDueLine(task.notes, tidy.notes.trim()) || task.notes,
         startAction: tidy.startAction.trim() || task.startAction,
         // Its color and calendar, from what it actually is (not title keywords).
         ...categoryPatch(tidy.category ?? "", task),
