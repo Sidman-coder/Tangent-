@@ -118,3 +118,12 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** `/api/proactive` was in the AI routes, but it makes at most one model call per 4 hours per student (`lib/proactive.ts`). Its spend is covered by that throttle and the daily budget.
 - **Fix:** `/api/proactive` counts as a write (150/min), with a unit test.
 - **Status:** fixed e60136c. Rate-limit test 3/3; `forms.spec.ts` passes twice back to back with no 429s [ran].
+
+## B17 · Major · Calendar, All tasks and School load forever when Tangent can't be reached
+- **Where:** `/calendar`, `/tasks`, `/projects/school`, phone and laptop.
+- **Steps:** open any of them while `/api/tasks` fails (server error, timeout, or no connection).
+- **Expected:** the page says it can't load, in plain words, and recovers when it can. **Actual:** a loading skeleton (or a blank page on `/tasks`) with `aria-busy="true"`, forever, with no message.
+- **Evidence [ran]:** `tests/bugbash/failures.spec.ts` "every /api/* 500" and "timeout" on the old build: `/calendar`, `/projects/school`, `/tasks` `busy: true` at phone-light and laptop-light.
+- **Root cause:** `AppStateProvider` records `error` when the load fails, but these pages only check `!state`, so they show the loading state until data arrives.
+- **Fix:** a shared `components/ui/LoadError.tsx` (EmptyState: "Can't reach Tangent right now. Your things are safe. Tangent keeps trying on its own." and a "Try again" button) replaces the skeleton when `!state && error`. The provider keeps polling every 4 s, so the page fills in by itself when the connection returns. The spec now also requires the message on these pages. Same run: the back/reload test closes Home's daily question first (D34), a test issue.
+- **Status:** fixed; `failures.spec.ts` 12/12 at phone-light and laptop-light [ran]. Screenshots scratchpad `b17-phone_tasks.png`, `b17-laptop_calendar.png`.

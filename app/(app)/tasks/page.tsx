@@ -9,6 +9,7 @@ import { ChevronLeft } from "lucide-react";
 import { useAppState, useUserTimezone } from "@/components/AppStateProvider";
 import { openTask } from "@/components/TaskDetail";
 import TaskRow from "@/components/ui/TaskRow";
+import LoadError from "@/components/ui/LoadError";
 import { allTasksGroups } from "@/lib/capture-list";
 import { seriesColor, taskSeries } from "@/lib/task-colors";
 import { getUserToday } from "@/lib/time";
@@ -16,7 +17,7 @@ import type { Task } from "@/lib/types";
 import "../projects/projects.css";
 
 export default function AllTasksPage() {
-  const { state, refresh } = useAppState();
+  const { state, refresh, error } = useAppState();
   const tz = useUserTimezone();
   const today = getUserToday(tz);
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
@@ -44,7 +45,7 @@ export default function AllTasksPage() {
     }
   };
 
-  if (!state) return <div className="project-page" aria-busy="true" />;
+  if (!state) return <div className="project-page" aria-busy={!error}>{error && <LoadError onRetry={() => void refresh()} />}</div>;
 
   return (
     <div className="project-page">

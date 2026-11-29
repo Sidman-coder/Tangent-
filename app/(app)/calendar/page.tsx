@@ -44,6 +44,7 @@ import TaskTip from "@/components/calendar/TaskTip";
 import CalendarRail from "@/components/calendar/CalendarRail";
 import TaskTitle from "@/components/ui/TaskTitle";
 import Skeleton from "@/components/ui/Skeleton";
+import LoadError from "@/components/ui/LoadError";
 import Toast, { ToastPortal } from "@/components/ui/Toast";
 
 type CalView = "week" | "month" | "agenda";
@@ -121,7 +122,7 @@ type DayChatMessage = {
 };
 
 export default function CalendarPage() {
-  const { state, refresh } = useAppState();
+  const { state, refresh, error: loadError } = useAppState();
   const now = wallClockNow(useUserTimezone());
   const todayYmd = toYMD(now);
   const firstDay = state?.user.weekStart ?? 0;
@@ -662,7 +663,7 @@ export default function CalendarPage() {
           </div>
         </header>
 
-      {!state && <Skeleton rows={4} label="Loading your calendar" />}
+      {!state && (loadError ? <LoadError onRetry={() => void refresh()} /> : <Skeleton rows={4} label="Loading your calendar" />)}
       {state && view !== "agenda" && onScreen.length === 0 && (
         <p className="cal-empty-line">
           Nothing on the calendar {view === "week" ? "this week" : "this month"}.
