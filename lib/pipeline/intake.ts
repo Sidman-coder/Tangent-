@@ -41,6 +41,8 @@ export type IntakeOptions = {
   clarify?: boolean;
   /** Typed in a task's chat: that task, for the router. */
   openTask?: OpenTask | null;
+  /** false: the box can't show "What did you mean?" taps (bug bash B28). */
+  intentTaps?: boolean;
 };
 
 /**
@@ -86,7 +88,7 @@ export async function handleRequest(messages: ChatMessage[], opts: IntakeOptions
   }
 
   if (opts.route !== "chat" && !opts.answered && !opts.project?.forcePlan) {
-    return understandAndRoute(messages, userText, { source, onProgress: opts.onProgress, pipelineText: opts.pipelineText ?? userText, clarify: opts.clarify, openTask: opts.openTask });
+    return understandAndRoute(messages, userText, { source, onProgress: opts.onProgress, pipelineText: opts.pipelineText ?? userText, clarify: opts.clarify, openTask: opts.openTask, intentTaps: opts.intentTaps });
   }
   if (opts.route === "chat") {
     logEvent("request_received", { route: "chat", fast: false, source });

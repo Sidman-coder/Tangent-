@@ -208,3 +208,11 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** the chat route appends the step's note ("(The student is asking about this one task: …" plus its notes) to the request. `ownWords()` (`lib/agent-route.ts`) cut the project note and the answers but not the step note, so "syllabus" in the step's tidy notes counted as the student naming a data source (B24's `needsDataTools`).
 - **Fix:** `ownWords()` also cuts at the step note.
 - **Status:** fixed; `lib/agent-route.test.ts` B27 test failed before, passes after (6/6) [ran]. Live re-check after the next rebuild.
+
+## B28 · Major · A step's or the calendar's ask box can answer "What did you mean?" with no way to reply
+- **Where:** step sheet "Ask about …" and the calendar rail's ask box (`components/chat/InlineAsk.tsx`).
+- **Steps:** in a step's chat, after Tangent offers something, reply "yes".
+- **Expected:** Tangent talks back (the box has no intent taps). **Actual:** the reply "What did you mean?" with none of its three taps (Make a plan / Just add one task / Just talking); typing again starts over [ran] user simulation (Sam, step 7), `docs/bugbash/sims/sam-patel-step7.png`; server log `talk route: add task` → route clarify.
+- **Root cause:** the router's "clarify" route always asks the intent question. Home and the palette's hand-off render its taps; InlineAsk only renders text, and sends `clarify: false`, which gates only the plan questions, not this one.
+- **Fix:** the chat route passes `intentTaps: showsIntentTaps(scope)` (false for `task` and `rail`); `understandAndRoute` then talks instead of asking.
+- **Status:** fixed; `lib/pipeline/talk-route.test.ts` B28 test failed before, passes after (9/9) [ran]. Live re-check after the next rebuild.

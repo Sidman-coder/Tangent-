@@ -10,7 +10,7 @@ import { TANGENT_PIPELINE_V2 } from "@/lib/pipeline/flags";
 import { handleRequest } from "@/lib/pipeline/intake";
 import { routeAnswerReply } from "@/lib/pipeline/understand";
 import { type HomeKind } from "@/lib/pipeline/home-route";
-import { planRequestText, routeMessage, type TalkScope } from "@/lib/pipeline/talk-route";
+import { planRequestText, routeMessage, showsIntentTaps, type TalkScope } from "@/lib/pipeline/talk-route";
 import { extendPlan } from "@/lib/pipeline/extend-plan";
 import { addPendingConfirmation, addTask, addVoiceLog, clearSchoolDay, completeTask, countChatSessions, getAllPlans, getAllTasks, getPlanAliases, getUserTimezone, recordAction, setCapacity, updateTask } from "@/lib/store";
 import { proposeBulk } from "@/lib/pipeline/bulk-action-run";
@@ -559,6 +559,7 @@ export const POST = withUser(async (req: Request) => {
             source,
             clarify: body.clarify === true,
             openTask: aboutTask ? { title: aboutTask.title, when: aboutTask.when } : null,
+            intentTaps: showsIntentTaps(typeof body.scope === "string" ? body.scope : undefined),
           })
         : calendarReply(messages, pipelineText, onProgress, { project, preview: !project || TANGENT_PIPELINE_V2 });
 

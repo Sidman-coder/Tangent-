@@ -27,7 +27,7 @@ const fixture = JSON.parse(readFileSync(path.join(import.meta.dirname, "fixtures
 
 const SCOPES = ["home", "capture", "task", "project", "rail", "palette"] as const;
 
-void (import("./talk-route") as Promise<typeof import("./talk-route")>).then(({ routeMessage, planRequestText }) => {
+void (import("./talk-route") as Promise<typeof import("./talk-route")>).then(({ routeMessage, planRequestText, showsIntentTaps }) => {
   test("plan request text: bare 'plan it' plans the message before it; answers ride along", () => {
     const thread = [
       { role: "user", content: "help me get better at competitive programming" },
@@ -116,5 +116,16 @@ void (import("./talk-route") as Promise<typeof import("./talk-route")>).then(({ 
     for (const t of ["chem quiz friday", "buy poster board", "call grandma tomorrow", "finish lab report by thursday", "ok add chem quiz friday", "I think I have a dentist appointment at 4pm tuesday"]) {
       assert.equal(routeMessage(t, { scope: "home" }).kind, "add", t);
     }
+  });
+  // Bug bash B28: "yes" in a step's chat got "What did you mean?". Its three
+  // taps (Make a plan / Just add one task / Just talking) render only on Home
+  // and the palette's hand-off, so in a step's or the calendar's ask box it
+  // was a question with no way to answer.
+  test("only surfaces that can show the taps get What did you mean?", () => {
+    assert.equal(showsIntentTaps("task"), false);
+    assert.equal(showsIntentTaps("rail"), false);
+    assert.equal(showsIntentTaps("home"), true);
+    assert.equal(showsIntentTaps("palette"), true);
+    assert.equal(showsIntentTaps(undefined), true);
   });
 });

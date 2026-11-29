@@ -83,6 +83,8 @@ export type UnderstandOptions = {
   clarify?: boolean;
   /** Typed in a task's chat: that task, for the router. */
   openTask?: OpenTask | null;
+  /** false: the box can't show "What did you mean?" taps, so it talks (B28). */
+  intentTaps?: boolean;
 };
 
 const ROUTER_MODEL = () => modelFor(AI_TASKS.intentRouter.tier);
@@ -256,6 +258,7 @@ export async function understandAndRoute(messages: ChatMessage[], userText: stri
       // Juann's Tangents page; the client hands the words over and navigates.
       return done({ message: "That sounds like a long-range goal, so I'll open it in Tangents.", action: "route_tangent", ok: true });
     case "clarify": {
+      if (opts.intentTaps === false) return done(await talk(messages, opts.onProgress));
       const id = await recordDecision({ ...base, pendingQuestion: { action: "route", kind: "intent", candidates: 3 }, outcome: "asked" });
       return asking(intentQuestion(userText, id), "What did you mean?");
     }

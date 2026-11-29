@@ -23,6 +23,11 @@ import { isPlanningRequest } from "./planning-intent";
 import { isProgressReport } from "../progress-report";
 
 export type TalkScope = "home" | "capture" | "task" | "project" | "rail" | "palette";
+/** Bug bash B28: "What did you mean?" needs its three taps; a step's and the
+ *  calendar's ask box (components/chat/InlineAsk.tsx) can't show them. */
+export function showsIntentTaps(scope: string | undefined): boolean {
+  return scope !== "task" && scope !== "rail";
+}
 export type TalkKind = "action" | "add" | "answer" | "extend" | "grill" | "plan" | "report";
 
 export type TalkRoute = {
