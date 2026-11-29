@@ -83,3 +83,6 @@ Server: port **3004** now (`TZ=UTC npx next start -p 3004`). Ports 3000-3003 are
 - From about 12:27 UTC the Anthropic key is at its org spend limit until 2026-12-01 (NEEDS-SID 0, D46). AI-dependent failures are blocked, not bugs; it surfaced B33 (fake round 2), fixed 37f2419, after the :3004 build.
 - Sweep soft issues so far: Home tap target under the daily-question scrim (D37), YouMap points (D24/D30). Same as before.
 - After the run: stop :3004, rebuild (B33), restart, re-run npm test/tsc/lint, `tests/bugbash/kitems.spec.ts` (new, D45) and any failures; then AI-SPEND rows, report, `BUGBASH: COMPLETE`, shutdown.
+- Triaged during the run: B34 (short-titles 502, d249246), B35 (/tangents hydration #418, f047ca4); harness D47 (voice specs close the daily question), D48 (forms "x" check), D49 (B7 burst waits a full window; caused month-view/redirects 429s), D50 (sweep skips inert recents links), D51 (YouMap held still on laptop /settings). Journey 6 rail ask, injection, AI journeys: D46.
+- Leftover test data on B to remove at the end: Tangent "Get into debate phone-light mx1r6pox" (journey 8 phone-light, couldn't clean up while AI was down).
+- After the run: rebuild (B33-B35), re-run failed specs + sweep laptop-light + short-titles + kitems.
