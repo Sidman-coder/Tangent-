@@ -17,3 +17,10 @@ Only what can't be done without you. Everything else was fixed on `bugbash/beta-
 ## 2. Migrations to run (not blocking)
 
 The app works before and after these. Each is in `docs/MANUAL-STEPS.md` under "Bug bash (beta-1): migrations", with a check query: K3 `20261128000000_task_external_unique.sql`, K10 `20261128010000_task_all_day.sql`.
+
+## 3. Next.js major upgrade (B6), after beta starts is fine
+
+- **What [ran]:** `npm audit --omit=dev` flags Next 14.2.35 (26 advisories, 1 critical) and its bundled postcss. No 14.x release fixes them; 14.2.35 is the last.
+- **Why not fixed here:** it's Next 15 or 16 plus React 19, with async `cookies()`/`headers()` across every route and the Supabase server client. That's a migration, not a bug fix, and it needs a full regression run you can watch.
+- **Exposure now [code]:** most listed issues need features Tangent doesn't use (Server Actions, `images.remotePatterns`, rewrites, i18n Pages Router, Windows hosting). Vercel's platform also filters several request-level ones.
+- **Do:** on a branch, run `npx @next/codemod@canary upgrade latest`, then `npm run build`, `npm test`, and `BUGBASH_URL=http://localhost:3000 npm run bugbash`.
