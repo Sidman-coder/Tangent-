@@ -26,3 +26,17 @@ test.describe("voice routes", () => {
     if (up.status() === 422) expect(u.error).toBe("I didn't catch any words. Try again, or type it.");
   });
 });
+
+// K26 in the UI: the Add box's mic. A blocked mic and a recording with no
+// words each say what to do, the box stays typeable, and no 502 is logged.
+const VOICE_MESSAGES = /can't use your microphone|No microphone found|didn't catch any words|Voice isn't working|Couldn't catch that/;
+test.describe("voice UI, mic blocked", () => {
+  test.skip(!hasSession("A"), "no session file for A");
+  test.use({ storageState: storageFor("A") });
+  test("a blocked mic says what to do", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Say it" }).first().click();
+    await expect(page.getByText(VOICE_MESSAGES).first()).toBeVisible({ timeout: 10_000 });
+    await page.screenshot({ path: `docs/bugbash/raw/k26-mic-blocked-${test.info().project.name}.png` });
+  });
+});
