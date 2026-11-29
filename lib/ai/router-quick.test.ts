@@ -107,4 +107,13 @@ void (import("./router") as Promise<Router>).then(({ quickCapture, splitCaptureI
     assert.deepEqual(quickCapture("study for chem test thursday at 4pm", "America/New_York", at)?.date, "2026-12-03");
     assert.deepEqual(quickCapture("call grandma thursday", "America/New_York", at)?.date, "2026-12-03");
   });
+
+  test("K7: \"study for X on DAY\" is due DAY whatever X is called", () => {
+    const at = new Date("2026-11-28T15:00:00-05:00"); // a Saturday
+    assert.deepEqual(quickCapture("study for chem on thursday", "America/New_York", at), { title: "Study for chem", deadline: "2026-12-03" });
+    assert.deepEqual(quickCapture("prep for the spanish oral friday", "America/New_York", at), { title: "Prep for the spanish oral", deadline: "2026-12-04" });
+    assert.deepEqual(quickCapture("practice for the recital on sunday", "America/New_York", at), { title: "Practice for the recital", deadline: "2026-11-29" });
+    // Doing something for a person or place on a day is still that day.
+    assert.equal(quickCapture("buy flowers for mom on sunday", "America/New_York", at)?.date, "2026-11-29");
+  });
 });

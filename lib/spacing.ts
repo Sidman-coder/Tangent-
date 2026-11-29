@@ -21,7 +21,7 @@ import {
   spreadSessions,
   suggestRelief,
 } from "@/lib/load";
-import { addDaysYMD, localNow } from "@/lib/time";
+import { beforeDeadline, localNow } from "@/lib/time";
 import type { AvoidWindow } from "@/lib/avoid-times";
 import type { Task } from "@/lib/types";
 import { getContextSlots } from "@/lib/context/store";
@@ -100,11 +100,10 @@ export async function placeNewTask(input: {
   }
 
   const deadline = input.deadline && YMD.test(input.deadline) ? input.deadline : null;
-  // Work for something due on a day is done before that day.
-  const latest = deadline && deadline > now.date ? addDaysYMD(deadline, -1) : undefined;
-  return (
-    placeTask(tasks, { now, cap, minutes, latest, rules }) ?? { date: addDaysYMD(now.date, 1), time: "16:00" }
-  );
+  // Work for something due on a day is done before that day, even when no
+  // slot fits (bug bash K7: the fallback was tomorrow, the test day itself).
+  const { latest, fallback } = beforeDeadline(now.date, deadline);
+  return placeTask(tasks, { now, cap, minutes, latest, rules }) ?? { date: fallback, time: "16:00" };
 }
 
 /** One suggested move if the next week has an overloaded day, else null.

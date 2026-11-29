@@ -45,6 +45,15 @@ export function addDaysYMD(ymd: string, days: number): string {
   return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
 }
 
+/** Bug bash K7: the last day to work on something due `deadline` (the day
+ *  before it; today when it is due today), and the day to use when no slot
+ *  fits (tomorrow, unless that is already too late). */
+export function beforeDeadline(today: string, deadline: string | null): { latest: string | undefined; fallback: string } {
+  const tomorrow = addDaysYMD(today, 1);
+  const latest = !deadline || deadline < today ? undefined : deadline > today ? addDaysYMD(deadline, -1) : today;
+  return { latest, fallback: latest !== undefined && latest < tomorrow ? latest : tomorrow };
+}
+
 /** 0 = Sunday … 6 = Saturday for a YYYY-MM-DD day. */
 export function weekdayOf(ymd: string): number {
   const [y, m, d] = ymd.split("-").map(Number);
