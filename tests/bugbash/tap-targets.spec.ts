@@ -66,3 +66,28 @@ for (const who of ["A", "B", "signedOut"] as const) {
     }
   });
 }
+
+// B21: the title button opens the task; B13 made it 44px tall, but it was only
+// as wide as its words, so a short title ("Hw") was a 20px-wide target.
+test.describe("short task title", () => {
+  test.beforeEach(({ }, info) => test.skip(info.project.name !== "phone-light", "phone-light only"));
+  test.skip(!hasSession("B"), "no session file for B");
+  test.use({ storageState: storageFor("B"), reducedMotion: "reduce" });
+
+  test("its title is 44px wide to tap", async ({ page }) => {
+    const title = "Hw";
+    await page.goto("/signin");
+    const today = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
+    expect((await page.request.post("/api/tasks", { data: { action: "add_task", title, date: today, time: "23:45", durationMin: 15 } })).status()).toBe(200);
+    try {
+      await page.goto("/tasks", { waitUntil: "networkidle" });
+      const btn = page.locator(".ui-task-title-button", { hasText: /^Hw$/ }).first();
+      await expect(btn).toBeVisible();
+      const box = await btn.boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    } finally {
+      const all = ((await (await page.request.get("/api/tasks")).json()) as { tasks: { id: string; title: string }[] }).tasks;
+      for (const t of all.filter((t) => t.title === title)) await page.request.post("/api/tasks", { data: { action: "delete_task", id: t.id } });
+    }
+  });
+});

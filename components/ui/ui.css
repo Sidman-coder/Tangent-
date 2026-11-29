@@ -1590,10 +1590,12 @@ body:has([aria-modal="true"]) .ui-toast-region {
   min-width: 44px;
 }
 @media (max-width: 767px) {
-  /* The title opens the task: 44px tall to tap, same line box to read. */
+  /* The title opens the task: 44px tall to tap, same line box to read.
+     B21: and at least 44px wide, so a short title ("Hw") is still a target. */
   .ui-task-title-button {
     padding-block: 12px;
     margin-block: -12px;
+    min-width: 44px;
   }
 }
 

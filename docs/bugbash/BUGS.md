@@ -152,3 +152,11 @@ K-items (Phase 1) are in PROGRESS.md and DECISIONS.md.
 - **Root cause:** `components/today/StepFollowUp.tsx` is a non-modal `role="dialog"` that takes focus but has no Escape handling.
 - **Fix:** an `onKeyDown` on each variant: Escape calls the same Skip/Close the card's own buttons call.
 - **Status:** fixed; `step-follow.spec.ts` "Escape closes the card" passes at phone-light and laptop-light on the rebuilt server [ran].
+
+## B21 · Polish · a short task title is a narrow tap target
+- **Where:** task rows' title button (opens the task), phone (under 768px): Tasks, Projects, Calendar list.
+- **Steps:** have a task with a short title ("Hw", "x"); tap beside the letters.
+- **Expected:** a 44px target (TANGENT-STYLE --tap, as B13). **Actual:** 44px tall but only as wide as the words: 9px for "x", 23px for "Hw" [ran] phone-light sweep B `/tasks` ("X 9x44, got div.ui-task-row-main"), `tap-targets.spec.ts` "short task title" received 23.25.
+- **Root cause:** `.ui-task-title-button { width: fit-content }`; B13 only added block padding.
+- **Fix:** `min-width: 44px` in the same phone rule (`components/ui/ui.css`).
+- **Status:** fixed; `tap-targets.spec.ts` 15/15 at phone-light on the rebuilt server [ran].
