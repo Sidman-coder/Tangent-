@@ -705,7 +705,7 @@ export function briefView(
   const byId = new Map(facts.map((f) => [f.id, f.text]));
   return {
     goalLine: brief.goal_line,
-    steps: brief.steps.map((s) => ({ what: s.what, when: s.when_hint, why: s.why, youllHave: s.youll_have, because: becauseLine(s.why_ref, facts, weekTasks, `${s.what} ${s.youll_have} ${brief.goal_line}`) })),
+    steps: brief.steps.map((s) => ({ what: s.what, when: s.when_hint, why: s.why, youllHave: s.youll_have, because: becauseLine(s.why_ref, facts, weekTasks, `${s.what} ${s.youll_have} ${brief.goal_line}`, `${s.what} ${s.youll_have}`) })),
     dropNote: brief.dropNote,
     used: brief.factIds.map((id) => byId.get(id)).filter((t): t is string => !!t),
   };

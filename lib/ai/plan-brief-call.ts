@@ -11,6 +11,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { callClaude, messageText } from "./call";
 import { checkStep, dropNote, type GuardConfig, type GuardContext, type WhyRef } from "./plan-guard";
 import type { RecallFact } from "../student/recall";
+import { VOICE_GUIDE } from "../conversation/voice";
 
 export type StepIntent = {
   what: string;
@@ -169,7 +170,10 @@ Return:
 - question: ${input.noQuestion ? 'always "".' : 'one short question ONLY if the answer would change the plan and nothing above answers it; otherwise "". Never ask what they already told you.'}
 - step_intents: exactly ${n}, in date order, building on each other.
 
-${STEP_RULES}`;
+${STEP_RULES}
+
+Write the goal line, each why and the assumptions in Tangent's voice:
+${VOICE_GUIDE}`;
   const r = await callClaude(
     "planBrief",
     { system, messages: [{ role: "user", content: `Request: ${input.request}` }] },

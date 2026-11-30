@@ -1,0 +1,458 @@
+{
+  "$comment": "Round 7 discovery (lib/conversation/discovery.ts). Question budgets by goal size and, per domain, the slots that must be known (filled, skipped or assumable) before planning. Slot order is the asking order: what and logistics, then constraints, then personal fit, then why and success.",
+  "sizes": {
+    "small": {
+      "min": 0,
+      "max": 2
+    },
+    "medium": {
+      "min": 3,
+      "max": 6
+    },
+    "big": {
+      "min": 6,
+      "max": 12
+    }
+  },
+  "perMessage": 2,
+  "minConfidence": 0.7,
+  "sizeHints": {
+    "big": [
+      "wedding",
+      "science fair",
+      "start a club",
+      "starting a club",
+      "sat",
+      "act",
+      "marathon",
+      "college application",
+      "common app",
+      "quinceañera",
+      "quinceanera"
+    ],
+    "small": [
+      "quiz",
+      "worksheet",
+      "homework",
+      "quick",
+      "tonight",
+      "tomorrow",
+      "one assignment",
+      "short essay"
+    ]
+  },
+  "domains": {
+    "exam": {
+      "match": [
+        "test",
+        "exam",
+        "quiz",
+        "final",
+        "midterm",
+        "sat",
+        "act",
+        "ap ",
+        "calc",
+        "chem",
+        "bio",
+        "physics",
+        "history",
+        "essay",
+        "study"
+      ],
+      "slots": [
+        {
+          "key": "date",
+          "stage": "logistics",
+          "must": true,
+          "ask": "when the test is",
+          "kind": "open"
+        },
+        {
+          "key": "scope",
+          "stage": "logistics",
+          "must": true,
+          "ask": "which units or topics it covers",
+          "kind": "choice+other"
+        },
+        {
+          "key": "level",
+          "stage": "constraints",
+          "must": true,
+          "ask": "where they stand now, per unit or overall",
+          "kind": "choice"
+        },
+        {
+          "key": "time",
+          "stage": "constraints",
+          "must": false,
+          "ask": "how much time a day they can give",
+          "kind": "choice"
+        },
+        {
+          "key": "style",
+          "stage": "fit",
+          "must": false,
+          "ask": "how they study best (practice problems, videos, flashcards, explaining it)",
+          "kind": "choice+other"
+        },
+        {
+          "key": "target",
+          "stage": "why",
+          "must": false,
+          "ask": "what score or result they want",
+          "kind": "choice+other"
+        }
+      ]
+    },
+    "creator": {
+      "match": [
+        "instagram",
+        "tiktok",
+        "youtube",
+        "channel",
+        "followers",
+        "content",
+        "posts",
+        "podcast",
+        "blog",
+        "brand"
+      ],
+      "slots": [
+        {
+          "key": "niche",
+          "stage": "logistics",
+          "must": true,
+          "ask": "what the account is about",
+          "kind": "open"
+        },
+        {
+          "key": "start",
+          "stage": "logistics",
+          "must": false,
+          "ask": "where the account is now (new, a few posts, some followers)",
+          "kind": "choice"
+        },
+        {
+          "key": "time",
+          "stage": "constraints",
+          "must": false,
+          "ask": "how much time a week they have",
+          "kind": "choice"
+        },
+        {
+          "key": "camera",
+          "stage": "fit",
+          "must": true,
+          "ask": "how they feel about being on camera",
+          "kind": "choice"
+        },
+        {
+          "key": "why",
+          "stage": "why",
+          "must": false,
+          "ask": "what they want the account to do for them",
+          "kind": "open"
+        }
+      ]
+    },
+    "event": {
+      "match": [
+        "wedding",
+        "party",
+        "birthday",
+        "trip",
+        "event",
+        "prom",
+        "quinceañera",
+        "quinceanera",
+        "reunion",
+        "fundraiser",
+        "sleepover",
+        "celebration"
+      ],
+      "slots": [
+        {
+          "key": "date",
+          "stage": "logistics",
+          "must": true,
+          "ask": "the date",
+          "kind": "open"
+        },
+        {
+          "key": "role",
+          "stage": "logistics",
+          "must": true,
+          "ask": "their role in it (guest, helping, in charge)",
+          "kind": "choice"
+        },
+        {
+          "key": "venue",
+          "stage": "logistics",
+          "must": false,
+          "ask": "where it is and how they get there",
+          "kind": "open"
+        },
+        {
+          "key": "tasks",
+          "stage": "logistics",
+          "must": true,
+          "ask": "what they're responsible for",
+          "kind": "choice+other"
+        },
+        {
+          "key": "budget",
+          "stage": "constraints",
+          "must": false,
+          "ask": "the budget for what they're buying",
+          "kind": "choice"
+        },
+        {
+          "key": "people",
+          "stage": "fit",
+          "must": true,
+          "ask": "who they're doing it with or for, and who they need to coordinate with",
+          "kind": "open"
+        },
+        {
+          "key": "gift",
+          "stage": "fit",
+          "must": false,
+          "ask": "a gift, speech or anything personal they want to bring",
+          "kind": "choice+other"
+        },
+        {
+          "key": "why",
+          "stage": "why",
+          "must": false,
+          "ask": "what would make it feel like it went well",
+          "kind": "open"
+        }
+      ]
+    },
+    "club": {
+      "match": [
+        "club",
+        "team",
+        "robotics",
+        "debate",
+        "model un",
+        "mun",
+        "student council",
+        "start a",
+        "president",
+        "captain"
+      ],
+      "slots": [
+        {
+          "key": "stage",
+          "stage": "logistics",
+          "must": true,
+          "ask": "whether they're starting it, joining it or running it",
+          "kind": "choice"
+        },
+        {
+          "key": "rules",
+          "stage": "logistics",
+          "must": false,
+          "ask": "what the school needs (advisor, form, members)",
+          "kind": "choice+other"
+        },
+        {
+          "key": "people",
+          "stage": "constraints",
+          "must": true,
+          "ask": "who's in it with them so far",
+          "kind": "open"
+        },
+        {
+          "key": "time",
+          "stage": "constraints",
+          "must": false,
+          "ask": "how much time a week they have",
+          "kind": "choice"
+        },
+        {
+          "key": "fit",
+          "stage": "fit",
+          "must": false,
+          "ask": "how they feel about recruiting and leading",
+          "kind": "choice"
+        },
+        {
+          "key": "why",
+          "stage": "why",
+          "must": false,
+          "ask": "what success looks like by the end of the year",
+          "kind": "open"
+        }
+      ]
+    },
+    "build": {
+      "match": [
+        "robot",
+        "build",
+        "science fair",
+        "app",
+        "website",
+        "game",
+        "project",
+        "make a",
+        "code",
+        "arduino",
+        "raspberry"
+      ],
+      "slots": [
+        {
+          "key": "what",
+          "stage": "logistics",
+          "must": true,
+          "ask": "what they want to build",
+          "kind": "open"
+        },
+        {
+          "key": "date",
+          "stage": "logistics",
+          "must": true,
+          "ask": "the deadline",
+          "kind": "open"
+        },
+        {
+          "key": "skills",
+          "stage": "constraints",
+          "must": true,
+          "ask": "what they've built or coded before",
+          "kind": "choice"
+        },
+        {
+          "key": "kit",
+          "stage": "constraints",
+          "must": false,
+          "ask": "what parts, tools or budget they have",
+          "kind": "choice+other"
+        },
+        {
+          "key": "help",
+          "stage": "fit",
+          "must": false,
+          "ask": "whether someone can help (a parent, teacher, club)",
+          "kind": "choice"
+        },
+        {
+          "key": "why",
+          "stage": "why",
+          "must": false,
+          "ask": "what a win at the fair looks like for them",
+          "kind": "choice+other"
+        }
+      ]
+    },
+    "fitness": {
+      "match": [
+        "5k",
+        "10k",
+        "run",
+        "marathon",
+        "gym",
+        "fitness",
+        "workout",
+        "lift",
+        "swim",
+        "tryouts",
+        "sport",
+        "in shape"
+      ],
+      "slots": [
+        {
+          "key": "date",
+          "stage": "logistics",
+          "must": true,
+          "ask": "the race or goal date",
+          "kind": "open"
+        },
+        {
+          "key": "level",
+          "stage": "constraints",
+          "must": true,
+          "ask": "what they can do now",
+          "kind": "choice"
+        },
+        {
+          "key": "days",
+          "stage": "constraints",
+          "must": false,
+          "ask": "which days they can train",
+          "kind": "choice"
+        },
+        {
+          "key": "health",
+          "stage": "constraints",
+          "must": false,
+          "ask": "any injury or thing to be careful with",
+          "kind": "open"
+        },
+        {
+          "key": "style",
+          "stage": "fit",
+          "must": false,
+          "ask": "whether they like training alone or with someone",
+          "kind": "choice"
+        },
+        {
+          "key": "target",
+          "stage": "why",
+          "must": false,
+          "ask": "the goal (finish it, a time, beat someone)",
+          "kind": "choice+other"
+        }
+      ]
+    },
+    "general": {
+      "match": [],
+      "slots": [
+        {
+          "key": "what",
+          "stage": "logistics",
+          "must": true,
+          "ask": "what exactly they want to get done",
+          "kind": "open"
+        },
+        {
+          "key": "date",
+          "stage": "logistics",
+          "must": false,
+          "ask": "when it needs to be done by",
+          "kind": "open"
+        },
+        {
+          "key": "level",
+          "stage": "constraints",
+          "must": false,
+          "ask": "where they're starting from",
+          "kind": "choice"
+        },
+        {
+          "key": "time",
+          "stage": "constraints",
+          "must": false,
+          "ask": "how much time they have",
+          "kind": "choice"
+        },
+        {
+          "key": "fit",
+          "stage": "fit",
+          "must": false,
+          "ask": "how they like to work on things like this",
+          "kind": "choice+other"
+        },
+        {
+          "key": "why",
+          "stage": "why",
+          "must": false,
+          "ask": "why it matters to them",
+          "kind": "open"
+        }
+      ]
+    }
+  }
+}

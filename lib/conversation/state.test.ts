@@ -1,0 +1,101 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+type Mod = typeof import("./state");
+
+void (import("./state.ts" as string) as Promise<Mod>).then((s) => {
+  const discovery = `Calc BC is a big one, and a smart one to start early. ${s.OPENER}.
+
+Which units does the test cover? (Limits / Derivatives / Integrals / Series, or something else)
+
+How do you feel about each one right now?`;
+
+  test("questionsIn: one question per paragraph, options dropped", () => {
+    assert.deepEqual(s.questionsIn(discovery), ["Which units does the test cover?", "How do you feel about each one right now?"]);
+  });
+
+  test("questionsIn: Ready's 'Anything else' is not a question", () => {
+    const ready = `${s.READY_LEAD}\n- Two weeks of series practice\n- One timed FRQ set\n\n${s.READY_TAIL}`;
+    assert.deepEqual(s.questionsIn(ready), []);
+    assert.equal(s.isReadyMessage(ready), true);
+  });
+
+  test("planGoal round-trips the goal and answers", () => {
+    let st = s.parseGoal("Ace my Calc BC test");
+    assert.deepEqual(st, { goal: "Ace my Calc BC test", answers: [] });
+    st = s.withAnswer(st, discovery, "series and polar, I'm shaky on series", "answer");
+    const text = s.formatGoal(st);
+    assert.match(text, /My answers to your questions:\n- Which units does the test cover\? \/ How do you feel about each one right now\? → series and polar/);
+    assert.deepEqual(s.parseGoal(text), st);
+    assert.equal(s.countAsked(st.answers), 2);
+  });
+
+  test("a skipped question is kept as skipped and still counts", () => {
+    const st = s.withAnswer({ goal: "g", answers: [] }, "When is it?", "idk", "skip");
+    assert.equal(st.answers[0].a, "(skipped, use your best guess)");
+    assert.equal(s.countAsked(st.answers), 1);
+  });
+
+  test("an extra after Ready counts as no question", () => {
+    const st = s.withAnswer({ goal: "g", answers: [{ q: "When?", a: "Friday" }] }, "Anything else I should know?", "I'm busy Sunday", "extra");
+    assert.equal(s.countAsked(st.answers), 1);
+    assert.equal(st.answers.length, 2);
+  });
+
+  test("the old one-answer planRequestText format still reads", () => {
+    const st = s.parseGoal("Learn guitar\n\nMy answers to your questions:\n- How long a day? 20 minutes");
+    assert.equal(st.goal, "Learn guitar");
+    assert.equal(st.answers.length, 1);
+  });
+
+  test("go words, nothing-else, just plan it and skip", () => {
+    for (const t of ["go", "yes", "Yeah", "sounds good!", "ok plan it", "let's go", "yep, do it"]) assert.equal(s.isGoWord(t), true, t);
+    for (const t of ["yes I have soccer on tuesday", "no", "I want to learn calc"]) assert.equal(s.isGoWord(t), false, t);
+    for (const t of ["nope", "no that's it", "nothing else", "that's all"]) assert.equal(s.isNothingElse(t), true, t);
+    for (const t of ["just plan it", "can you just make the plan", "skip the questions", s.SKIP_LINK_ANSWER]) assert.equal(s.isJustPlanIt(t), true, t);
+    for (const t of ["skip", "idk", "not sure", "no idea", "you pick"]) assert.equal(s.isSkipWord(t), true, t);
+    assert.equal(s.isSkipWord("not sure about series but polar is fine"), false);
+  });
+
+  test("classifyAnswer: 'no' is a go only after Ready", () => {
+    assert.equal(s.classifyAnswer("no", true), "go");
+    assert.equal(s.classifyAnswer("no", false), "answer");
+    assert.equal(s.classifyAnswer("also I work Saturdays", true), "extra");
+    assert.equal(s.classifyAnswer("just plan it", false), "just_plan");
+    assert.equal(s.classifyAnswer("idk", false), "skip");
+  });
+
+  test("acceptedOffer: a typed yes under the offer plans the goal before it", () => {
+    const msgs = [
+      { role: "user", content: "I want to grow my instagram" },
+      { role: "assistant", content: `Here's how growth usually works…\n\n${s.OFFER_LINE}` },
+      { role: "user", content: "yes" },
+    ];
+    assert.equal(s.acceptedOffer(msgs), "I want to grow my instagram");
+    assert.equal(s.acceptedOffer([...msgs.slice(0, 2), { role: "user", content: "what about tiktok?" }]), null);
+    assert.equal(s.acceptedOffer([{ role: "assistant", content: "hi" }, { role: "user", content: "yes" }]), null);
+  });
+
+  test("decide: asks up to the minimum, stops at the max, plans on an explicit first turn", () => {
+    const medium = { min: 3, max: 6 };
+    assert.equal(s.decide({ asked: 0, budget: medium, sufficient: false, questionsLeft: 2, firstTurn: true, afterReady: false }), "ask");
+    assert.equal(s.decide({ asked: 2, budget: medium, sufficient: true, questionsLeft: 1, firstTurn: false, afterReady: false }), "ask");
+    assert.equal(s.decide({ asked: 4, budget: medium, sufficient: true, questionsLeft: 1, firstTurn: false, afterReady: false }), "ready");
+    assert.equal(s.decide({ asked: 6, budget: medium, sufficient: false, questionsLeft: 2, firstTurn: false, afterReady: false }), "ready");
+    assert.equal(s.decide({ asked: 0, budget: { min: 0, max: 2 }, sufficient: true, questionsLeft: 0, firstTurn: true, afterReady: false }), "plan");
+    assert.equal(s.decide({ asked: 1, budget: medium, sufficient: false, questionsLeft: 0, firstTurn: false, afterReady: false }), "ready");
+    assert.equal(s.decide({ asked: 2, budget: medium, sufficient: false, questionsLeft: 2, firstTurn: false, afterReady: true }), "ready");
+  });
+
+  test("questionsAllowed: never more than 2, never past the max", () => {
+    assert.equal(s.questionsAllowed(0, { min: 6, max: 12 }), 2);
+    assert.equal(s.questionsAllowed(11, { min: 6, max: 12 }), 1);
+    assert.equal(s.questionsAllowed(2, { min: 0, max: 2 }), 0);
+  });
+
+  test("sameQuestion catches a re-ask in new words", () => {
+    assert.equal(s.sameQuestion("When is the test?", "What date is the test on?"), false);
+    assert.equal(s.sameQuestion("Which units does the test cover?", "Which units will the test cover?"), true);
+    assert.equal(s.sameQuestion("How do you feel about being on camera?", "Are you comfortable being on camera?"), true);
+  });
+});

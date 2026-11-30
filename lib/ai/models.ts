@@ -131,6 +131,9 @@ export const AI_TASKS = {
   classifyCommitment: { feature: "classify", tier: "FAST", maxTokens: 60, temperature: 0, effort: "low" },
   /** Pipeline V2: only the new tasks for an existing plan (lib/pipeline/extend-plan.ts). */
   extendPlan: { feature: "extendPlan", tier: "SMART", maxTokens: 1500, thinking: "disabled" },
+  /** Round 7: one discovery turn (lib/conversation/discovery.ts): the goal's
+   *  size, slot statuses, facts learned and the next 1–2 questions, as JSON. */
+  discover: { feature: "chat", tier: "FAST", maxTokens: 900, temperature: 0.4, effort: "low" },
   /** Round 5A 2.1: talk mode. A real, topic-specific answer in markdown,
    *  streamed; chatTier() moves it to SMART for goal talk. */
   talk: { feature: "chat", tier: "FAST", maxTokens: 1200 },

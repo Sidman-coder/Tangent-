@@ -51,6 +51,8 @@ export async function play(page: Page, opts: { stopAtPreview?: boolean; log: str
   const states: [string, ReturnType<Page["locator"]>][] = [
     ["preview", page.locator(CONFIRM).first()],
     ["asking", group],
+    // Round 7: discovery asks in the talk; a student in a hurry skips to the plan.
+    ["discovery", page.getByRole("button", { name: "skip and plan it anyway" }).last()],
     ["confirm", page.getByRole("alertdialog", { name: "Confirm" }).first()],
     ["plan-this", page.getByRole("button", { name: "Plan this into my calendar" }).last()],
     ["settled", page.locator(".add-done, .preview-card.is-done, .add-status.is-error").first()],
@@ -80,6 +82,11 @@ export async function play(page: Page, opts: { stopAtPreview?: boolean; log: str
       await page.locator(CONFIRM).first().click();
       await expect(page.locator(".preview-card.is-done, .add-done, .plan-brief-done").first()).toBeVisible({ timeout: 60_000 });
       return "confirmed";
+    }
+    if (state === "discovery") {
+      await page.getByRole("button", { name: "skip and plan it anyway" }).last().click();
+      await page.waitForTimeout(1_000);
+      continue;
     }
     if (state === "confirm") {
       await page.getByRole("alertdialog", { name: "Confirm" }).getByRole("button", { name: "Confirm" }).click();

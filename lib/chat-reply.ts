@@ -16,6 +16,8 @@ import { cacheHistory, withDateLast } from "@/lib/ai/cache";
 import { chatTier } from "@/lib/ai/models";
 import { recallable, recallBlock } from "@/lib/student/recall";
 import { serverFailureMessage } from "@/lib/friendly-error";
+import { VOICE_GUIDE } from "@/lib/conversation/voice";
+import { OFFER_LINE } from "@/lib/conversation/state";
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -135,25 +137,32 @@ export const TALK_SYSTEM = `You are Tangent, a planning companion for a high-sch
 - If one or two facts about them would change your advice and aren't known, ask them at the end, as at most 2 short questions. Otherwise ask nothing.
 - Don't offer to plan, schedule or add anything; the app shows its own button for that. Never say you added something.
 ${GROUNDING}
-- Never give medical, legal or financial advice. If they seem in real distress, be kind and suggest talking to a trusted adult or calling or texting 988 (US).`;
+- Never give medical, legal or financial advice. If they seem in real distress, be kind and suggest talking to a trusted adult or calling or texting 988 (US).
+
+${VOICE_GUIDE}`;
+
+/** Round 7 (D15): a goal they could plan. The answer stays a real answer;
+ *  questions wait for discovery, and code adds the plan offer line. */
+export const TALK_OFFER_NOTE = `THIS IS A GOAL THEY COULD PLAN. Answer it well, then stop: ask no questions at the end (if they want a plan, you'll ask what you need then) and don't offer a plan yourself; a line offering one is added after your answer.`;
 
 /** Talk mode's reply, streamed as markdown. `facts` power "Since you mentioned…" (R2). */
 export async function talkReply(
   messages: { role: "user" | "assistant"; content: string }[],
-  opts: { projectId?: string | null; projectNotes?: string[]; onText?: (textSoFar: string) => void } = {}
+  opts: { projectId?: string | null; projectNotes?: string[]; onText?: (textSoFar: string) => void; offer?: boolean } = {}
 ): Promise<{ text: string; factIds: string[] }> {
   const lastAsk = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
   const ctx = await buildStudentContext({ purpose: "chat", query: lastAsk, projectId: opts.projectId ?? null }).catch(() => null);
   const recall = recallBlock(ctx?.factsUsed ?? []);
   const notes = (opts.projectNotes ?? []).filter(Boolean).join("\n\n");
   const context = [ctx?.text ?? "", notes ? `THEIR PROJECTS (steps marked done are finished):\n${notes}` : "", recall].filter(Boolean).join("\n\n");
+  const system = opts.offer ? `${TALK_SYSTEM}\n\n${TALK_OFFER_NOTE}` : TALK_SYSTEM;
   const request = {
     system: context
       ? [
-          { type: "text" as const, text: TALK_SYSTEM },
+          { type: "text" as const, text: system },
           { type: "text" as const, text: `STUDENT CONTEXT:\n${context}` },
         ]
-      : TALK_SYSTEM,
+      : system,
     messages: withDateLast(cacheHistory(messages.slice(-12)), promptDateContext(await getUserTimezone())),
   };
   const onText = opts.onText;
@@ -161,6 +170,14 @@ export async function talkReply(
   if (!res.ok) throw new Error(res.budgetExceeded ? res.error : `Anthropic error ${res.status}`);
   const text = humanizeDates(messageText(res.message).replace(/```[\s\S]*?```/g, "").trim());
   if (!text) throw new Error("Empty talk reply");
+  if (opts.offer) {
+    // Discovery comes before any plan, and the offer says so. A stray closing
+    // question is dropped: discovery asks (lib/conversation/state.ts acceptedOffer).
+    const answer = text.replace(/\n+[^\n]*\?\s*$/, "").trim() || text;
+    const offered = `${answer}\n\n${OFFER_LINE}`;
+    onText?.(offered);
+    return { text: offered, factIds: recallable(ctx?.factsUsed ?? []).map((f) => f.id) };
+  }
   return { text, factIds: recallable(ctx?.factsUsed ?? []).map((f) => f.id) };
 }
 

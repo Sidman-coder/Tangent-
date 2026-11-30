@@ -32,6 +32,8 @@ import { getChatSession } from "@/lib/store";
 import { logStepEvent, logStepEvents } from "@/lib/student/step-events";
 import { classifyAsk, toCode } from "@/lib/student/observations";
 import { busyOnlyReply } from "@/lib/busy-offer";
+import { conversationTurn } from "@/lib/conversation/turn";
+import { acceptedOffer, DRAFT_CHANGE, parseGoal } from "@/lib/conversation/state";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -314,7 +316,11 @@ export const POST = withUser(async (req: Request) => {
     // with that button (`planThis`), and never after grill cards.
     let homeKind: HomeKind | null = null;
     const firstTurn = parseAnswers(body.answers).length === 0 && body.slotTurn == null;
-    const planThis = body.planThis === true;
+    // Round 7 (D15): a typed "yes" under the talk reply's plan offer is the
+    // Plan this button: discovery starts on the goal they asked about.
+    const offered = body.home === true && body.planThis !== true ? acceptedOffer(messages) : null;
+    const planThis = body.planThis === true || offered != null;
+    const rawPlanGoal = typeof body.planGoal === "string" && body.planGoal.trim() ? body.planGoal.slice(0, 4000) : offered;
     // Review 2026-11-28 / bug bash K8: a repeating busy time ("soccer practice
     // every wednesday 5-7pm") gets the busy-time offer under this reply on
     // every surface and turn: never a saved task or a drafted plan.
@@ -329,7 +335,10 @@ export const POST = withUser(async (req: Request) => {
     if (body.home === true && body.talk !== true && body.route !== "chat" && body.newProject !== true && (firstTurn || planThis)) {
       const plans = await getAllPlans().catch(() => []);
       const scope = parseScope(body.scope);
-      const routed = routeMessage(userText, { projects: await withAliases(plans.map((p) => ({ id: p.id, title: p.title }))), scoped: projectId || null, planThis, scope });
+      // A discovery answer is routed on the goal, never on the answer's words
+      // (an answer naming another project must not move the plan there).
+      const routeText = planThis && rawPlanGoal ? parseGoal(rawPlanGoal).goal : userText;
+      const routed = routeMessage(routeText, { projects: await withAliases(plans.map((p) => ({ id: p.id, title: p.title }))), scoped: projectId || null, planThis, scope });
       if (routed.kind === "report") {
         const logged = await logProgressReport(userText).catch(() => null);
         if (logged) {
@@ -348,7 +357,26 @@ export const POST = withUser(async (req: Request) => {
       if (routed.kind === "plan" || (routed.kind === "extend" && planThis)) {
         // Explicit: the brief, one question at most, then a draft to confirm
         // (Round 5A Q3: always previewed). Stages stream as they start.
-        const goal = planRequestText(messages, { goal: typeof body.planGoal === "string" ? body.planGoal.slice(0, 2000) : null, answer: parsePlanAnswer(body.planAnswer) });
+        const planAnswer = parsePlanAnswer(body.planAnswer);
+        let goal: string;
+        if (planAnswer?.question === DRAFT_CHANGE) {
+          // A change to a draft already on screen re-plans straight away.
+          goal = planRequestText(messages, { goal: rawPlanGoal, answer: planAnswer });
+        } else {
+          // Round 7 Phase 1: discovery before the plan. Ask 1–2 at a time,
+          // say Ready, and plan on go, "just plan it" or the skip link.
+          const turn = await conversationTurn({ goalText: planRequestText(messages, { goal: rawPlanGoal }), answer: planAnswer, projectId: projectId || null });
+          if (turn.kind !== "plan") {
+            console.log("[api/chat] discovery:", turn.kind, turn.discovery.domain, turn.discovery.size);
+            const reply = { ok: true, action: "chat_reply", message: turn.message, planQuestion: true, planGoal: turn.planGoal, ...(projectId ? { projectId } : {}) };
+            if (body.stream !== true) return NextResponse.json(reply);
+            return new Response(JSON.stringify({ type: "result", ...reply }) + "\n", {
+              headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
+            });
+          }
+          console.log("[api/chat] discovery: plan,", turn.why);
+          goal = turn.request;
+        }
         const project: CalendarReplyOptions["project"] = projectId ? { projectId } : { forcePlan: true, projectGoal: goal.split("\n")[0].slice(0, 300) };
         const planned = (onProgress?: Parameters<typeof calendarReply>[2]) =>
           calendarReply(messages, aboutTask ? `${goal}\n\n${aboutTask.brief}` : goal, onProgress, { project, preview: true, source }).then((r) => ({ ...r, planGoal: goal.split("\n\nMy answers")[0] }));
@@ -382,7 +410,7 @@ export const POST = withUser(async (req: Request) => {
         const answer = async (onText?: (text: string) => void) => ({
           ok: true,
           action: "chat_reply",
-          message: (await talkReply(messages, { projectId: projectId || null, projectNotes: notes, onText })).text,
+          message: await talkReply(messages, { projectId: projectId || null, projectNotes: notes, onText, offer: routed.schedulable }).then((r) => r.text),
           schedulable: routed.schedulable,
           planGoal: routed.schedulable ? userText.slice(0, 2000) : undefined,
           ...(projectId ? { projectId } : {}),
@@ -615,7 +643,8 @@ function parsePlanAnswer(raw: unknown): { question: string; answer: string } | n
   if (!raw || typeof raw !== "object") return null;
   const { question, answer } = raw as { question?: unknown; answer?: unknown };
   if (typeof question !== "string" || typeof answer !== "string" || !answer.trim()) return null;
-  return { question: question.slice(0, 300), answer: answer.trim().slice(0, 500) };
+  // Round 7: the question is a whole discovery or Ready message.
+  return { question: question.slice(0, 1500), answer: answer.trim().slice(0, 500) };
 }
 
 /** Bug bash K20: each project with the nicknames the student taught it by

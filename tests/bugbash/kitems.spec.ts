@@ -33,6 +33,14 @@ async function play(page: Page, opts: { log: string[]; stopAtPreview?: boolean }
       await daily.getByRole("button", { name: "Not now" }).click({ timeout: 5_000 }).catch(() => undefined);
       continue;
     }
+    // Round 7: discovery asks in the talk; a student in a hurry skips to the plan.
+    const skip = page.getByRole("button", { name: "skip and plan it anyway" }).last();
+    if (await skip.isVisible().catch(() => false)) {
+      opts.log.push("discovery");
+      await skip.click();
+      await page.waitForTimeout(1_000);
+      continue;
+    }
     for (const [name, loc] of states) {
       if (await loc.isVisible().catch(() => false)) { opts.log.push(name); return name; }
     }

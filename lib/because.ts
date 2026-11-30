@@ -95,22 +95,52 @@ const WHEN_THEY_WORK = /\b(?:morning|mornings|night|nights|evening|evenings|afte
  *  you prefer to start studying early rather than waiting", and its first step
  *  cited "you want to start a robotics team". A fact is shown only when it's
  *  about this step or goal (shares a real word), or says when they work best. */
-export function factFitsStep(fact: string, about: string): boolean {
+export function factFitsStep(fact: string, about: string, step: string = about): boolean {
   if (WHEN_THEY_WORK.test(fact)) return true;
+  // A trait is judged on the step alone: the goal names the whole project.
+  if (TRAITS.some((t) => t.fact.test(fact) && t.step.test(step))) return true;
   const mine = contentWords(about);
   return Array.from(contentWords(fact)).some((w) => mine.has(w));
 }
+
+/** Round 7: how they work, their comfort and their personality explain a step
+ *  only when the step is the kind of thing that trait governs ("shy on camera"
+ *  explains a voiceover reel, never a hashtag list). Each trait: what the fact
+ *  says, and the steps it fits. */
+const WORK_STEP = /\b(?:study|studying|practi[cs]e|review|learn|drill|quiz|flashcards?|problems?|notes|read|write|writing|draft|code|coding|build|session|set|outline|essay|memori[sz]e)\b/i;
+const TRAITS: { fact: RegExp; step: RegExp }[] = [
+  // How they learn best.
+  {
+    fact: /\b(?:learn|learns|remember|understand|get it|stick)\w*\b.*\b(?:best|better|most)\b|\b(?:visual learner|hands[- ]on|by doing|by teaching|flashcards?|practice problems|videos?|explaining it|out loud)\b/i,
+    step: /\b(?:study|practi[cs]e|review|learn|drill|quiz|flashcards?|problems?|notes|read|watch|video|explain|teach|memori[sz]e|unit|chapter)\b/i,
+  },
+  // Focus and session shape.
+  {
+    fact: /\b(?:short (?:sessions|bursts|blocks)|long (?:sessions|blocks)|focus|focused|distract\w*|attention|phone|breaks?|pomodoro|burn(?:ed|t)? out|tired|procrastinat\w*|put(?:ting)? (?:it|things) off|last[- ]minute|get started|starting is)\b/i,
+    step: WORK_STEP,
+  },
+  // Being on camera, being seen, speaking up.
+  {
+    fact: /\b(?:camera|on video|filming|selfies?|my face|shy|introvert\w*|nervous|anxious|awkward|public speaking|speaking up|talking to (?:people|strangers|adults)|stage fright|outgoing|extrovert\w*|love (?:talking|people|performing))\b/i,
+    step: /\b(?:film|filming|record|video|reel|tiktok|story|stories|post|photo|selfie|voiceover|on camera|present|presentation|speech|toast|talk|call|email|message|text|ask|recruit|pitch|meet|meeting|interview|introduce|invite|announce|perform)\b/i,
+  },
+  // Perfectionism and pace.
+  {
+    fact: /\b(?:perfectionist|perfect|overthink\w*|second[- ]guess\w*|rush\w*|careless|slow|fast worker|work fast|messy first)\b/i,
+    step: /\b(?:draft|first version|rough|outline|polish|edit|revise|finish|submit|check|proofread|test|timed|practice)\b/i,
+  },
+];
 
 /**
  * The fact a step's reason used, in the student's terms, or "" when there is
  * nothing concrete to show (no pointer, a fact id that isn't known, or, when
  * `about` (the step and its goal) is given, a fact that isn't about them).
  */
-export function becauseLine(ref: WhyRef | null | undefined, facts: readonly Fact[], tasks: readonly DayTask[], about?: string): string {
+export function becauseLine(ref: WhyRef | null | undefined, facts: readonly Fact[], tasks: readonly DayTask[], about?: string, step?: string): string {
   if (!ref) return "";
   if (ref.kind === "fact") {
     const fact = facts.find((f) => f.id === ref.ref);
-    if (!fact || (about !== undefined && !factFitsStep(fact.text, about))) return "";
+    if (!fact || (about !== undefined && !factFitsStep(fact.text, about, step ?? about))) return "";
     return saidLine(fact.text);
   }
   if (ref.kind === "calendar") return /^\d{4}-\d{2}-\d{2}$/.test(ref.ref) ? calendarLine(ref.ref, tasks) : "";

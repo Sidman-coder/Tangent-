@@ -19,7 +19,30 @@ void Promise.all([
   import("./because") as Promise<typeof import("./because")>,
   import("./note-parts") as Promise<typeof import("./note-parts")>,
   import("./plan-steps-view") as Promise<typeof import("./plan-steps-view")>,
-]).then(([{ becauseLine, saidLine, calendarLine }, { noteParts }, { stepCards }]) => {
+]).then(([{ becauseLine, saidLine, calendarLine, factFitsStep }, { noteParts }, { stepCards }]) => {
+  test("K11 widened (round 7): how they work, comfort and personality fit the steps they govern", () => {
+    // Comfort: being on camera explains filming, never a hashtag list.
+    assert.equal(factFitsStep("You're shy on camera", "Grow my Instagram", "Film a 15-second voiceover reel of your sketchbook"), true);
+    assert.equal(factFitsStep("You're shy on camera", "Grow my Instagram", "Pick 3 hashtags for your niche"), false);
+    assert.equal(factFitsStep("You get nervous talking to adults", "Start a robotics club", "Email Ms. Park to ask her to advise"), true);
+    // How they learn: a study step, not a purchase.
+    assert.equal(factFitsStep("You learn best by doing practice problems", "Calc BC", "Review the series notes"), true);
+    assert.equal(factFitsStep("You learn best by doing practice problems", "Sister's wedding", "Buy the shoes"), false);
+    // Focus: any work session.
+    assert.equal(factFitsStep("You lose focus after about 30 minutes", "SAT", "Do one timed reading set"), true);
+    // Personality: a perfectionist's first draft.
+    assert.equal(factFitsStep("You're a perfectionist", "Science fair", "Write a rough first draft of the board"), true);
+    assert.equal(factFitsStep("You're a perfectionist", "Wedding", "Book the hair appointment"), false);
+    // The goal alone never makes a trait fit (the step is judged on its own).
+    assert.equal(factFitsStep("You're shy on camera", "Post more reels on Instagram", "Pick 3 hashtags for your niche"), false);
+  });
+
+  test("K11 regressions stay closed: an unrelated fact never explains a step", () => {
+    const step = "Polish pass catches broken links";
+    assert.equal(factFitsStep("You prefer to start studying early rather than waiting", `${step} Portfolio site`, step), false);
+    assert.equal(factFitsStep("You want to start a robotics team", "Pick a template Portfolio site", "Pick a template"), false);
+  });
+
   const facts = [
     { id: "f1", text: "You focus best at night." },
     { id: "f2", text: "I'm on the soccer team" },
