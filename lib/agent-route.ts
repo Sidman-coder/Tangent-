@@ -30,7 +30,8 @@ function emailIsTheTask(text: string): boolean {
  *  the tool loop, and its create_plan saved without a preview. */
 export function ownWords(text: string): string {
   // Bug bash B27: a step's own chat appends that step's note too.
-  const cut = ["\n\nMy answers to your questions:", "\n\n(This request is inside the student's project", "\n\n(The student is asking about this one task"]
+  // Round 7: the plan request's promised lines, assumptions and topic brief too.
+  const cut = ["\n\nMy answers to your questions:", "\n\n(This request is inside the student's project", "\n\n(The student is asking about this one task", "\n\nWhat you said you'd build for me:", "\n\nFor anything I didn't say, assume:", "\n\nAbout this topic (Tangent's notes"]
     .map((marker) => text.indexOf(marker))
     .filter((i) => i >= 0);
   return cut.length ? text.slice(0, Math.min(...cut)) : text;

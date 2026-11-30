@@ -33,7 +33,7 @@ import { logStepEvent, logStepEvents } from "@/lib/student/step-events";
 import { classifyAsk, toCode } from "@/lib/student/observations";
 import { busyOnlyReply } from "@/lib/busy-offer";
 import { conversationTurn } from "@/lib/conversation/turn";
-import { acceptedOffer, DRAFT_CHANGE, parseGoal } from "@/lib/conversation/state";
+import { acceptedOffer, DRAFT_CHANGE, goalOnly, parseGoal } from "@/lib/conversation/state";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -379,7 +379,7 @@ export const POST = withUser(async (req: Request) => {
         }
         const project: CalendarReplyOptions["project"] = projectId ? { projectId } : { forcePlan: true, projectGoal: goal.split("\n")[0].slice(0, 300) };
         const planned = (onProgress?: Parameters<typeof calendarReply>[2]) =>
-          calendarReply(messages, aboutTask ? `${goal}\n\n${aboutTask.brief}` : goal, onProgress, { project, preview: true, source }).then((r) => ({ ...r, planGoal: goal.split("\n\nMy answers")[0] }));
+          calendarReply(messages, aboutTask ? `${goal}\n\n${aboutTask.brief}` : goal, onProgress, { project, preview: true, source }).then((r) => ({ ...r, planGoal: goalOnly(goal) }));
         if (body.stream !== true) return NextResponse.json(await planned());
         return ndjson(async (send) => planned(send));
       }

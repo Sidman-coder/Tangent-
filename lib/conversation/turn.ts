@@ -4,13 +4,17 @@
 // The goal and every answer so far ride in `planGoal` (D12), so a big goal's
 // early answers survive the 12-message transcript window. A typed go after
 // Ready, "just plan it" or the "skip and plan it anyway" link plans now.
+//
+// Phase 2: discovery reads the topic's knowledge brief; the plan reads the
+// planning brief (checked on the web when the model wasn't sure).
 
 import "server-only";
 import { getUserTimezone } from "@/lib/store";
 import { promptDateContext } from "@/lib/time";
 import { buildStudentContext } from "@/lib/ai/student-context";
 import { discoveryTurn, type DiscoveryResult } from "./discovery";
-import { classifyAnswer, formatGoal, isReadyMessage, parseGoal, readySummary, withAnswer, type GoalState } from "./state";
+import { knowledgeBrief, planningBrief, type DomainBrief } from "./domain-brief";
+import { ASSUME_HEAD, BRIEF_HEAD, PROMISED_HEAD, classifyAnswer, formatGoal, isReadyMessage, parseGoal, readySummary, withAnswer, type GoalState } from "./state";
 
 export type TurnInput = {
   /** The goal, possibly with "My answers to your questions:" (the client's planGoal). */
@@ -18,20 +22,29 @@ export type TurnInput = {
   /** The reply to the last discovery message, when there is one. */
   answer: { question: string; answer: string } | null;
   projectId?: string | null;
-  /** Phase 2: the topic's domain brief. */
+  /** Phase 2: the topic's domain brief, when the caller already has one (evals). */
   domainBrief?: string;
 };
 
 export type TurnResult =
   | { kind: "ask" | "ready"; message: string; planGoal: string; discovery: DiscoveryResult }
-  | { kind: "plan"; request: string; state: GoalState; assumptions: string[]; why: string };
+  | { kind: "plan"; request: string; state: GoalState; assumptions: string[]; why: string; brief: DomainBrief | null };
 
-function planNow(state: GoalState, why: string, assumptions: string[] = [], promised: string[] = []): TurnResult {
+/** Names and places the student typed in answers: never part of a search. */
+function personalWords(state: GoalState): string[] {
+  const goal = ` ${state.goal.toLowerCase()} `;
+  const words = state.answers.flatMap((x) => x.a.match(/\b[A-Z][a-z]{2,}\b/g) ?? []);
+  return Array.from(new Set(words)).filter((w) => !goal.includes(` ${w.toLowerCase()} `));
+}
+
+async function planNow(state: GoalState, why: string, assumptions: string[] = [], promised: string[] = []): Promise<TurnResult> {
   let request = formatGoal(state);
   // What Ready said it would build: the plan keeps that promise.
-  if (promised.length) request += `\n\nWhat you said you'd build for me:\n${promised.map((l) => `- ${l}`).join("\n")}`;
-  if (assumptions.length) request += `\n\nFor anything I didn't say, assume: ${assumptions.join("; ")}.`;
-  return { kind: "plan", request, state, assumptions, why };
+  if (promised.length) request += `\n\n${PROMISED_HEAD}\n${promised.map((l) => `- ${l}`).join("\n")}`;
+  if (assumptions.length) request += `\n\n${ASSUME_HEAD} ${assumptions.join("; ")}.`;
+  const brief: DomainBrief | null = await planningBrief(state.goal, personalWords(state)).catch(() => null);
+  if (brief) request += `\n\n${BRIEF_HEAD}\n${brief.block}`;
+  return { kind: "plan", request, state, assumptions, why, brief };
 }
 
 export async function conversationTurn(input: TurnInput): Promise<TurnResult> {
@@ -45,15 +58,16 @@ export async function conversationTurn(input: TurnInput): Promise<TurnResult> {
     state = withAnswer(state, input.answer.question, input.answer.answer, kind);
   }
   const firstTurn = !input.answer && state.answers.length === 0;
-  const [tz, pack] = await Promise.all([
+  const [tz, pack, kb] = await Promise.all([
     getUserTimezone().catch(() => "UTC"),
     buildStudentContext({ purpose: "grill", query: state.goal, projectId: input.projectId ?? null }).catch(() => null),
+    input.domainBrief ? Promise.resolve(null) : knowledgeBrief(state.goal).catch(() => null),
   ]);
   const result = await discoveryTurn({
     state,
     context: pack?.text ?? "",
     dateContext: promptDateContext(tz),
-    domainBrief: input.domainBrief,
+    domainBrief: input.domainBrief ?? kb?.block,
     firstTurn,
     afterReady,
     projectId: input.projectId ?? null,

@@ -41,6 +41,16 @@
       "short essay"
     ]
   },
+  "brief": {
+    "$comment": "Phase 2 domain briefs (lib/conversation/domain-brief.ts). Web search only in the planning flow, at most maxSearches per goal, topic only, skipped when the student's spend today is over skipSearchAboveUsd.",
+    "searchEnabled": true,
+    "maxSearches": 2,
+    "skipSearchAboveUsd": 0.3,
+    "ttlHours": {
+      "knowledge": 168,
+      "web": 24
+    }
+  },
   "domains": {
     "exam": {
       "match": [

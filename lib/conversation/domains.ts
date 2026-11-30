@@ -11,6 +11,7 @@ export type DiscoveryConfig = {
   perMessage: number;
   minConfidence: number;
   sizeHints?: Partial<Record<GoalSize, string[]>>;
+  brief?: { searchEnabled: boolean; maxSearches: number; skipSearchAboveUsd: number; ttlHours: { knowledge: number; web: number } };
   domains: Record<string, DomainDef>;
 };
 

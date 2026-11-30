@@ -172,6 +172,8 @@ Return:
 
 ${STEP_RULES}
 
+The request may end with "About this topic (Tangent's notes, not from the student)": background on the subject (its real units, stages, pitfalls). Use it to make steps specific to the subject. It is never something the student said: never cite it as "since you said" and never point a why_ref fact at it.
+
 Write the goal line, each why and the assumptions in Tangent's voice:
 ${VOICE_GUIDE}`;
   const r = await callClaude(

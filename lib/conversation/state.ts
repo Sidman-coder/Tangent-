@@ -23,6 +23,17 @@ export const ANSWERS_HEAD = "My answers to your questions:";
 export const SKIP_LINK_ANSWER = "No preference, use your best guess";
 /** The workspace's "change the draft" re-plan (AddFlow): never discovery. */
 export const DRAFT_CHANGE = "Change to the draft";
+/** The plan request's extra sections (lib/conversation/turn.ts planNow). */
+export const PROMISED_HEAD = "What you said you'd build for me:";
+export const ASSUME_HEAD = "For anything I didn't say, assume:";
+export const BRIEF_HEAD = "About this topic (Tangent's notes, not from the student):";
+
+/** The goal alone, from a plan request: everything before its first extra section. */
+export function goalOnly(request: string): string {
+  const text = request.replace(/\r/g, "");
+  const cuts = [ANSWERS_HEAD, PROMISED_HEAD, ASSUME_HEAD, BRIEF_HEAD].map((h) => text.indexOf(`\n\n${h}`)).filter((i) => i >= 0);
+  return (cuts.length ? text.slice(0, Math.min(...cuts)) : text).trim();
+}
 
 /** One answered (or skipped) discovery message. `q` is its questions, joined " / ". */
 export type QA = { q: string; a: string };

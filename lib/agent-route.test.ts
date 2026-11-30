@@ -46,6 +46,14 @@ void (import("./agent-route") as Promise<Mod>).then(({ needsAgentTools, needsDat
     assert.equal(agentToolsFor(`plan it around my canvas assignments\n\n${brief}`, { forcePlan: true }), true);
   });
 
+  // Round 7 Phase 2: the topic brief (full of "exam", "deadline", "email")
+  // and the Ready lines ride on a plan request; neither is the student's words.
+  test("the round 7 plan request sections are not the student's words", () => {
+    const req = "grow my art instagram\n\nWhat you said you'd build for me:\n- Three faceless reels a week\n\nAbout this topic (Tangent's notes, not from the student):\nTopic: Instagram growth\nAsk first: email brands? deadlines?";
+    assert.equal(ownWords(req), "grow my art instagram");
+    assert.equal(needsDataTools(req), false);
+  });
+
   // Overnight 2 eval: plain captures were sent to the Sonnet tool loop because
   // they contained "homework", "due" or "meeting".
   test("a capture that names homework, a due date or a meeting stays on the single call", () => {

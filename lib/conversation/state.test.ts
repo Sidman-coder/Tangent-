@@ -93,6 +93,14 @@ How do you feel about each one right now?`;
     assert.equal(s.questionsAllowed(2, { min: 0, max: 2 }), 0);
   });
 
+  test("goalOnly: the plan's echoed goal never carries the request's extra sections", () => {
+    const goal = "Ace my Calc BC test";
+    assert.equal(s.goalOnly(`${goal}\n\n${s.ANSWERS_HEAD}\n- Units? → 8-10`), goal);
+    assert.equal(s.goalOnly(`${goal}\n\n${s.ASSUME_HEAD} 45-minute sessions.`), goal);
+    assert.equal(s.goalOnly(`${goal}\n\n${s.PROMISED_HEAD}\n- Two series sessions\n\n${s.BRIEF_HEAD}\nTopic: AP Calculus BC exam`), goal);
+    assert.equal(s.goalOnly(goal), goal);
+  });
+
   test("sameQuestion catches a re-ask in new words", () => {
     assert.equal(s.sameQuestion("When is the test?", "What date is the test on?"), false);
     assert.equal(s.sameQuestion("Which units does the test cover?", "Which units will the test cover?"), true);

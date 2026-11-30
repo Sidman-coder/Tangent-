@@ -76,6 +76,8 @@ void (import("./models.ts" as string) as Promise<Mod>).then(
       // Sonnet 5.5 cache reads are $0.10/MTok.
       assert.equal(estimateCostUsd("claude-sonnet-5-5", { cache_read_input_tokens: 1_000_000 }), 0.1);
       assert.equal(estimateCostUsd("claude-sonnet-5", { cache_read_input_tokens: 1_000_000 }), 0.2);
+      // Round 7: web search is $10 per 1,000 requests on top of tokens.
+      assert.equal(estimateCostUsd("claude-haiku-5-5", { input_tokens: 10_000, output_tokens: 1_000, server_tool_use: { web_search_requests: 2 } }), 0.0215);
     });
 
     test("minimum cacheable prompt per model", () => {
