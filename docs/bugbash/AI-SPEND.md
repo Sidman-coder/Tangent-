@@ -14,5 +14,9 @@ Measured, not estimated, from here on: each account's own `/api/export` → `tab
 | Phase 3 | `journeys-ai.spec.ts` run 2 (after B24, B25) | B | $0.1555 | $0.2462 |
 | Phase 3 | `journeys-ai.spec.ts` run 3 (8/8 pass) | B | $0.1644 | $0.4106 |
 | Phase 4 | final full run (all AI specs until the key's org limit, ~12:27 UTC; D46) + re-runs | B | $0.0963 | $0.5069 |
+| After the limit was raised | 1 check chat call + `journeys-ai`, `journey6`, `kitems` (15 passed) | B | $0.1599 | $0.6668 |
 
-Final [ran] `scratchpad/spend.mjs` (2026-11-29, after the re-runs): A $0.0000, B $0.5069 (271 rows). **Total $0.51 of the $6 cap** (stop line $5.50 never reached). The Anthropic org limit (NEEDS-SID 0) is separate from this cap: it is the key's own monthly limit, shared with whatever else uses that key.
+Final [ran] `scratchpad/spend.mjs` (2026-11-29, after the re-runs): A $0.0000, B $0.5069 (271 rows). **Total $0.51 of the $6 cap at that point** (stop line $5.50 never reached). The Anthropic org limit (NEEDS-SID 0) is separate from this cap: it is the key's own monthly limit, shared with whatever else uses that key.
+
+
+After the limit was raised [ran] (same script, 2026-11-29): A $0.0000; B $0.6668 (327 rows, up from 271). **Total $0.67 of the $6 cap.**

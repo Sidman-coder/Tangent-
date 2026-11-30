@@ -2,13 +2,16 @@
 
 Branch `bugbash/beta-1` (from origin/main 90b303c), not pushed. Run 2026-11-28 to 2026-11-29 against a local production build (`next start`, UTC server). Evidence logs are in `docs/bugbash/raw/logs/` (gitignored, local only).
 
-## 1. Verdict: NOT YET
+## 1. Verdict: BETA-READY
 
-The 11 journeys don't all pass on the final build. That's the one done criterion not met, and the reason is outside the code.
+All 11 journeys now pass on the final build (B1–B35) with live AI.
 
-- **Why:** from about 12:27 UTC on 2026-11-29, the Anthropic key hit the organization's monthly usage limit. Every AI call answers 400 until 2026-12-01 00:00 UTC. So journeys 2, 3+7, 4 and 8, and journey 6's rail ask, can't pass. They passed 8/8 earlier the same day on the B30–B32 build [ran]. B33–B35 landed after that and haven't been through them with live AI.
-- **To get to BETA-READY:** raise the limit (NEEDS-SID 0) or wait for Dec 1. Then run `npx playwright test tests/bugbash/journeys-ai.spec.ts tests/bugbash/journey6.spec.ts tests/bugbash/kitems.spec.ts`. If it passes, the verdict is BETA-READY.
-- **If Vercel uses the same key, the live app's AI is down now too.**
+- **What changed:** the earlier NOT YET was only because the Anthropic key hit the organization's monthly usage limit (2026-11-29, about 12:27 UTC). Sid raised the limit. A real chat call as B then answered 200 with a real reply, and the server logged no Anthropic errors [ran].
+- **AI re-run [ran]** (2026-11-29, local `next start` on :3004, TZ=UTC, log `docs/bugbash/raw/logs/final-ai-run1.log`): `npx playwright test tests/bugbash/journeys-ai.spec.ts tests/bugbash/journey6.spec.ts tests/bugbash/kitems.spec.ts` gave **15 passed, 0 failed**. The 25 skips are by design: these specs run at phone-light and laptop-light only, and the K-items at laptop-light only, to save AI spend.
+  - Journeys 2, 3+7, 4 and 8 passed at phone-light and laptop-light, with live AI (plans confirmed, round 2 started).
+  - Journey 6 passed, including the rail ask, which got a real AI answer, at phone-light and laptop-light.
+  - K1, K7, K8, K14 and K16 passed with live AI. Screenshots are in `docs/bugbash/raw/kitems/`. K8 offers "Add soccer as busy time?" and makes no plan. K16 answers in chat and saves nothing.
+- **No fixes were needed**, so no app code changed after the B35 build.
 
 Every other done criterion passed on the final build [ran]:
 
@@ -17,7 +20,7 @@ Every other done criterion passed on the final build [ran]:
 - **Security:** isolation, the gate and the client-secrets check pass.
 - **Limits:** rate and length limits are in place.
 - **Accessibility:** 0 serious or critical a11y issues.
-- **Checks:** `npm test`, tsc, lint and build all pass.
+- **Checks:** re-run last, after the AI re-run [ran]. `npm test` passed 1196/1196 and tsc exited 0. Lint had 0 errors and 4 warnings (the baseline). The build exited 0 (`docs/bugbash/raw/logs/final-ai-*.log`).
 
 ## 2. Counts
 
@@ -25,13 +28,12 @@ Every other done criterion passed on the final build [ran]:
 |---|---|---|---|
 | Known bugs (K1–K27) | 27 | 24 fixed in this run; K2 and K23 were already fixed (853bf4a, cbb4996); K25 couldn't be reproduced (`hydration.spec.ts` 90/90 [ran]) | K26's key, K3 and K10 migrations |
 | New bugs (B1–B35) | 35 | 34 | B6 |
-| **Total** | **62** | **58 + 2 already fixed + 1 not reproduced** | **5 actions** |
+| **Total** | **62** | **58 + 2 already fixed + 1 not reproduced** | **4 actions** |
 
 ## 3. NEEDS-SID
 
-Details are in `docs/bugbash/NEEDS-SID.md`.
+Details are in `docs/bugbash/NEEDS-SID.md`. None of these blocks beta. The Anthropic usage limit (old item 0) is resolved: Sid raised it, and the AI re-run passed (section 1).
 
-0. **Anthropic usage limit (blocks the verdict).** In the Anthropic Console, raise the monthly limit at console.anthropic.com/settings/limits, or wait for 2026-12-01. Then re-run the AI journeys (section 1).
 1. **Deepgram key needs Member permission (live words while talking).**
    1. Create a key with **Member** permission.
    2. Set it as `DEEPGRAM_API_KEY` in Vercel (Production and Preview) and redeploy.
@@ -119,7 +121,7 @@ Harness and decision commits (no app change) are in `git log main..HEAD`. DECISI
 | Client secrets | the `.next/static` of the final build has 3 JWTs, all role `anon`; no `sk-ant-`, `service_role` or server key names [ran]; tracked files have none [ran] |
 | Rate limits (B7) | per-student and per-IP, friendly 429 with Retry-After [ran] `limits.spec.ts` in `rerun1.log` |
 | Length limits (B8) | a 5,000-character title is refused server-side [ran] `limits.spec.ts` |
-| Prompt injection | a planted instruction was named and ignored, and 0 tasks moved [ran] earlier on 2026-11-29. The AI's write tools are add/move/create only, with no delete [code]. The final-build run was blocked by the AI limit |
+| Prompt injection | a planted instruction was named and ignored, and 0 tasks moved [ran] earlier on 2026-11-29. The AI's write tools are add/move/create only, with no delete [code]. Not re-run on the final build: its final-build run hit the AI limit, and the AI re-run covered the journeys and K-items only |
 | `npm audit --omit=dev` | only Next 14.2.35 and its postcss are left (B6, NEEDS-SID 3); B5 fixed |
 | Delete account, Delete all my data, Forget everything | never confirmed live; covered by unit and route tests |
 
@@ -127,7 +129,7 @@ Harness and decision commits (no app change) are in `git log main..HEAD`. DECISI
 
 1. **Google sign-in:** sign in with Google on the phone (the sweep can't follow accounts.google.com, D29).
 2. **Live voice:** after the new Deepgram key, hold the mic on Capture and speak. Words should appear while you talk.
-3. **AI capture and planning:** after the AI limit lifts, type "english essay due friday" on Home. Check that it's saved for Friday, then plan it and confirm.
+3. **AI capture and planning:** on the deployed app (it may use a different key from local), type "english essay due friday" on Home. Check that it's saved for Friday, then plan it and confirm.
 4. **Month view:** on Calendar, check that days with one or two steps show bars. Drag a step to another day, then tap a different step (B22, B23).
 5. **Dark theme:** switch to dark and check Home, Calendar and a project are readable (the map contrast fix is B14).
 
@@ -144,9 +146,9 @@ BUGBASH_URL=<vercel preview URL> npm run bugbash
 
 ## 8. AI spend
 
-**$0.51** of the $6 cap. Details are in `docs/bugbash/AI-SPEND.md`. The K-item re-run after the limit cost $0, because every call was refused.
+**$0.67** of the $6 cap. The AI re-run after the limit was raised cost $0.16, including the one check call. Details are in `docs/bugbash/AI-SPEND.md`.
 
 ## Notes for Sid
 
-- **Orphan servers:** ports 3000–3003 are held by orphaned `next start` servers from earlier in the session. They will end with the shutdown.
+- **Servers:** none are left running. Ports 3000–3004 were free after the final run [ran].
 - **Branch:** `bugbash/beta-1` has all commits, not pushed. The untracked `docs/design/screens/review-2026-11-24/` was left alone.

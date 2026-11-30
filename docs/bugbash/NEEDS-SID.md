@@ -2,12 +2,9 @@
 
 Only what can't be done without you. Everything else was fixed on `bugbash/beta-1`.
 
-## 0. Anthropic key is at its usage limit (blocks AI until Dec 1), dashboard
+## 0. Anthropic key usage limit: resolved
 
-- **What happens [ran]** (`scratchpad/server3004.log`, local server, the key in `.env.local`, 2026-11-29 about 12:27 UTC): every AI call answers 400 "You have reached your specified API usage limits. You will regain access on 2026-12-01 at 00:00 UTC." Planning then falls back to single tasks, and the AI journeys (2, 3+7, 4, 8) fail on the final build.
-- **Why:** it's the limit set in the Anthropic Console for the organization, not Tangent's own per-student budget. The bug bash's own AI use was about $0.42 (`docs/bugbash/AI-SPEND.md`), so other use of the same key reached it.
-- **Fix (yours):** in the Anthropic Console, open Settings → Limits and raise the monthly spend limit on the Limits page, console.anthropic.com/settings/limits (or wait for Dec 1). If Vercel uses the same key, the live app's AI is down until then too.
-- **Then:** `BUGBASH_URL=http://localhost:3000 npx playwright test tests/bugbash/journeys-ai.spec.ts tests/bugbash/kitems.spec.ts` (journeys 2, 3+7, 4, 8 passed 8/8 on 2026-11-29 before the limit).
+Sid raised the limit on 2026-11-29. A chat call as B answered 200, and the AI re-run passed 15/15 (`docs/bugbash/BUGBASH-REPORT.md` section 1).
 
 ## 1. Deepgram key can't grant live tokens (K26), dashboard and key
 

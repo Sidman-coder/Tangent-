@@ -101,4 +101,12 @@ Server: port **3004** now (`TZ=UTC npx next start -p 3004`). Ports 3000-3003 are
 - Report: `docs/bugbash/BUGBASH-REPORT.md` (verdict NOT YET: AI journeys can't pass until the Anthropic limit lifts).
 - Evidence logs copied to `docs/bugbash/raw/logs/` (gitignored, local).
 
+
+## After the AI limit was raised (2026-11-29)
+- [ran] Rebuilt (`NODE_OPTIONS=--max-old-space-size=4096`, exit 0) and ran `TZ=UTC npx next start -p 3004`. A chat call as B answered 200 with a real reply; the server logged no Anthropic errors.
+- [ran] `journeys-ai.spec.ts`, `journey6.spec.ts`, `kitems.spec.ts`: 15 passed, 0 failed, 25 skipped by design (`docs/bugbash/raw/logs/final-ai-run1.log`). No fixes needed.
+- [ran] B has no leftover test data. AI spend for this run was $0.1599 (total $0.6668).
+- [ran] Server stopped. Then `npm test` 1196/1196, tsc exit 0, lint 0 errors and 4 warnings, build exit 0.
+- Verdict: BETA-READY (report section 1).
+
 BUGBASH: COMPLETE
