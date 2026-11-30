@@ -30,7 +30,8 @@ import { deadlineFromNotes, deadlineNote, planConstraints, type Deadline } from 
 import { checkPlacement, dayItems, shortDate } from "@/lib/placement-check";
 import { ifThenLine, stepTitle } from "@/lib/if-then";
 import { planDeadlineCap } from "@/lib/today-steps";
-import { ROUND_ONE_COPY, roundDates, roundLine } from "@/lib/rounds";
+import { ROUND_ONE_COPY, roundDates, roundLine, statedCapacity } from "@/lib/rounds";
+import { capacityText } from "@/lib/conversation/state";
 import { minutesFromNotes, PACKED_NOTE } from "@/lib/load";
 import { buildStudentContext } from "@/lib/ai/student-context";
 import { briefAssumptions, briefNotes, readBrief } from "@/lib/ai/plan-brief";
@@ -695,6 +696,9 @@ export type BriefView = {
   dropNote: string;
   /** "What I used about you": the facts the steps lean on, in the student's words. */
   used: string[];
+  /** Round 7 3.1: the approach (the formula, with an honest caveat). Shown
+   *  above the brief in the existing note line (app/api/chat/route.ts grillNote). */
+  approach?: string;
 };
 
 export function briefView(
@@ -708,6 +712,7 @@ export function briefView(
     steps: brief.steps.map((s) => ({ what: s.what, when: s.when_hint, why: s.why, youllHave: s.youll_have, because: becauseLine(s.why_ref, facts, weekTasks, `${s.what} ${s.youll_have} ${brief.goal_line}`, `${s.what} ${s.youll_have}`) })),
     dropNote: brief.dropNote,
     used: brief.factIds.map((id) => byId.get(id)).filter((t): t is string => !!t),
+    ...(brief.approach ? { approach: brief.approach } : {}),
   };
 }
 
@@ -1014,9 +1019,12 @@ async function handleVoiceTextInner(
       // Round 4 §3.4: plans come in rounds. This round is about a week of 3 to
       // 7 steps, sized to the step size the student actually finishes; the
       // next round is planned from how these went.
-      const stepMinutes = await studentStepMinutes().catch(() => null);
+      // Round 7 3.3: fewer, better steps (3 to 6), sized to the capacity they
+      // stated ("3 days a week", "30 minutes a day") before their history.
+      const stated = statedCapacity(capacityText(text));
+      const stepMinutes = stated.minutes ?? (await studentStepMinutes().catch(() => null));
       const goalEnd = endDate;
-      const evenDates = roundDates(startDate, endDate, stepMinutes);
+      const evenDates = roundDates(startDate, endDate, stepMinutes, stated.perWeek);
       endDate = evenDates[evenDates.length - 1] ?? startDate;
       // The spacing brain moves sessions off days that are already full and
       // gives each one a real open time (lib/spacing.ts).

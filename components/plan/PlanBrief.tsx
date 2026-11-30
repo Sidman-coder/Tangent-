@@ -175,7 +175,7 @@ export default function PlanBrief({
       )}
 
       {phase === "draft" && (
-        <p className="plan-brief-text">Nothing is on your calendar until you confirm. When you finish these, tell me how they went and I&apos;ll plan round 2.</p>
+        <p className="plan-brief-text">Nothing is on your calendar until you confirm. I&apos;ll check in as each step comes up; when round 1 is done, round 2 is built from what worked.</p>
       )}
 
       {view.likelyDuplicates.length > 0 && <p className="plan-brief-note">Probably already on your calendar, will be skipped: {view.likelyDuplicates.join(", ")}</p>}

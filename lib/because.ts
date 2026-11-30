@@ -144,6 +144,14 @@ export function becauseLine(ref: WhyRef | null | undefined, facts: readonly Fact
     return saidLine(fact.text);
   }
   if (ref.kind === "calendar") return /^\d{4}-\d{2}-\d{2}$/.test(ref.ref) ? calendarLine(ref.ref, tasks) : "";
+  // Round 7 3.1: "Since you said…" from this conversation (the guard checked
+  // the quote is theirs); shown only when it bears on this step.
+  if (ref.kind === "said") {
+    if (about !== undefined && !factFitsStep(ref.ref, about, step ?? about)) return "";
+    // Their exact words, quoted: rewording a fragment ("my face" → "your face") half-way reads wrong.
+    const quote = clip(ref.ref.trim().replace(/[.!]+$/, ""), 80);
+    return quote ? `you said “${quote}”` : "";
+  }
   const topic = clip(ref.ref.trim(), 60);
   return topic ? `you asked about “${topic}”` : "";
 }

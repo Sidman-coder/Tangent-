@@ -6,7 +6,7 @@ import type { GuardConfig, GuardContext } from "./plan-guard";
 
 type Mod = typeof import("./plan-guard");
 
-void (import("./plan-guard.ts" as string) as Promise<Mod>).then(({ checkStep, dropNote, isGenericTitle, timeClash, topicWords }) => {
+void (import("./plan-guard.ts" as string) as Promise<Mod>).then(({ checkStep, dropNote, isGenericTitle, timeClash, topicWords, fillerStart, comfortClash, lackedSkills, missingSkill, saidByStudent, gateSteps, MAX_FIXES }) => {
 
 const cfg = JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "..", "config", "plan-guard.json"), "utf8")) as GuardConfig;
 
@@ -49,9 +49,11 @@ test("plan-guard: refs must point at something real", () => {
   assert.equal((r => !r.ok && r.reason)(checkStep({ ...good, why_ref: { kind: "fact", ref: "f9" } }, ctx, cfg)), "unknown_fact");
   assert.equal((r => !r.ok && r.reason)(checkStep({ ...good, why_ref: null }, ctx, cfg)), "no_ref");
   assert.equal((r => !r.ok && r.reason)(checkStep({ ...good, why_ref: { kind: "calendar", ref: "2026-12-01" } }, ctx, cfg)), "unknown_date");
-  assert.deepEqual(checkStep({ ...good, why_ref: { kind: "calendar", ref: "2026-11-17" } }, ctx, cfg), { ok: true });
+  // Round 7: a calendar or topic ref carries a why that doesn't claim "you said".
+  const plain = "Tuesday is light after soccer, so this gets the longer block.";
+  assert.deepEqual(checkStep({ ...good, why: plain, why_ref: { kind: "calendar", ref: "2026-11-17" } }, ctx, cfg), { ok: true });
   assert.equal((r => !r.ok && r.reason)(checkStep({ ...good, why_ref: { kind: "topic", ref: "chemistry titration" } }, ctx, cfg)), "off_topic");
-  assert.deepEqual(checkStep({ ...good, why_ref: { kind: "topic", ref: "USACO silver contest" } }, ctx, cfg), { ok: true });
+  assert.deepEqual(checkStep({ ...good, why: plain, why_ref: { kind: "topic", ref: "USACO silver contest" } }, ctx, cfg), { ok: true });
 });
 
 test("plan-guard: topic words drop filler and fold plurals", () => {
@@ -76,5 +78,94 @@ test("plan-guard: drop note wording", () => {
   assert.equal(dropNote(0), "");
   assert.match(dropNote(1), /one step/);
   assert.match(dropNote(2), /2 steps/);
+  assert.doesNotMatch(dropNote(1), /too vague/, "Round 7: a step can be dropped for not fitting, not only for vagueness");
+});
+
+// ── Round 7 3.2: the step quality gate ──
+const insta = "grow my instagram to 1k followers. I'm camera shy, I'd rather not show my face. I don't know how to edit videos.";
+const ictx: GuardContext = { factIds: [], dates: ["2026-11-16"], topicText: `${insta} Faceless reels`, ownText: insta };
+const reel = (what: string, extra: Record<string, unknown> = {}) => ({
+  what,
+  why: "Reels get pushed to non-followers, which is how a small account finds its first 1k.",
+  why_ref: { kind: "topic" as const, ref: "instagram followers" },
+  ...extra,
+});
+
+test("gate: filler titles fail unless they name a concrete output", () => {
+  assert.equal(fillerStart(reel("Research trending audio"), cfg), "research");
+  assert.equal(fillerStart(reel("Brainstorm ideas"), cfg), "brainstorm");
+  assert.equal(fillerStart(reel("Think about your niche"), cfg), "think about");
+  assert.equal(fillerStart(reel("Brainstorm 10 hook lines"), cfg), null, "a number is a concrete output");
+  assert.equal(fillerStart(reel("Brainstorm hooks", { youll_have: "a list of hooks for your first reels" }), cfg), null);
+  assert.equal(fillerStart(reel("Script your first reel"), cfg), null);
+  const r = checkStep(reel("Research Instagram growth"), ictx, cfg);
+  assert.equal(!r.ok && r.reason, "filler");
+});
+
+test("gate: a camera-shy student never gets a talking-head step", () => {
+  assert.equal(comfortClash(reel("Film a talking-head intro reel"), insta, cfg), "camera-shy");
+  assert.equal(comfortClash(reel("Record yourself talking about your niche"), insta, cfg), "camera-shy");
+  assert.equal(comfortClash(reel("Make a faceless voiceover reel"), insta, cfg), null, "faceless is the fix");
+  assert.equal(comfortClash(reel("Film a talking-head intro reel"), "grow my instagram, I love being on camera", cfg), null);
+  assert.equal(comfortClash(reel("Film a talking-head reel"), "I'm camera shy but I want to get over it", cfg), null, "they asked to work on it");
+  const r = checkStep(reel("Film a talking-head intro reel"), ictx, cfg);
+  assert.equal(!r.ok && r.reason, "comfort_clash");
+});
+
+test("gate: a skill they lack needs a learning step first", () => {
+  assert.deepEqual(lackedSkills(insta), [["edit", "video"]]);
+  assert.equal(missingSkill(reel("Edit your first faceless reel"), insta, [], cfg), "edit video");
+  assert.equal(missingSkill(reel("Watch a 10-minute CapCut editing tutorial"), insta, [], cfg), null, "the learning step itself");
+  const learn = reel("Watch a 10-minute CapCut editing tutorial");
+  assert.equal(missingSkill(reel("Edit your first faceless reel"), insta, [learn], cfg), null, "learned first");
+  const r = checkStep(reel("Edit your first faceless reel"), ictx, cfg);
+  assert.equal(!r.ok && r.reason, "missing_skill");
+  assert.deepEqual(checkStep(reel("Edit your first faceless reel"), { ...ictx, prior: [learn] }, cfg), { ok: true });
+});
+
+test("gate: 'since you said' must be their words and point at them", () => {
+  assert.equal(saidByStudent("rather not show my face", insta), true);
+  assert.equal(saidByStudent("I love dancing on camera", insta), false);
+  const ok = reel("Make a faceless voiceover reel", {
+    why: "Since you said you'd rather not show your face, this one is a voiceover over B-roll.",
+    why_ref: { kind: "said", ref: "rather not show my face" },
+  });
+  assert.deepEqual(checkStep(ok, ictx, cfg), { ok: true });
+  const invented = { ...ok, why_ref: { kind: "said" as const, ref: "you love trending dances" } };
+  assert.equal((r => !r.ok && r.reason)(checkStep(invented, ictx, cfg)), "false_said");
+  const unbacked = { ...ok, why_ref: { kind: "topic" as const, ref: "instagram" } };
+  assert.equal((r => !r.ok && r.reason)(checkStep(unbacked, ictx, cfg)), "false_said", "a 'since you said' that points at the topic");
+});
+test("gate loop: rewrites up to twice, then drops with the slot kept in order", async () => {
+  assert.equal(MAX_FIXES, 2);
+  const steps = [
+    { ...reel("Make a faceless voiceover reel"), time: "16:00" },
+    { ...reel("Research Instagram growth"), time: "17:00" },
+    { ...reel("Film a talking-head intro reel"), time: "18:00" },
+  ];
+  let calls = 0;
+  // The fixer repairs the filler step on its second try and never fixes the clash.
+  const fix = async (fail: { step: (typeof steps)[number]; reason: string }[]) => {
+    calls++;
+    return fail.map((f) => (f.step.what.startsWith("Research") && calls === 2 ? { ...reel("Write 10 hook lines for reels") } : f.step));
+  };
+  const { slots, rounds } = await gateSteps(steps, ictx, cfg, fix as never);
+  assert.equal(rounds, 2, "two rewrite rounds, no more");
+  assert.equal(calls, 2);
+  assert.equal(slots[0]?.what, "Make a faceless voiceover reel");
+  assert.equal(slots[1]?.what, "Write 10 hook lines for reels");
+  assert.equal(slots[1]?.time, "17:00", "a rewrite keeps its slot's time");
+  assert.equal(slots[2], null, "still clashing after two rewrites: dropped");
+});
+
+test("gate loop: a learning step earlier in the round unlocks the skill step; dropping it drops the dependent", async () => {
+  const learn = reel("Watch a 10-minute CapCut editing tutorial");
+  const edit = reel("Edit your first faceless reel");
+  const ok = await gateSteps([learn, edit], ictx, cfg, async (f) => f.map((x) => x.step));
+  assert.equal(ok.rounds, 0);
+  assert.deepEqual(ok.slots.map((s) => s?.what), [learn.what, edit.what]);
+  const badLearn = { ...learn, why: "short" };
+  const gone = await gateSteps([badLearn, edit], ictx, cfg, async (f) => f.map((x) => x.step), 0);
+  assert.deepEqual(gone.slots, [null, null], "the skill step can't lean on a dropped learning step");
 });
 });

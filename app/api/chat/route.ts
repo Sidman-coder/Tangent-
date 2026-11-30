@@ -156,6 +156,16 @@ async function saveQuickCaptures(items: QuickCapture[]): Promise<Record<string, 
 
 type Answer = { id: string; question: string; answer: string };
 
+/** Round 7 3.1: the plan's approach (the formula and its honest caveat)
+ *  rides in the existing note line above the brief (AddFlow's add-grill-note),
+ *  so no component changes: the approach, the goal line, round 1, what was
+ *  assumed, what happens next. */
+function approachNote(r: Record<string, unknown>): { grillNote?: string } {
+  const brief = r.brief as { approach?: unknown } | undefined;
+  const approach = typeof brief?.approach === "string" ? brief.approach.trim() : "";
+  return r.action === "preview" && approach ? { grillNote: approach } : {};
+}
+
 function parseAnswers(raw: unknown): Answer[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -379,7 +389,7 @@ export const POST = withUser(async (req: Request) => {
         }
         const project: CalendarReplyOptions["project"] = projectId ? { projectId } : { forcePlan: true, projectGoal: goal.split("\n")[0].slice(0, 300) };
         const planned = (onProgress?: Parameters<typeof calendarReply>[2]) =>
-          calendarReply(messages, aboutTask ? `${goal}\n\n${aboutTask.brief}` : goal, onProgress, { project, preview: true, source }).then((r) => ({ ...r, planGoal: goalOnly(goal) }));
+          calendarReply(messages, aboutTask ? `${goal}\n\n${aboutTask.brief}` : goal, onProgress, { project, preview: true, source }).then((r) => ({ ...r, planGoal: goalOnly(goal), ...approachNote(r) }));
         if (body.stream !== true) return NextResponse.json(await planned());
         return ndjson(async (send) => planned(send));
       }

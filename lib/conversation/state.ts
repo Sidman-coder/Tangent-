@@ -35,6 +35,37 @@ export function goalOnly(request: string): string {
   return (cuts.length ? text.slice(0, Math.min(...cuts)) : text).trim();
 }
 
+/** Where withContext (lib/voice-handler.ts) appends the earlier chat. */
+const EARLIER_HEAD = "Earlier in this conversation";
+
+/** The section of a plan request under `head`, up to the next section, or "". */
+function section(request: string, head: string): string {
+  const text = request.replace(/\r/g, "");
+  const at = text.indexOf(`\n\n${head}`);
+  if (at < 0) return "";
+  const rest = text.slice(at + 2 + head.length);
+  const ends = [ANSWERS_HEAD, PROMISED_HEAD, ASSUME_HEAD, BRIEF_HEAD, EARLIER_HEAD].map((h) => rest.indexOf(`\n\n${h}`)).filter((i) => i >= 0);
+  return (ends.length ? rest.slice(0, Math.min(...ends)) : rest).trim();
+}
+
+/** Round 7 3.2: only the student's own words in a plan request: the goal and
+ *  their answers, never Tangent's questions, its Ready summary, its
+ *  assumptions, the topic notes or the earlier chat. What a "you said" line
+ *  may quote. */
+export function studentWords(request: string): string {
+  const text = request.replace(/\r/g, "");
+  const cuts = [PROMISED_HEAD, ASSUME_HEAD, BRIEF_HEAD, EARLIER_HEAD].map((h) => text.indexOf(`\n\n${h}`)).filter((i) => i >= 0);
+  const { goal, answers } = parseGoal(cuts.length ? text.slice(0, Math.min(...cuts)) : text);
+  return [goal, ...answers.map((x) => x.a).filter((a) => a && a !== SKIP_LINK_ANSWER)].join("\n").trim();
+}
+
+/** Round 7 3.3: what the round's size may be read from: their words, what
+ *  Tangent said it would build, and what it assumed (never the topic notes,
+ *  whose "train 3 times a week" is general advice, not this student). */
+export function capacityText(request: string): string {
+  return [studentWords(request), section(request, PROMISED_HEAD), section(request, ASSUME_HEAD)].filter(Boolean).join("\n");
+}
+
 /** One answered (or skipped) discovery message. `q` is its questions, joined " / ". */
 export type QA = { q: string; a: string };
 export type GoalState = { goal: string; answers: QA[] };

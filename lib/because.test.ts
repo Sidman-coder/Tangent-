@@ -93,6 +93,13 @@ void Promise.all([
     assert.equal(becauseLine(null, facts, week), "");
   });
 
+  test("Round 7: a 'said' pointer quotes their own words, only when it bears on the step", () => {
+    const said = { kind: "said" as const, ref: "I'd rather not show my face" };
+    assert.equal(becauseLine(said, facts, week), "you said “I'd rather not show my face”");
+    assert.match(becauseLine(said, facts, week, "Make a faceless voiceover reel", "Make a faceless voiceover reel"), /show my face/);
+    assert.equal(becauseLine(said, facts, week, "Make a hashtag list for your niche", "Make a hashtag list for your niche"), "", "not about this step");
+  });
+
   test("the BECAUSE: line reaches the step card and the task's note parts", () => {
     const notes = "Do two problems.\nWHY: Nights are when you focus, so this sits at 8 PM.\nBECAUSE: you said you focus best at night";
     const parts = noteParts(notes, true)!;

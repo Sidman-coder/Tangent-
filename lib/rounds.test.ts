@@ -15,14 +15,26 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
 });
 
 void (import("./rounds") as Promise<typeof import("./rounds")>).then(
-  ({ roundStepCount, roundDates, withOutcome, outcomeFromNotes, notesWithoutOutcome, roundOf, withRound, roundChip, reviewDue, roundSummary, roundSteps, checkInsFromCodes }) => {
-test("roundStepCount: 3 to 7 steps, fewer for long steps, never more than days", () => {
+  ({ roundStepCount, roundDates, statedCapacity, withOutcome, outcomeFromNotes, notesWithoutOutcome, roundOf, withRound, roundChip, reviewDue, roundSummary, roundSteps, checkInsFromCodes }) => {
+test("roundStepCount: 3 to 6 steps, fewer for long steps, never more than days", () => {
   assert.equal(roundStepCount(7), 5);
-  assert.equal(roundStepCount(7, 20), 7);
+  assert.equal(roundStepCount(7, 20), 6, "Round 7 3.3: never more than 6");
   assert.equal(roundStepCount(7, 90), 3);
   assert.equal(roundStepCount(30), 5, "a long goal still gets one week's round");
   assert.equal(roundStepCount(2), 2, "a 2-day goal can't hold 3 steps on separate days");
   assert.equal(roundStepCount(1), 1);
+});
+
+test("Round 7 3.3: stated capacity sizes round 1", () => {
+  assert.deepEqual(statedCapacity("I can do 3 days a week, 30 min a day"), { perWeek: 3, minutes: 30 });
+  assert.equal(statedCapacity("maybe 3-4 days a week").perWeek, 4, "a range rounds to its middle");
+  assert.equal(statedCapacity("twice a week").perWeek, 2);
+  assert.equal(statedCapacity("weekends only").perWeek, 2);
+  assert.equal(statedCapacity("an hour a day").minutes, 60);
+  assert.deepEqual(statedCapacity("make me famous on instagram"), { perWeek: null, minutes: null });
+  assert.equal(roundStepCount(7, null, 2), 3, "twice a week still gets the 3-step minimum");
+  assert.equal(roundStepCount(7, null, 7), 6, "every day is capped at 6");
+  assert.equal(roundStepCount(7, null, 4), 4);
 });
 
 test("roundDates: about a week from the start, never past the goal's end", () => {

@@ -106,4 +106,32 @@ How do you feel about each one right now?`;
     assert.equal(s.sameQuestion("Which units does the test cover?", "Which units will the test cover?"), true);
     assert.equal(s.sameQuestion("How do you feel about being on camera?", "Are you comfortable being on camera?"), true);
   });
+  test("Round 7: studentWords keeps only the student's own words; capacityText adds the Ready summary", () => {
+    const req = [
+      "grow my instagram",
+      "",
+      `${s.ANSWERS_HEAD}`,
+      "- How do you feel about being on camera? → I'd rather not show my face",
+      `- How much time do you have? → ${s.SKIP_LINK_ANSWER}`,
+      "",
+      `${s.PROMISED_HEAD}`,
+      "- Three faceless reels a week",
+      "",
+      `${s.ASSUME_HEAD}`,
+      "- 20 minutes a day",
+      "",
+      `${s.BRIEF_HEAD}`,
+      "Talking-head reels get the most reach.",
+    ].join("\n");
+    const own = s.studentWords(req);
+    assert.match(own, /grow my instagram/);
+    assert.match(own, /rather not show my face/);
+    assert.doesNotMatch(own, /How do you feel/, "never Tangent's question");
+    assert.doesNotMatch(own, /best guess/, "a skipped answer isn't their words");
+    assert.doesNotMatch(own, /Talking-head|faceless reels a week|20 minutes/, "never the summary, assumptions or topic notes");
+    const cap = s.capacityText(req);
+    assert.match(cap, /Three faceless reels a week/);
+    assert.match(cap, /20 minutes a day/);
+    assert.doesNotMatch(cap, /Talking-head/);
+  });
 });

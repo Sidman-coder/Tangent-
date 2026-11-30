@@ -3,20 +3,44 @@
 // boilerplate ("stay consistent"), its title is only generic words
 // ("Practice problems"), or its reason points at something Tangent doesn't
 // actually know (a fact id that isn't there, a date that isn't in the week, a
-// topic word that isn't in the student's request). The caller rewrites a
-// failing step once and drops it if it still fails (lib/ai/plan-brief-call.ts).
+// topic word that isn't in the student's request). Round 7 3.2 adds filler
+// titles, a clash with a stated comfort or constraint, a skill they said they
+// lack with no learning step first, and a "since you said" that isn't theirs.
+// The caller rewrites a failing step up to twice and drops it if it still
+// fails (lib/ai/plan-brief-call.ts gateSteps).
 //
 // The word lists live in config/plan-guard.json, loaded by
 // lib/ai/plan-guard-config.ts; this file takes the config as an argument so it
 // stays testable under plain `node --test`.
 
+/** Round 7 3.2: a comfort or constraint the student stated, and the steps it rules out. */
+export type Comfort = {
+  label: string;
+  /** Regex (source, case-insensitive) on the student's own words. */
+  said: string;
+  /** Regex on the student's own words that means the clash is the point ("get over being camera shy"). */
+  saidUnless?: string;
+  /** Regex on the step (what and you'll have). */
+  clash: string;
+  /** Regex on the step that makes it fit anyway ("faceless", "voiceover"). */
+  unless?: string;
+};
+
 export type GuardConfig = {
   bannedPhrases: string[];
   genericTitleWords: string[];
   minWhyLength: number;
+  /** Round 7 3.2: titles that start like filler ("Research …", "Brainstorm …"). */
+  fillerStarts?: string[];
+  /** Words that make a step's output concrete ("list", "draft"); a number does too. */
+  outputWords?: string[];
+  comforts?: Comfort[];
+  /** Words that make a step a learning (or "try it") step. */
+  learnWords?: string[];
 };
 
-export type WhyRef = { kind: "calendar" | "fact" | "topic"; ref: string };
+/** "said" (Round 7): a short quote of the student's own words in this conversation. */
+export type WhyRef = { kind: "calendar" | "fact" | "topic" | "said"; ref: string };
 
 export type GuardStep = {
   what: string;
@@ -24,6 +48,8 @@ export type GuardStep = {
   why_ref?: WhyRef | null;
   /** The session's fixed "HH:MM", when known before the reasons are written. */
   time?: string;
+  /** Round 7: what the student ends up with; a concrete one lets "Brainstorm 10 hooks" pass. */
+  youll_have?: string;
 };
 
 export type GuardContext = {
@@ -33,9 +59,25 @@ export type GuardContext = {
   dates: readonly string[];
   /** The student's request plus the plan's goal line. */
   topicText: string;
+  /** Round 7: only the student's own words (goal and answers; no Tangent sections). */
+  ownText?: string;
+  /** Round 7: the round's earlier steps, so a learning step can come first. */
+  prior?: readonly GuardStep[];
 };
 
-export type GuardReason = "banned_phrase" | "generic_title" | "short_why" | "no_ref" | "unknown_fact" | "unknown_date" | "off_topic" | "time_clash";
+export type GuardReason =
+  | "banned_phrase"
+  | "generic_title"
+  | "short_why"
+  | "no_ref"
+  | "unknown_fact"
+  | "unknown_date"
+  | "off_topic"
+  | "time_clash"
+  | "filler"
+  | "comfort_clash"
+  | "missing_skill"
+  | "false_said";
 
 type DayPart = "early" | "morning" | "afternoon" | "evening" | "night";
 
@@ -112,14 +154,109 @@ export function topicWords(text: string): string[] {
   return Array.from(out);
 }
 
+// ── Round 7 3.2: the step quality gate ──────────────────────────────────────
+
+const stepText = (s: GuardStep): string => `${s.what} ${s.youll_have ?? ""}`;
+
+/** True when the step names a concrete output: a number or an output word. */
+export function namesOutput(step: GuardStep, cfg: GuardConfig): boolean {
+  const text = stepText(step);
+  if (/\d/.test(text)) return true;
+  const hay = new Set(topicWords(text));
+  return (cfg.outputWords ?? []).some((w) => hay.has(w.endsWith("s") && w.length > 3 ? w.slice(0, -1) : w));
+}
+
+/** The filler start of a title ("Research", "Think about"), when its output isn't concrete. */
+export function fillerStart(step: GuardStep, cfg: GuardConfig): string | null {
+  const title = normalize(step.what);
+  const hit = (cfg.fillerStarts ?? []).find((p) => title.startsWith(normalize(p)));
+  if (!hit) return null;
+  return namesOutput(step, cfg) ? null : hit;
+}
+
+/** The comfort or constraint the step breaks, by label, or null. */
+export function comfortClash(step: GuardStep, ownText: string, cfg: GuardConfig): string | null {
+  const text = stepText(step);
+  for (const c of cfg.comforts ?? []) {
+    if (!new RegExp(c.said, "i").test(ownText)) continue;
+    if (c.saidUnless && new RegExp(c.saidUnless, "i").test(ownText)) continue;
+    if (!new RegExp(c.clash, "i").test(text)) continue;
+    if (c.unless && new RegExp(c.unless, "i").test(text)) continue;
+    return c.label;
+  }
+  return null;
+}
+
+// "I don't know how to edit videos", "never used CAD", "no experience with soldering".
+const LACK =
+  /\b(?:(?:do ?n[o’']?t|dont) know (?:how to |anything about )?|never (?:used|done|tried|learned|learnt|made|built|coded|edited|worked with|programmed|wired) |no (?:experience|idea) (?:with |in |about |how to )|not good at |new to |(?:a )?beginner (?:at |with |in ))([a-z][a-z0-9 +#’'-]{1,40}?)(?=[,.;:!?\n)]|$| and | but | so | yet | because | or )/gi;
+const LACK_STOP = new Set(["where", "start", "begin", "what", "how", "much", "really", "very", "well", "anything", "everything", "do", "make", "get", "go", "time", "sure", "yet", "morning", "evening", "night", "weekend", "day", "lot", "any", "thing"]);
+
+/** A rough stem: "editing", "edited", "edits" → "edit". */
+function stem(w: string): string {
+  if (w.length > 5 && w.endsWith("ing")) return w.slice(0, -3);
+  if (w.length > 4 && w.endsWith("ed")) return w.slice(0, -2);
+  return w.endsWith("s") && w.length > 3 ? w.slice(0, -1) : w;
+}
+
+/** The skills the student said they don't have, as stems ("edit video"). */
+export function lackedSkills(ownText: string): string[][] {
+  const out: string[][] = [];
+  for (const m of Array.from(ownText.matchAll(LACK))) {
+    const w = topicWords(m[1]).map(stem).filter((x) => !LACK_STOP.has(x) && x.length > 2);
+    if (w.length) out.push(w);
+  }
+  return out;
+}
+
+const isLearning = (s: GuardStep, cfg: GuardConfig): boolean => {
+  const hay = normalize(stepText(s));
+  return (cfg.learnWords ?? []).some((w) => hay.includes(normalize(w)));
+};
+
+/** The skill a step needs but the student said they lack, with no learning step first. */
+export function missingSkill(step: GuardStep, ownText: string, prior: readonly GuardStep[], cfg: GuardConfig): string | null {
+  const lacks = lackedSkills(ownText);
+  if (lacks.length === 0 || isLearning(step, cfg)) return null;
+  const needs = new Set(topicWords(stepText(step)).map(stem));
+  for (const lack of lacks) {
+    const hit = lack.find((w) => needs.has(w));
+    if (!hit) continue;
+    const learned = prior.some((p) => isLearning(p, cfg) && topicWords(stepText(p)).map(stem).includes(hit));
+    if (!learned) return lack.join(" ");
+  }
+  return null;
+}
+
+// A reason that claims the student said something ("since you said", "you mentioned").
+const SAID_CLAIM = /\b(?:since|because|as) you (?:said|mentioned|told me|wrote|shared)\b|\byou (?:said|mentioned|told me)\b/i;
+
+/** True when `quote` is the student's own words: in their text, or nearly all its words are. */
+export function saidByStudent(quote: string, ownText: string): boolean {
+  const q = normalize(quote).trim();
+  if (q.length < 3) return false;
+  if (normalize(ownText).includes(` ${q} `)) return true;
+  const want = topicWords(quote).map(stem);
+  if (want.length < 2) return false;
+  const have = new Set(topicWords(ownText).map(stem));
+  return want.filter((w) => have.has(w)).length / want.length >= 0.8;
+}
+
 export function checkStep(step: GuardStep, ctx: GuardContext, cfg: GuardConfig): GuardResult {
   if (isGenericTitle(step.what, cfg)) return { ok: false, reason: "generic_title", detail: step.what };
+  const filler = fillerStart(step, cfg);
+  if (filler) return { ok: false, reason: "filler", detail: `"${step.what}" starts with "${filler}" and names no concrete output` };
   const banned = bannedPhraseIn(step.why, cfg) ?? bannedPhraseIn(step.what, cfg);
   if (banned) return { ok: false, reason: "banned_phrase", detail: banned };
   if (step.why.trim().length < cfg.minWhyLength) return { ok: false, reason: "short_why", detail: step.why };
   const clash = timeClash(step.why, step.time);
   if (clash) return { ok: false, reason: "time_clash", detail: clash };
-  // Every reason must point at something real: a day, a fact or the topic.
+  const own = ctx.ownText ?? ctx.topicText;
+  const comfort = comfortClash(step, own, cfg);
+  if (comfort) return { ok: false, reason: "comfort_clash", detail: `clashes with what they said: ${comfort}` };
+  const skill = missingSkill(step, own, ctx.prior ?? [], cfg);
+  if (skill) return { ok: false, reason: "missing_skill", detail: `needs "${skill}", which they said they don't know yet; add a learning or try-it step first` };
+  // Every reason must point at something real: a day, a fact, the topic or their words.
   const ref = step.why_ref;
   if (!ref) return { ok: false, reason: "no_ref", detail: step.why };
   {
@@ -129,16 +266,73 @@ export function checkStep(step: GuardStep, ctx: GuardContext, cfg: GuardConfig):
       const topic = new Set(topicWords(ctx.topicText));
       if (!topicWords(ref.ref).some((w) => topic.has(w))) return { ok: false, reason: "off_topic", detail: ref.ref };
     }
+    if (ref.kind === "said" && !saidByStudent(ref.ref, own)) return { ok: false, reason: "false_said", detail: `"${ref.ref}" isn't something they said` };
+  }
+  // "Since you said …" needs something they said behind it.
+  if (SAID_CLAIM.test(step.why) && ref.kind !== "fact" && ref.kind !== "said") {
+    return { ok: false, reason: "false_said", detail: `the why says they said something but points at the ${ref.kind}` };
   }
   return { ok: true };
+}
+
+/** Round 7 3.2: rewrites before a failing step is dropped. */
+export const MAX_FIXES = 2;
+
+export type GateFail<T extends GuardStep> = { step: T; reason: string };
+
+/**
+ * Round 7 3.2: check every step in date order (each sees the kept steps
+ * before it, so a learning step can come first), rewrite the failing ones,
+ * and check again, up to `maxFixes` times; whatever still fails is dropped.
+ * Slots stay in date order; a dropped step's slot is null. A rewrite keeps
+ * its slot's time, so the guard checks it against the same slot.
+ */
+export async function gateSteps<T extends GuardStep>(
+  steps: readonly T[],
+  ctx: GuardContext,
+  cfg: GuardConfig,
+  fix: (fail: GateFail<T>[]) => Promise<T[]>,
+  maxFixes = MAX_FIXES
+): Promise<{ slots: (T | null)[]; rounds: number }> {
+  const slots: (T | null)[] = [...steps];
+  const kept = (upTo: number) => slots.slice(0, upTo).filter((x): x is T => !!x);
+  const check = (): { i: number; reason: string }[] => {
+    const out: { i: number; reason: string }[] = [];
+    slots.forEach((s, i) => {
+      if (!s) return;
+      // Only kept steps count as "before it": a failing learning step can't excuse a later one.
+      const prior = kept(i).filter((p) => !out.some((o) => slots[o.i] === p));
+      const r = checkStep(s, { ...ctx, prior }, cfg);
+      if (!r.ok) out.push({ i, reason: `${r.reason}: ${r.detail}` });
+    });
+    return out;
+  };
+  let rounds = 0;
+  let bad = check();
+  while (bad.length > 0 && rounds < maxFixes) {
+    const fixed = await fix(bad.map((b) => ({ step: slots[b.i]!, reason: b.reason })));
+    bad.forEach((b, k) => {
+      const f = fixed[k];
+      const was = slots[b.i]!;
+      if (f) slots[b.i] = was.time ? { ...f, time: was.time } : f;
+    });
+    rounds++;
+    bad = check();
+  }
+  // Dropping a step can leave a later one leaning on it (a learning step): check again.
+  while (bad.length > 0) {
+    for (const b of bad) slots[b.i] = null;
+    bad = check();
+  }
+  return { slots, rounds };
 }
 
 /** A short plain sentence for the brief when a step was dropped. */
 export function dropNote(count: number): string {
   if (count <= 0) return "";
   return count === 1
-    ? "I left out one step that was too vague to be useful."
-    : `I left out ${count} steps that were too vague to be useful.`;
+    ? "I left out one step that wasn't specific enough or didn't fit what you told me."
+    : `I left out ${count} steps that weren't specific enough or didn't fit what you told me.`;
 }
 
 // ── Round 6 (item 2): the Because-line truth check ─────────────────────────

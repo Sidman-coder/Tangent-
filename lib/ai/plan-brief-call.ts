@@ -3,15 +3,16 @@
 // what they've told Tangent, then decides what each session is for and why,
 // tied to something real: a day in their week, a fact (by id) or the topic.
 // The quality guard (lib/ai/plan-guard.ts) checks every step; failing steps are
-// rewritten once (planFix) and dropped if they still fail. The kept steps feed
+// rewritten up to twice (planFix, Round 7 3.2) and dropped if they still fail. The kept steps feed
 // generatePlan (lib/ai/plan.ts), and each "why" is saved on its task as a
 // WHY: note line (lib/note-parts.ts).
 
 import type Anthropic from "@anthropic-ai/sdk";
 import { callClaude, messageText } from "./call";
-import { checkStep, dropNote, type GuardConfig, type GuardContext, type WhyRef } from "./plan-guard";
+import { dropNote, gateSteps, type GuardConfig, type GuardContext, type WhyRef } from "./plan-guard";
 import type { RecallFact } from "../student/recall";
 import { VOICE_GUIDE } from "../conversation/voice";
+import { studentWords } from "../conversation/state";
 
 export type StepIntent = {
   what: string;
@@ -25,6 +26,8 @@ export type StepIntent = {
 
 export type PlanBrief = {
   goal_line: string;
+  /** Round 7 3.1: the approach in 2 to 4 sentences, with an honest caveat where results aren't guaranteed. */
+  approach: string;
   assumptions: string[];
   /** One question, only when the answer would change the plan. */
   question: string | null;
@@ -54,7 +57,7 @@ export type BriefInput = {
 
 const REF_SCHEMA = {
   type: "object",
-  properties: { kind: { type: "string", enum: ["calendar", "fact", "topic"] }, ref: { type: "string" } },
+  properties: { kind: { type: "string", enum: ["calendar", "fact", "topic", "said"] }, ref: { type: "string" } },
   required: ["kind", "ref"],
   additionalProperties: false,
 } as const;
@@ -76,11 +79,12 @@ const BRIEF_SCHEMA = {
   type: "object",
   properties: {
     goal_line: { type: "string" },
+    approach: { type: "string" },
     assumptions: { type: "array", items: { type: "string" } },
     question: { type: "string" },
     step_intents: { type: "array", items: STEP_SCHEMA },
   },
-  required: ["goal_line", "assumptions", "question", "step_intents"],
+  required: ["goal_line", "approach", "assumptions", "question", "step_intents"],
   additionalProperties: false,
 } as const;
 
@@ -94,9 +98,15 @@ const FIX_SCHEMA = {
 const STEP_RULES = `Each step:
 - what: 2 to 6 words, starts with a verb, names the real thing ("Solve 3 USACO prefix-sum problems", "Draft the Common App intro"). Never only generic words like "Practice problems" or "Study session".
 - when_hint: which day and part of day, from their week ("Tue after soccer", "Sat morning").
-- why: one plain sentence (25 to 160 characters) saying why THIS step, THEN, for THIS student. Tie it to a real thing: a busy or free day in their week, something they told you, or the topic itself. When you use something they told you, say so ("Since you mentioned you're sleepy in the morning, this one is light."). Only use a fact that is about this step, this goal or when they work best; never stretch an unrelated fact to sound personal (no "since you prefer starting early, this polish pass catches broken links"). A real calendar reason or the topic is better than a forced fact. Facts are dated "(said YYYY-MM-DD)": read "next week" or "on Saturday" from that date, and skip anything already past.
-- why_ref: what the why points at: {"kind":"calendar","ref":"YYYY-MM-DD"} for a day in the window, {"kind":"fact","ref":"<fact id>"} for something they told you (only ids listed below), or {"kind":"topic","ref":"<words from their request>"}.
+- why: one plain sentence (25 to 160 characters): why it matters, meaning what it builds toward (the next step or the goal), for THIS student. Tie it to a real thing: a busy or free day in their week, something they told you, or the topic itself. When you use something they told you, say so ("Since you said you'd rather not be on camera, this one is a voiceover."). Only use what they said when it's true and about this step, this goal or how they work; never stretch an unrelated fact to sound personal (no "since you prefer starting early, this polish pass catches broken links"). A real calendar reason or the topic is better than a forced "since you said". Facts are dated "(said YYYY-MM-DD)": read "next week" or "on Saturday" from that date, and skip anything already past.
+- why_ref: what the why points at: {"kind":"said","ref":"<2 to 8 of their exact words>"} for something they said in this request (their goal or their answers; never Tangent's questions, its "What you said you'd build" summary, its assumptions or the topic notes), {"kind":"fact","ref":"<fact id>"} for something stored about them (only ids listed below), {"kind":"calendar","ref":"YYYY-MM-DD"} for a day in the window, or {"kind":"topic","ref":"<words from their request>"}. A why that says "since you said" or "you mentioned" must point at "said" or "fact".
 - youll_have: under 12 words, the concrete result ("a solved set of 3 prefix-sum problems").
+The quality gate rejects a step that:
+- is filler: "Research X", "Brainstorm ideas", "Think about…", "Look into…", "Explore…", unless it names a concrete output ("Brainstorm 10 hook lines", you'll have "a list of 10 hooks") and is truly the next step.
+- clashes with a comfort or constraint they stated: camera-shy means no talking-head, on-camera or "show your face" step (use faceless, voiceover, hands-only or text-on-screen); no budget means nothing to buy; hates calls means email or text.
+- needs a skill or thing they said they don't have, without a learning step first ("Watch a 10-minute CapCut basics tutorial" before "Edit your first reel").
+- has no real why, or a "since you said" that isn't true or isn't relevant to the step.
+If you're not sure they'll actually do a step (new to them, uncomfortable, or big), make it a small explicit "Try …" step (15 to 20 minutes, low stakes) instead.
 Never write boilerplate: no "stay consistent", "work hard", "you're aiming for a top result", "build momentum", "you've got this".`;
 
 /** "15:30" → "3:30 PM". */
@@ -117,7 +127,7 @@ const clip = (s: unknown, max: number): string => (typeof s === "string" ? s.rep
 function readRef(raw: unknown): WhyRef | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
-  const kind = r.kind === "calendar" || r.kind === "fact" || r.kind === "topic" ? r.kind : null;
+  const kind = r.kind === "calendar" || r.kind === "fact" || r.kind === "topic" || r.kind === "said" ? r.kind : null;
   const ref = clip(r.ref, 80);
   return kind && ref ? { kind, ref } : null;
 }
@@ -139,18 +149,6 @@ function factLines(facts: readonly RecallFact[]): string {
   return facts.length ? facts.map((f) => `- [${f.id}] ${f.text}`).join("\n") : "(nothing yet)";
 }
 
-/** Guard every step; returns the passing ones and the indexes that failed. */
-export function guardSteps(steps: StepIntent[], ctx: GuardContext, cfg: GuardConfig): { pass: StepIntent[]; fail: { step: StepIntent; reason: string }[] } {
-  const pass: StepIntent[] = [];
-  const fail: { step: StepIntent; reason: string }[] = [];
-  for (const s of steps) {
-    const r = checkStep(s, ctx, cfg);
-    if (r.ok) pass.push(s);
-    else fail.push({ step: s, reason: `${r.reason}: ${r.detail}` });
-  }
-  return { pass, fail };
-}
-
 /** The brief, or null when the model failed (the caller plans without it). */
 export async function buildPlanBrief(input: BriefInput): Promise<PlanBrief | null> {
   const n = input.dates.length;
@@ -165,16 +163,17 @@ WHAT THEY'VE TOLD YOU (id, then their words):
 ${factLines(input.facts)}
 
 Return:
-- goal_line: one sentence naming the goal and what round 1 gets them this week, specific to the topic.
-- assumptions: 0 to 4 short lines, each a default you chose because it wasn't known ("45-minute sessions", "Starting from Bronze level").
+- goal_line: what we're building toward, one line in the student's own terms (their words for the goal, its target and date when they gave them), under 110 characters. Not a summary of the steps.
+- approach: 2 to 4 sentences: the approach, the formula that most reliably works for this kind of goal, fitted to what they told you. When the result isn't fully in their control (followers, views, scores, wins, admissions, a race time), add one honest caveat: what isn't guaranteed and why this is still the most reliable path for them. Example: "Faceless reels with a strong hook in the first 2 seconds, posted 3 times a week, then double down on whatever gets saves. Going viral isn't guaranteed, but this is the most reliable path for a creator who'd rather not be on camera." No caveat for something fully in their control.
+- assumptions: 0 to 4 short lines, each a default you chose because it wasn't known or they skipped it ("45-minute sessions", "Starting from Bronze level"). Include each item the request lists under "For anything I didn't say, assume".
 - question: ${input.noQuestion ? 'always "".' : 'one short question ONLY if the answer would change the plan and nothing above answers it; otherwise "". Never ask what they already told you.'}
-- step_intents: exactly ${n}, in date order, building on each other.
+- step_intents: exactly ${n}, in date order, building on each other: round 1 of the approach. Fewer, better steps: each is the real next thing, sized to the time they said they have.
 
 ${STEP_RULES}
 
 The request may end with "About this topic (Tangent's notes, not from the student)": background on the subject (its real units, stages, pitfalls). Use it to make steps specific to the subject. It is never something the student said: never cite it as "since you said" and never point a why_ref fact at it.
 
-Write the goal line, each why and the assumptions in Tangent's voice:
+Write the goal line, the approach, each why and the assumptions in Tangent's voice:
 ${VOICE_GUIDE}`;
   const r = await callClaude(
     "planBrief",
@@ -192,28 +191,19 @@ ${VOICE_GUIDE}`;
     factIds: input.facts.map((f) => f.id),
     dates: input.dates,
     topicText: `${input.request} ${clip(json.goal_line, 240)}`,
+    ownText: studentWords(input.request),
   };
   const steps = readSteps(json.step_intents).slice(0, n).map((s, i) => (input.times?.[i] ? { ...s, time: input.times[i] } : s));
-  const first = guardSteps(steps, ctx, input.guard);
-  let pass = first.pass;
-  let kept = steps.map((_, i) => i);
-  const fail = first.fail;
-  let dropped = 0;
-  if (fail.length > 0) {
-    // A rewrite keeps its slot's time, so the guard checks it again.
-    const fixed = (await fixSteps(fail, ctx, input)).map((s, i) => (fail[i].step.time ? { ...s, time: fail[i].step.time } : s));
-    const again = guardSteps(fixed, ctx, input.guard);
-    // Keep date order: rebuild from the original order, swapping in fixes.
-    const fixedByWhat = new Map(fail.map((f, i) => [f.step.what, again.pass.includes(fixed[i]) ? fixed[i] : null]));
-    const slots = steps.map((s) => (fixedByWhat.has(s.what) ? fixedByWhat.get(s.what) ?? null : s));
-    kept = slots.flatMap((s, i) => (s ? [i] : []));
-    pass = slots.filter((s): s is StepIntent => !!s);
-    dropped = steps.length - pass.length;
-  }
+  const { slots, rounds } = await gateSteps(steps, ctx, input.guard, (fail) => fixSteps(fail, ctx, input));
+  const kept = slots.flatMap((s, i) => (s ? [i] : []));
+  const pass = slots.filter((s): s is StepIntent => !!s);
+  const dropped = steps.length - pass.length;
+  if (rounds > 0 || dropped > 0) console.log(`[plan-brief] gate: ${rounds} rewrite round(s), ${dropped} dropped of ${steps.length}`);
   const question = input.noQuestion ? null : clip(json.question, 200) || null;
   const factIds = Array.from(new Set(pass.filter((s) => s.why_ref?.kind === "fact").map((s) => s.why_ref!.ref)));
   return {
     goal_line: clip(json.goal_line, 240),
+    approach: clip(json.approach, 600),
     assumptions: (Array.isArray(json.assumptions) ? json.assumptions : []).map((a) => clip(a, 120)).filter(Boolean).slice(0, 4),
     question,
     steps: pass,
@@ -229,6 +219,7 @@ async function fixSteps(fail: { step: StepIntent; reason: string }[], ctx: Guard
 ${input.dateContext}
 Valid fact ids: ${ctx.factIds.join(", ") || "(none)"}. Valid dates: ${ctx.dates.join(", ")}.
 A step's "time" is fixed: its why must not put it in another part of the day.
+For filler, name the concrete output. For a comfort clash, keep the purpose but do it their way (camera-shy: faceless or voiceover). For a missing skill, make this slot the small learning or "Try …" step. For a false "since you said", quote only their own words from the request (kind "said") or drop the claim.
 WHAT THEY'VE TOLD YOU:
 ${factLines(input.facts)}
 

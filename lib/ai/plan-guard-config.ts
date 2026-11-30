@@ -7,4 +7,8 @@ export const PLAN_GUARD: GuardConfig = {
   bannedPhrases: raw.bannedPhrases,
   genericTitleWords: raw.genericTitleWords,
   minWhyLength: raw.minWhyLength,
+  fillerStarts: raw.fillerStarts,
+  outputWords: raw.outputWords,
+  comforts: raw.comforts,
+  learnWords: raw.learnWords,
 };
