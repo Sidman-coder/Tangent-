@@ -89,15 +89,15 @@
           "key": "level",
           "stage": "constraints",
           "must": true,
-          "ask": "where they stand now, per unit or overall",
+          "ask": "where they stand now, and which part feels weakest (a unit, a section, a question type)",
           "kind": "choice"
         },
         {
           "key": "time",
           "stage": "constraints",
-          "must": false,
-          "ask": "how much time a day they can give",
-          "kind": "choice"
+          "must": true,
+          "ask": "how much time a day they can give, and which days are already taken (practice, work, clubs)",
+          "kind": "open"
         },
         {
           "key": "style",
@@ -216,6 +216,13 @@
           "must": false,
           "ask": "the budget for what they're buying",
           "kind": "choice"
+        },
+        {
+          "key": "week",
+          "stage": "constraints",
+          "must": true,
+          "ask": "which days each week are already taken (practice, work, clubs) and when they're usually free",
+          "kind": "open"
         },
         {
           "key": "people",

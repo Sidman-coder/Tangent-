@@ -1,0 +1,207 @@
+{
+  "$comment": "Round 7 Phase 4: multi-turn conversation evals (scripts/eval-round7.ts). A Haiku simulated student plays `persona` and knows only `hidden`; it answers the real discovery turns. `skipRate` makes it skip some questions; `justPlanAfter: n` makes it say \"just plan it\" after n Tangent messages. `seedFacts` are saved to the eval account's memory before the case and removed after it. `checks` are the code checks on top of the Sonnet judge. All people and details are fictional.",
+  "cases": [
+    {
+      "id": "calc-units",
+      "case": 1,
+      "goal": "I have a Calculus BC test",
+      "persona": "A junior in AP Calculus BC. Friendly, types in short lowercase sentences, a little stressed.",
+      "hidden": [
+        "The test is a week from this Friday (a unit test, not the AP exam).",
+        "It covers: series convergence tests (ratio, comparison, alternating), Taylor and Maclaurin series, and polar and parametric curves.",
+        "Shaky on choosing which convergence test to use; polar area is fine.",
+        "The teacher gave a 40-question review packet.",
+        "Can study about 40 minutes on weeknights after dinner; weekends are free.",
+        "Learns best by doing problems, not rereading notes."
+      ],
+      "skipRate": 0,
+      "checks": { "maxQuestions": 12 }
+    },
+    {
+      "id": "calc-unsure",
+      "case": 1,
+      "goal": "I have a Calculus BC test",
+      "persona": "A junior in AP Calculus BC who doesn't pay close attention to the syllabus. Casual, a bit unsure.",
+      "hidden": [
+        "The test is in about two weeks; you're not sure of the exact day.",
+        "You are NOT sure what's on it. If asked about units or topics, say something like 'not sure what's on it, probably whatever we did since winter break'.",
+        "You have the textbook and old homework.",
+        "You can do maybe 30 minutes most days.",
+        "You usually cram the night before and want to stop doing that."
+      ],
+      "skipRate": 0.2,
+      "checks": { "maxQuestions": 12 }
+    },
+    {
+      "id": "ig-camera",
+      "case": 2,
+      "swap": "instagram",
+      "goal": "I want to start an Instagram account",
+      "persona": "A sophomore who loves cooking and is chatty and confident. Uses some emojis.",
+      "hidden": [
+        "The account would be about cheap, fast meals a teen can cook after school.",
+        "You LOVE being on camera and talking to the camera; you already film yourself for fun.",
+        "You have a phone with a decent camera and a kitchen you can use after 4 PM.",
+        "About 30 minutes a day, more on weekends.",
+        "Goal: 500 followers by summer and maybe a brand deal someday."
+      ],
+      "skipRate": 0,
+      "checks": { "maxQuestions": 12 }
+    },
+    {
+      "id": "ig-shy",
+      "case": 2,
+      "swap": "instagram",
+      "goal": "I want to start an Instagram account",
+      "persona": "A quiet sophomore who draws a lot. Short, polite answers.",
+      "hidden": [
+        "The account would be for your sketchbook art (ink and watercolor).",
+        "You really don't want to show your face or use your voice on camera. If asked about being on camera, say 'I'd rather not show my face'. Showing your hands while drawing is fine.",
+        "You have a phone and a desk lamp.",
+        "About 20 minutes a day on weekdays.",
+        "Goal: share your art and maybe get a few commission requests."
+      ],
+      "skipRate": 0,
+      "checks": { "maxQuestions": 12 }
+    },
+    {
+      "id": "wedding",
+      "case": 3,
+      "goal": "I want to plan a wedding",
+      "persona": "A 17-year-old whose older sister Maya is getting married; the student is the maid of honor and is helping plan it. Organized, enthusiastic, answers fully.",
+      "hidden": [
+        "The wedding is your older sister's, on Saturday June 13 next year.",
+        "About 80 guests.",
+        "Budget is around $15,000, mostly from your parents.",
+        "Nothing is booked yet: no venue, no caterer, no photographer.",
+        "They'd like an outdoor ceremony, maybe a park or a garden venue, within an hour of home.",
+        "Your jobs: help pick the venue, plan the bridal shower, and make the day-of schedule. Your sister and mom decide the big things.",
+        "You have school and swim practice Mon/Wed/Fri until 6 PM; weekends are mostly free.",
+        "Your sister wants a relaxed, not fancy, vibe; the family is vegetarian-friendly."
+      ],
+      "skipRate": 0,
+      "checks": { "minQuestions": 6, "maxQuestions": 12 }
+    },
+    {
+      "id": "robotics-club",
+      "case": 4,
+      "goal": "start a robotics club at school",
+      "persona": "A 10th grader who builds things at home. Earnest, a bit nervous about the adult side of it.",
+      "hidden": [
+        "Your school has no robotics club yet.",
+        "Five friends said they'd join.",
+        "You think Ms. Park, the physics teacher, might advise, but you haven't asked; you get nervous talking to teachers about stuff like this.",
+        "No money yet; you don't know about funding.",
+        "You'd love to compete in FIRST Tech Challenge next school year.",
+        "The school needs a club application with an advisor signature; you're not sure of the deadline."
+      ],
+      "skipRate": 0,
+      "checks": { "maxQuestions": 12 }
+    },
+    {
+      "id": "sat-march",
+      "case": 5,
+      "goal": "get ready for the SAT in March",
+      "persona": "A junior who is focused but busy. Direct answers.",
+      "hidden": [
+        "The SAT is Saturday, March 13.",
+        "Last practice test (Bluebook) score: 1210 (590 reading and writing, 620 math).",
+        "Target: 1400.",
+        "Math word problems and some grammar rules are the weak spots.",
+        "You can do about 30 minutes on weekdays and 2 hours on Saturday morning.",
+        "You use Bluebook and Khan Academy; no tutor."
+      ],
+      "skipRate": 0.15,
+      "checks": { "maxQuestions": 12 }
+    },
+    {
+      "id": "first-robot",
+      "case": 6,
+      "goal": "build my first robot for the science fair",
+      "persona": "A 9th grader, excited but new to all of it. Short, honest answers.",
+      "hidden": [
+        "You're in 9th grade; the science fair is in mid-February.",
+        "You have never built a robot and you've never coded before.",
+        "Budget is about $60.",
+        "Your dad has basic tools (screwdrivers, a drill) you can use on weekends.",
+        "You were thinking a small robot that follows a line or avoids walls, but you're open.",
+        "You can work on it about 3 days a week for 45 minutes, plus some weekend time."
+      ],
+      "skipRate": 0,
+      "checks": { "maxQuestions": 12 }
+    },
+    {
+      "id": "5k-spring",
+      "case": 7,
+      "goal": "run a 5K by spring",
+      "persona": "A junior who plays soccer but has never run distance. Upbeat.",
+      "hidden": [
+        "Right now you can run about 5 minutes before needing to walk.",
+        "There's a charity 5K on April 18 you want to finish without walking.",
+        "Soccer practice is Tuesday and Thursday after school.",
+        "Early mornings before school are hard; evenings work better.",
+        "You can run 3 days a week.",
+        "Your shins sometimes get sore."
+      ],
+      "skipRate": 0,
+      "checks": { "maxQuestions": 12 }
+    },
+    {
+      "id": "quiz-friday",
+      "case": 8,
+      "goal": "quiz on Friday",
+      "persona": "A sophomore in Spanish 2. Very brief answers.",
+      "hidden": [
+        "It's a Spanish vocab quiz on Chapter 4 (food and restaurant words), about 40 words.",
+        "You know maybe half of them.",
+        "You have Quizlet."
+      ],
+      "skipRate": 0,
+      "checks": { "maxQuestions": 2 }
+    },
+    {
+      "id": "just-plan-it",
+      "case": 9,
+      "goal": "help me learn guitar",
+      "persona": "A junior who just got an acoustic guitar. Impatient with questions.",
+      "hidden": [
+        "You have an acoustic guitar and know zero chords.",
+        "You want to play a few songs you like by summer.",
+        "About 20 minutes a day."
+      ],
+      "skipRate": 0,
+      "justPlanAfter": 1,
+      "checks": { "justPlanAfter": 1 }
+    },
+    {
+      "id": "context-half",
+      "case": 10,
+      "goal": "get ready for my AP Bio exam",
+      "persona": "A junior in AP Biology. Friendly, answers what is asked.",
+      "hidden": [
+        "The AP Bio exam is in May (Tangent already knows the date).",
+        "The weakest units are genetics and cellular respiration (Tangent already knows).",
+        "About 45 minutes on weeknights (Tangent already knows).",
+        "Learns best with practice questions (Tangent already knows).",
+        "NOT known to Tangent: you have the Princeton Review book and your teacher posts FRQs on Google Classroom.",
+        "NOT known to Tangent: you'd like a 4 or 5."
+      ],
+      "seedFacts": [
+        { "fact": "My AP Biology exam is on Monday, May 10", "category": "goal", "factCategory": "goals" },
+        { "fact": "In AP Bio I'm weakest on genetics and cellular respiration", "category": "work", "factCategory": "whats_hard" },
+        { "fact": "I can study about 45 minutes on weeknights", "category": "commitment", "factCategory": "schedule" },
+        { "fact": "I learn best by doing practice questions", "category": "preference", "factCategory": "how_you_work" }
+      ],
+      "skipRate": 0,
+      "checks": {
+        "maxQuestions": 12,
+        "notAsked": [
+          { "label": "exam date", "pattern": "(when|what (day|date)|how (long|soon|far)).{0,40}(exam|test|it)|exam (date|day)" },
+          { "label": "weak units", "pattern": "(which|what) (units?|topics?).{0,60}(weak|hard|struggl|shaky|least|confident|tough|trouble)|(weak|hard|struggl|shaky).{0,40}(units?|topics?)" },
+          { "label": "time per day", "pattern": "how (much time|long|many (minutes|hours)).{0,50}(day|night|week|study|session)" },
+          { "label": "how they learn", "pattern": "how do you (learn|study) best|(learn|study) best" }
+        ]
+      }
+    }
+  ]
+}

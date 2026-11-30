@@ -14,7 +14,7 @@ import { promptDateContext } from "@/lib/time";
 import { buildStudentContext } from "@/lib/ai/student-context";
 import { discoveryTurn, type DiscoveryResult } from "./discovery";
 import { knowledgeBrief, planningBrief, type DomainBrief } from "./domain-brief";
-import { ASSUME_HEAD, BRIEF_HEAD, PROMISED_HEAD, classifyAnswer, formatGoal, isReadyMessage, parseGoal, readySummary, withAnswer, type GoalState } from "./state";
+import { ASSUME_HEAD, BRIEF_HEAD, PROMISED_HEAD, classifyAnswer, formatGoal, hasExtra, isReadyMessage, parseGoal, readySummary, withAnswer, type GoalState } from "./state";
 
 export type TurnInput = {
   /** The goal, possibly with "My answers to your questions:" (the client's planGoal). */
@@ -55,6 +55,11 @@ export async function conversationTurn(input: TurnInput): Promise<TurnResult> {
     const promised = afterReady ? readySummary(input.answer.question) : [];
     if (kind === "go") return planNow(state, "go after Ready", [], promised);
     if (kind === "just_plan") return planNow(state, "just plan it", [], promised);
+    // "nope, looks good. I've got Quizlet": the go, with the detail kept for the plan.
+    if (kind === "go_extra") return planNow(withAnswer(state, input.answer.question, input.answer.answer, kind), "go after Ready", [], promised);
+    // Round 7 Phase 4 (D56): one updated Ready at most. A second extra is kept
+    // and the plan is built, so Ready never loops.
+    if (kind === "extra" && afterReady && hasExtra(state)) return planNow(withAnswer(state, input.answer.question, input.answer.answer, kind), "second extra after Ready", [], promised);
     state = withAnswer(state, input.answer.question, input.answer.answer, kind);
   }
   const firstTurn = !input.answer && state.answers.length === 0;

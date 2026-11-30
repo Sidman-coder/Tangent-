@@ -2,7 +2,7 @@
 // Pure (lib/conversation/compose.test.ts).
 
 import type { QuestionKind } from "./domains";
-import { OPENER, READY_LEAD, READY_TAIL, sameQuestion, type Decision } from "./state";
+import { OPENER, READY_LEAD, READY_TAIL, READY_UPDATE_LEAD, sameQuestion, type Decision } from "./state";
 
 export type DiscoveryQuestion = { slot: string; text: string; kind: QuestionKind; choices: string[] };
 
@@ -43,11 +43,11 @@ export function gateQuestions(raw: unknown, input: { asked: string[]; closed: Se
 }
 
 /** The message for a decision: questions (each its own paragraph) or Ready. */
-export function composeMessage(decision: Decision, parts: { lead: string; firstTurn: boolean; questions: DiscoveryQuestion[]; summary: string[] }): string {
+export function composeMessage(decision: Decision, parts: { lead: string; firstTurn: boolean; questions: DiscoveryQuestion[]; summary: string[]; updated?: boolean }): string {
   const lead = noQuestion(parts.lead);
   if (decision === "ready") {
     const lines = parts.summary.length ? parts.summary : ["A first round of steps sized to your week"];
-    return [lead, `${READY_LEAD}\n${lines.map((l) => `- ${l}`).join("\n")}`, READY_TAIL].filter(Boolean).join("\n\n");
+    return [lead, `${parts.updated ? READY_UPDATE_LEAD : READY_LEAD}\n${lines.map((l) => `- ${l}`).join("\n")}`, READY_TAIL].filter(Boolean).join("\n\n");
   }
   const open = parts.firstTurn ? `${OPENER}.` : "";
   const head = [lead, open].filter(Boolean).join(" ");

@@ -47,7 +47,9 @@ export function saidLine(fact: string): string {
     .replace(/^I\b/, "you")
     .replace(/^My\b/i, "your");
   if (/^(you|your|you're)\b/i.test(second)) return `you said ${second.charAt(0).toLowerCase()}${second.slice(1)}`;
-  return `you said “${t}”`;
+  // Round 7 loop 3 (D63): a saved fact is Tangent's wording of what they said,
+  // so it never goes in quote marks as if verbatim; quotes are for their own words (the said kind).
+  return `you mentioned: ${t}`;
 }
 
 /** What was on that day: "Soccer ends at 5:30 PM on Tue, Nov 17" or "Tue, Nov 17 is free on your calendar". */
@@ -152,6 +154,8 @@ export function becauseLine(ref: WhyRef | null | undefined, facts: readonly Fact
     const quote = clip(ref.ref.trim().replace(/[.!]+$/, ""), 80);
     return quote ? `you said “${quote}”` : "";
   }
-  const topic = clip(ref.ref.trim(), 60);
-  return topic ? `you asked about “${topic}”` : "";
+  // Round 7 Phase 4 (D57): a topic pointer only restates the goal ("you asked
+  // about “help me learn guitar”") or names a topic they never raised. Neither
+  // is a reason, so a topic shows nothing; facts, their words and the calendar do.
+  return "";
 }

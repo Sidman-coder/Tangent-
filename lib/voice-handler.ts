@@ -26,18 +26,18 @@ import { agentToolsFor, runVoiceAgentToolLoop } from "@/lib/voice-agent-tools";
 import { extractStructuredJson } from "@/lib/anthropic-json";
 import { generatePlan, isClearPlanRequest } from "@/lib/ai/plan";
 import { placeNewTask, placementContext, spreadPlanDates, studentStepMinutes } from "@/lib/spacing";
-import { deadlineFromNotes, deadlineNote, planConstraints, type Deadline } from "@/lib/plan-constraints";
+import { deadlineFromNotes, deadlineNote, fitDays, planConstraints, type Deadline } from "@/lib/plan-constraints";
 import { checkPlacement, dayItems, shortDate } from "@/lib/placement-check";
 import { ifThenLine, stepTitle } from "@/lib/if-then";
 import { planDeadlineCap } from "@/lib/today-steps";
-import { ROUND_ONE_COPY, roundDates, roundLine, statedCapacity } from "@/lib/rounds";
-import { capacityText } from "@/lib/conversation/state";
+import { ROUND_ONE_COPY, capMinutes, roundDates, roundLine, statedCapacity } from "@/lib/rounds";
+import { capacityText, studentWords } from "@/lib/conversation/state";
 import { minutesFromNotes, PACKED_NOTE } from "@/lib/load";
 import { buildStudentContext } from "@/lib/ai/student-context";
 import { briefAssumptions, briefNotes, readBrief } from "@/lib/ai/plan-brief";
 import { briefGuidance, buildPlanBrief, type PlanBrief } from "@/lib/ai/plan-brief-call";
 import { PLAN_GUARD } from "@/lib/ai/plan-guard-config";
-import { claimCheck, finalReason, isGenericTitle, type ClaimFacts } from "@/lib/ai/plan-guard";
+import { alignSteps, claimCheck, finalReason, isGenericTitle, type ClaimFacts } from "@/lib/ai/plan-guard";
 import { datesBetween, weekSummary } from "@/lib/ai/week-summary";
 import { becauseLine } from "@/lib/because";
 import { resolvePlanTitle } from "@/lib/plan-title";
@@ -952,8 +952,12 @@ async function handleVoiceTextInner(
       let startDate = today;
       let endDate = addDaysYMD(today, 7);
 
+      // Round 7 Phase 4: dates, lengths, days and hours come from the student's
+      // own words, never from Tangent's summary, assumptions or topic notes.
+      const own = studentWords(text);
       // Month names, full or short ("Dec 17"), in the order said (overnight 2, lib/upcoming-date.ts).
-      const foundDates = findMonthDates(text);
+      // "the SAT in March … It's March 13" is one date, not a range from March 1 (D62).
+      const foundDates = findMonthDates(own).filter((d, _, all) => d.explicit || !all.some((o) => o.explicit && o.month === d.month));
 
       // A month with no year is the next one (overnight 2: "in May", said in November).
       if (foundDates.length >= 2) {
@@ -979,7 +983,7 @@ async function handleVoiceTextInner(
         [/\b((one|1|a)[- ]week|weekly|7 days)\b/i, 7],
       ];
 
-      const durationText = withoutFrequencies(text);
+      const durationText = withoutFrequencies(own);
       for (const [pattern, days] of durationPatterns) {
         if (pattern.test(durationText)) {
           endDate = addDaysYMD(today, days - 1);
@@ -997,7 +1001,7 @@ async function handleVoiceTextInner(
       // Round 6 (item 2): typed busy times and the deadline are hard rules.
       // "test Friday" ends the round on Thursday; Round 2 and re-plans keep the
       // deadline from the project's notes or its own fixed item.
-      const cons = planConstraints(`${text}\n${opts.context ?? ""}`, today);
+      const cons = planConstraints(`${own}\n${opts.context ?? ""}`, today);
       let deadline: Deadline | null = cons.deadline;
       if (!deadline && opts.projectId) {
         const project = await getPlanById(opts.projectId).catch(() => null);
@@ -1024,13 +1028,17 @@ async function handleVoiceTextInner(
       const stated = statedCapacity(capacityText(text));
       const stepMinutes = stated.minutes ?? (await studentStepMinutes().catch(() => null));
       const goalEnd = endDate;
-      const evenDates = roundDates(startDate, endDate, stepMinutes, stated.perWeek);
+      // Round 7 Phase 4: "Mon/Wed/Fri works for me", "soccer Tue and Thu": the
+      // round lands on the days that work and never on a busy day.
+      const evenDates = fitDays(roundDates(startDate, endDate, stepMinutes, stated.perWeek), { only: cons.days, never: cons.busyDays }, lastDay ?? addDaysYMD(goalEnd, 2));
       endDate = evenDates[evenDates.length - 1] ?? startDate;
       // The spacing brain moves sessions off days that are already full and
       // gives each one a real open time (lib/spacing.ts).
       // Overnight 2 (Maya): "not tue 3:30-5 (debate)" in the request keeps that time free;
       // Round 6: so do stated busy times ("I work at the bakery Wed 4-9pm").
-      const spaced = await spreadPlanDates(evenDates, null, { avoid: cons.avoid, lastDate: lastDay }).catch((e) => {
+      // Busy days are whole-day busy windows; "only evenings" is the hours they said work.
+      const busyAllDay = cons.busyDays.map((weekday) => ({ weekday, start: 0, end: 24 * 60 }));
+      const spaced = await spreadPlanDates(evenDates, null, { avoid: [...cons.avoid, ...busyAllDay], lastDate: lastDay, windows: cons.windows }).catch((e) => {
         console.warn("[api/voice] spacing failed, using even dates:", e instanceof Error ? e.message : e);
         return null;
       });
@@ -1112,13 +1120,26 @@ async function handleVoiceTextInner(
         stage("place");
         const planKind = inferPlanKind(text);
         // Round 5A 2.3: each step keeps its why as a WHY: note line (lib/note-parts.ts).
-        const whyFor = (i: number) => stepBrief?.steps[i]?.why ?? "";
+        // Round 7 loop 4 (D65): task i is paired with the brief step it really is;
+        // a task that is none of them keeps its own words and no borrowed why.
+        const align = stepBrief ? alignSteps(generated.tasks.map((t) => t.title), stepBrief.steps) : generated.tasks.map(() => null);
+        const briefIndex = (i: number) => align[i] ?? null;
+        const briefStep = (i: number) => {
+          const j = briefIndex(i);
+          return j === null ? undefined : stepBrief?.steps[j];
+        };
+        const viewStep = (i: number) => {
+          const j = briefIndex(i);
+          return j === null ? undefined : view?.steps[j];
+        };
+        const ownOutcome = (i: number) => /YOU'LL HAVE:\s*([^\n|]+)/i.exec(generated.tasks[i]?.notes ?? "")?.[1]?.trim() ?? "";
+        const whyFor = (i: number) => briefStep(i)?.why ?? "";
         // Overnight 2 Phase 3: and the fact it used, as a BECAUSE: line.
-        const becauseFor = (i: number) => view?.steps[i]?.because ?? "";
+        const becauseFor = (i: number) => viewStep(i)?.because ?? "";
         // 2.4: a written title that's only generic words ("Practice problems")
         // falls back to the brief's step title, which already passed the guard.
         const titleFor = (title: string, i: number) => {
-          const fromBrief = stepBrief?.steps[i]?.what;
+          const fromBrief = briefStep(i)?.what;
           return fromBrief && isGenericTitle(title, PLAN_GUARD) ? fromBrief : title;
         };
         const calendarIds = new Map<string, string>();
@@ -1126,7 +1147,8 @@ async function handleVoiceTextInner(
         // Bug bash K22: a long title loses a clause, never its articles; the full
         // wording stays in the notes as "What to do".
         const placedTasks = generated.tasks.map((t, i) => ({
-          ...stepTitle(cleanTitle(titleFor(t.title, i)), t.notes),
+          // Round 7 Phase 4 (D60): the session length they gave caps every step.
+          ...stepTitle(cleanTitle(capMinutes(titleFor(t.title, i), stated.minutes)), capMinutes(t.notes ?? "", stated.minutes) || t.notes),
           date: t.date,
           time: timeByDate.get(t.date) ?? t.time,
           kind: planKind,
@@ -1137,7 +1159,8 @@ async function handleVoiceTextInner(
         }));
         // Bug bash K19: "move the flashcards to Thursday" moves that step. Dates
         // are set in code, so the model saying it moved never made it so.
-        const askedMoves = resolveDayMoves(text, placedTasks, today, (opts.context ?? "").split("\n"));
+        // Round 7 loop 4 (D65): only their own words ask for a move, never Tangent's Ready summary.
+        const askedMoves = resolveDayMoves(own, placedTasks, today, (opts.context ?? "").split("\n"));
         for (const mv of askedMoves.moves) if (mv.date >= today) mv.step.date = mv.date;
         const unmoved = askedMoves.unresolved.map((m) => `I couldn't tell which step to move to ${dayName(m.weekday)}; tap it on the calendar to move it`);
         // Round 6 (item 2): the placement check. A step in a block or on/after
@@ -1156,12 +1179,13 @@ async function handleVoiceTextInner(
           const i = t.index;
           const facts: ClaimFacts = { date: t.date, time: t.time, minutes: t.minutes, blocks: dayItems(pctx?.tasks ?? weekTasks, t.date, cons.busy), deadline };
           const moved = t.date !== placedTasks[i].date || t.time !== placedTasks[i].time;
-          const why = whyFor(i) ? finalReason(whyFor(i), facts, moved) : "";
+          const outcome = briefStep(i)?.youll_have ?? ownOutcome(i);
+          const why = whyFor(i) ? finalReason(whyFor(i), facts, moved, outcome) : view && outcome ? `This step gets you ${outcome.replace(/[.!]+$/, "")}.` : "";
           // Round 6 (item 4): the if-then line, cued by what really ends just before the slot.
           const when = ifThenLine({ title: t.title, date: t.date, time: t.time, minutes: t.minutes }, facts.blocks);
           // A calendar reason was about the old day; any reason that's now false goes.
           let because = becauseFor(i);
-          if (because && ((moved && stepBrief?.steps[i]?.why_ref?.kind === "calendar") || claimCheck(because, facts))) because = "";
+          if (because && ((moved && briefStep(i)?.why_ref?.kind === "calendar") || claimCheck(because, facts))) because = "";
           return { why, because, when };
         });
         // One insert for every task, with plan_id already set (store.addPlanWithTasks).
@@ -1183,9 +1207,12 @@ async function handleVoiceTextInner(
           ? {
               ...view,
               steps: kept.flatMap((t, k) =>
-                view.steps[t.index]
-                  ? [{ ...view.steps[t.index], why: reasons[k].why || view.steps[t.index].why, because: reasons[k].because, ifThen: reasons[k].when }]
-                  : []
+                viewStep(t.index)
+                  ? // Round 7 Phase 4 (D59): the brief's "when" was the model's hint
+                    // ("Sat morning") before placement; it shows where the step landed.
+                    [{ ...viewStep(t.index)!, when: friendlyWhen(t.date, t.time ?? undefined, today), why: reasons[k].why || viewStep(t.index)!.why, because: reasons[k].because, ifThen: reasons[k].when }]
+                  : // A task the brief never had shows as itself (D65).
+                    [{ what: t.title, when: friendlyWhen(t.date, t.time ?? undefined, today), why: reasons[k].why, youllHave: ownOutcome(t.index), because: "", ifThen: reasons[k].when }]
               ),
             }
           : null;
@@ -1199,14 +1226,16 @@ async function handleVoiceTextInner(
           if (goalEnd > endDate) assumptions.push(`Your goal runs to ${friendlyWhen(goalEnd, undefined, today)}; later rounds cover the rest`);
           if (shifted > 0) assumptions.push(`${shifted} session${shifted > 1 ? "s" : ""} moved off days that were already full`);
           // Master fix B4: say the spacing happened even when nothing had to move.
-          else if (spaced) assumptions.push("Spaced around your busy days");
+          else if (spaced && (cons.busy.length > 0 || weekTasks.some((t) => !t.completed && t.date >= startDate && t.date <= endDate))) assumptions.push("Spaced around your busy days");
           if (spaced?.some((s) => s.note)) assumptions.push(PACKED_NOTE);
           if (deadline) assumptions.push(`Everything lands before ${deadline.label} (${shortDate(deadline.date)})`);
           if (checked?.moved) assumptions.push(`${checked.moved} step${checked.moved > 1 ? "s" : ""} moved to a free time${cons.busy.length ? " outside your busy times" : ""}`);
           assumptions.push(...placeNotes, ...unmoved);
           if (askedMoves.moves.length) assumptions.push(...askedMoves.moves.map((m) => `Moved "${m.step.title}" to ${dayName(new Date(`${m.step.date}T12:00:00Z`).getUTCDay())}, as you asked`));
           if (text.includes("\n\nMy answers to your questions:")) assumptions.push("Built from your answers above");
-          if (brief) assumptions.push(...briefAssumptions(brief));
+          // Round 7 loop 3 (D64): the brief's default ("3 sessions a week") is not what was
+          // planned; say the round's real count instead.
+          if (brief) assumptions.push(...briefAssumptions(brief).map((a) => (/^\d+ sessions a week$/.test(a) ? `${kept.length} session${kept.length === 1 ? "" : "s"} in this round` : a)));
           for (const a of stepBrief?.assumptions ?? []) if (!assumptions.includes(a)) assumptions.push(a);
           const draftTasks = planTasks.map((t) => ({ ...t, resources: t.resources ?? [] }));
           return await respondWithDraft(

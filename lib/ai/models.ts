@@ -133,7 +133,7 @@ export const AI_TASKS = {
   extendPlan: { feature: "extendPlan", tier: "SMART", maxTokens: 1500, thinking: "disabled" },
   /** Round 7: one discovery turn (lib/conversation/discovery.ts): the goal's
    *  size, slot statuses, facts learned and the next 1–2 questions, as JSON. */
-  discover: { feature: "chat", tier: "FAST", maxTokens: 900, temperature: 0.4, effort: "low" },
+  discover: { feature: "chat", tier: "FAST", maxTokens: 1500, temperature: 0.4, effort: "low" },
   /** Round 7 Phase 2: a ~300-token domain brief for a goal's topic from model
    *  knowledge (lib/conversation/domain-brief.ts). Cached per topic. */
   domainBrief: { feature: "plan", tier: "FAST", maxTokens: 700, temperature: 0.2, effort: "low" },

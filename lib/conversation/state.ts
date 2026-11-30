@@ -13,7 +13,10 @@
 /** The first discovery message says this, warmly, before its questions. */
 export const OPENER = "I'll ask you a few things so I can plan this around you";
 /** The Ready message: what Tangent will build, then one open door. */
-export const READY_LEAD = "I think I have what I need. Here's what I'll build for you:";
+export const READY_MARK = "Here's what I'll build for you:";
+export const READY_LEAD = `I think I have what I need. ${READY_MARK}`;
+/** Round 7 Phase 4: the one updated Ready after an extra (D56). */
+export const READY_UPDATE_LEAD = `Updated. ${READY_MARK}`;
 export const READY_TAIL = "Anything else I should know?";
 /** Added under a goal's talk answer, beside the Plan this row. */
 export const OFFER_LINE = "Want me to turn this into a plan? I'll ask a few quick things first so it fits you.";
@@ -150,16 +153,21 @@ export function isSkipWord(text: string): boolean {
   return SKIP.test(text.trim());
 }
 
+/** Round 7 Phase 4: an extra after Ready is already in the goal (one updated Ready shown). */
+export function hasExtra(state: GoalState): boolean {
+  return state.answers.some((a) => a.q === EXTRA);
+}
+
 export function isReadyMessage(text: string): boolean {
   return text.includes("Here's what I'll build");
 }
 
 /** Ready's "- " lines: what Tangent said it would build. */
 export function readySummary(message: string): string[] {
-  const at = message.indexOf(READY_LEAD);
+  const at = message.indexOf(READY_MARK);
   if (at < 0) return [];
   return message
-    .slice(at + READY_LEAD.length)
+    .slice(at + READY_MARK.length)
     .split("\n")
     .map((l) => l.trim())
     .filter((l) => l.startsWith("- "))
@@ -188,13 +196,59 @@ export function acceptedOffer(messages: readonly Line[]): string | null {
 }
 
 export type Budget = { min: number; max: number };
-export type AnswerKind = "answer" | "skip" | "just_plan" | "go" | "extra";
+export type AnswerKind = "answer" | "skip" | "just_plan" | "go" | "go_extra" | "extra";
+
+// Approval words a reply to Ready's "Anything else?" can be built from, in any
+// order: "nope, looks good. thanks", "nah that works", "perfect, go ahead".
+const APPROVE =
+  /^(?:no(?:pe)?|nah|yes|yeah|yea|ya|yep|yup|ok(?:ay)?|sure|cool|great|perfect|awesome|nice|good|fine|thanks|thank you|thx|ty|please|go(?: ahead| for it)?|do it|plan it|make it|build it|let'?s (?:go|do it|do this)|(?:sounds|looks) (?:good|great|perfect|right|fine)|(?:that|this|it)(?:'?s| is) (?:good|great|fine|perfect|it|all|everything)|(?:that|this|it) works|works|for me|to me|all good|all set|i'?m good|we'?re good|nothing (?:else|more)|about it)(?![\w'])/i;
+// A clear yes to the plan, not a bare "yes"/"no" that might lead into a change.
+const STRONG = /\b(?:sounds|looks|works|perfect|good|great|awesome|fine|go|plan it|do it|make it|build it|all set|nothing (?:else|more))\b|that'?s (?:it|all)/i;
+// After the approval, these start a change, not a detail.
+const AMEND = /^(?:but|except|though|although|however|only|actually|wait|can|could|would|should|what|why|how|instead|maybe|change|swap|make|add|remove|drop|less|more|fewer)\b/i;
+
+// Spaces, punctuation and emoji (BMP symbols, or a surrogate pair) between the approval words.
+const SEP = /^(?:[\s,.!;:~\-☀-➿️‍]|[\uD83C-\uD83E][\uDC00-\uDFFF])+/;
+
+/** Splits a reply into its leading approval words, the break after them, and what follows. */
+function approvalSplit(text: string): { approval: string; gap: string; rest: string } {
+  const t = text.replace(/’/g, "'");
+  let pos = 0;
+  let end = 0;
+  for (;;) {
+    const sep = SEP.exec(t.slice(pos));
+    if (sep) pos += sep[0].length;
+    const m = APPROVE.exec(t.slice(pos));
+    if (!m) break;
+    pos += m[0].length;
+    end = pos;
+  }
+  const gap = SEP.exec(t.slice(end))?.[0] ?? "";
+  return { approval: t.slice(0, end), gap, rest: text.slice(end + gap.length).trim() };
+}
+
+/**
+ * After Ready, an approval followed by a new detail ("nope, looks good. I've got
+ * Quizlet"): the detail, to plan with. Null when it isn't one: a bare "yes, …"
+ * or "no, …", a change ("looks good but…"), or a question.
+ */
+export function readyGoExtra(text: string): string | null {
+  const { approval, gap, rest } = approvalSplit(text);
+  if (!approval || !rest || !STRONG.test(approval) || !/[,.!;:-]/.test(gap)) return null;
+  if (AMEND.test(rest) || rest.includes("?")) return null;
+  return rest;
+}
 
 /** What the student's reply to the last discovery or Ready message was. */
 export function classifyAnswer(answer: string, afterReady: boolean): AnswerKind {
   if (isJustPlanIt(answer)) return "just_plan";
   if (afterReady && (isGoWord(answer) || isNothingElse(answer))) return "go";
-  if (afterReady) return "extra";
+  if (afterReady) {
+    const { approval, rest } = approvalSplit(answer);
+    if (approval && !rest) return "go";
+    if (readyGoExtra(answer) !== null) return "go_extra";
+    return "extra";
+  }
   if (isSkipWord(answer)) return "skip";
   return "answer";
 }
@@ -203,6 +257,7 @@ export function classifyAnswer(answer: string, afterReady: boolean): AnswerKind 
 export function withAnswer(state: GoalState, question: string, answer: string, kind: AnswerKind): GoalState {
   if (kind === "go" || kind === "just_plan") return state;
   if (kind === "extra") return { ...state, answers: [...state.answers, { q: EXTRA, a: answer }] };
+  if (kind === "go_extra") return { ...state, answers: [...state.answers, { q: EXTRA, a: readyGoExtra(answer) ?? answer }] };
   const qs = questionsIn(question);
   const q = qs.length ? qs.join(" / ") : squash(question).slice(0, 160);
   return { ...state, answers: [...state.answers, { q, a: kind === "skip" ? SKIPPED : answer }] };

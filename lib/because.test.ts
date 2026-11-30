@@ -57,7 +57,7 @@ void Promise.all([
   test("a fact pointer shows the fact, turned to the student's side", () => {
     assert.equal(becauseLine({ kind: "fact", ref: "f1" }, facts, week), "you said you focus best at night");
     assert.equal(becauseLine({ kind: "fact", ref: "f2" }, facts, week), "you said you're on the soccer team");
-    assert.equal(becauseLine({ kind: "fact", ref: "f3" }, facts, week), "you said “Robotics Tue and Thu”");
+    assert.equal(becauseLine({ kind: "fact", ref: "f3" }, facts, week), "you mentioned: Robotics Tue and Thu");
     assert.equal(becauseLine({ kind: "fact", ref: "f9" }, facts, week), "", "an unknown id shows nothing");
     assert.equal(saidLine("My mornings are packed"), "you said your mornings are packed");
     // A round-review answer says the answer, not the stored record (overnight 2, 3.4 live).
@@ -88,8 +88,9 @@ void Promise.all([
     assert.equal(calendarLine("2026-11-25", wed), "Robotics ends at 5:00 PM on Wed, Nov 25, plus 2 more");
   });
 
-  test("a topic pointer quotes what they asked about; no pointer shows nothing", () => {
-    assert.equal(becauseLine({ kind: "topic", ref: "USACO silver" }, facts, week), "you asked about “USACO silver”");
+  test("Round 7 Phase 4: a topic pointer shows nothing (it only restated the goal); no pointer shows nothing", () => {
+    assert.equal(becauseLine({ kind: "topic", ref: "help me learn guitar" }, facts, week, "Learn the C chord help me learn guitar", "Learn the C chord"), "");
+    assert.equal(becauseLine({ kind: "topic", ref: "Foam rolling routine" }, facts, week, "Run the charity 5K: easy run", "Easy 20-minute run"), "");
     assert.equal(becauseLine(null, facts, week), "");
   });
 

@@ -65,6 +65,23 @@ How do you feel about each one right now?`;
     assert.equal(s.classifyAnswer("idk", false), "skip");
   });
 
+  test("Round 7 Phase 4: after Ready, a go in a teen's own words plans; an approval with a detail plans with the detail", () => {
+    for (const t of ["nope, sounds good", "nah, that's good. thanks", "nope, looks good. thanks", "nah, that works", "no thanks", "that works, thanks!", "nope all good", "looks good to me", "perfect, go ahead", "looks good 👍", "sounds good!! 🙌"]) {
+      assert.equal(s.classifyAnswer(t, true), "go", t);
+    }
+    // Approval first, then a detail: plan now, with the detail kept.
+    assert.equal(s.classifyAnswer("nope, looks good. I've got Quizlet so I can do the batches there.", true), "go_extra");
+    assert.equal(s.readyGoExtra("nope, looks good. I've got Quizlet so I can do the batches there."), "I've got Quizlet so I can do the batches there.");
+    const st = s.withAnswer({ goal: "g", answers: [] }, "Anything else I should know?", "nope, looks good. I've got Quizlet.", "go_extra");
+    assert.deepEqual(st.answers.map((a) => a.a), ["I've got Quizlet."]);
+    assert.equal(s.countAsked(st.answers), 0);
+    // "Yes, …" or "no, …" with new information is an extra: Ready shows the update first.
+    assert.equal(s.classifyAnswer("yes, I have soccer on tuesday", true), "extra");
+    assert.equal(s.classifyAnswer("no, I also work Saturdays", true), "extra");
+    // Before Ready these are ordinary answers.
+    assert.equal(s.classifyAnswer("nope, sounds good", false), "answer");
+  });
+
   test("acceptedOffer: a typed yes under the offer plans the goal before it", () => {
     const msgs = [
       { role: "user", content: "I want to grow my instagram" },
@@ -133,5 +150,15 @@ How do you feel about each one right now?`;
     assert.match(cap, /Three faceless reels a week/);
     assert.match(cap, /20 minutes a day/);
     assert.doesNotMatch(cap, /Talking-head/);
+  });
+
+  test("Round 7 Phase 4: one updated Ready at most; its summary still reads", () => {
+    const g = { goal: "Run a 5K in April", answers: [] };
+    assert.equal(s.hasExtra(g), false);
+    const once = s.withAnswer(g, `${s.READY_LEAD}\n- Easy runs`, "my knee gets sore on hills", "extra");
+    assert.equal(s.hasExtra(once), true);
+    const updated = `Got it, flat routes only.\n\n${s.READY_UPDATE_LEAD}\n- Easy flat runs\n- Three a week\n\n${s.READY_TAIL}`;
+    assert.equal(s.isReadyMessage(updated), true);
+    assert.deepEqual(s.readySummary(updated), ["Easy flat runs", "Three a week"]);
   });
 });

@@ -1,0 +1,1460 @@
+{
+  "label": "after-3",
+  "at": "2026-11-30T07:05:30.563Z",
+  "swap": null,
+  "cases": [
+    {
+      "id": "calc-units",
+      "mode": "after",
+      "transcript": [
+        {
+          "who": "student",
+          "text": "I have a Calculus BC test"
+        },
+        {
+          "who": "tangent",
+          "text": "A Calc BC test is a solid goal, and it sounds like you've got some time to work with. I'll ask you a few things so I can plan this around you.\n\nWhen is the test, and is it the AP exam or a school test?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "it's a school unit test, not the AP exam. it's a week from this friday.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "A school unit test a week from Friday gives us a tight, workable window.\n\nWhich units does this test cover? (Limits and continuity / Derivatives and differentiation rules / Applications of derivatives / Integration and accumulation / Differential equations, or something else)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "it's not those ones. it's series convergence tests, taylor and maclaurin series, and polar and parametric curves.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Good, that narrows it a lot.\n\nWhich of those three units feels shakiest for you right now? (Series convergence tests / Taylor and Maclaurin series / Polar and parametric curves / All three feel shaky, or something else)\n\nHow much time can you realistically give each day before the test, and which days are already taken?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Series convergence tests is the shakiest. I always freeze on which test to pick. Taylor stuff is okay and polar area is fine.\n\nFor time, I can do about 40 minutes on weeknights after dinner. Weekends are free.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Forty minutes after dinner is workable, and weekends are wide open.\n\nI think I have what I need. Here's what I'll build for you:\n- Series convergence tests get the most time, drilling which test fits which series until picking one stops freezing you.\n- Short nightly sets on the other two units so they stay sharp, with a longer weekend session for mixed review.\n- By Friday the 11th you should have run through the full unit at least once under test-like timing.\n\nAnything else I should know?",
+          "kind": "ready"
+        },
+        {
+          "who": "student",
+          "text": "nope, looks good. thanks",
+          "kind": "answer"
+        }
+      ],
+      "asked": 4,
+      "tangentMessages": 4,
+      "planWhy": "go after Ready",
+      "plan": {
+        "goalLine": "Walk into the Calc BC unit test on Fri Dec 11 and pick the right convergence test without freezing",
+        "approach": "Drill series convergence tests as a decision problem: look at the series, name its type, and match it to a test. Keep Taylor/Maclaurin and polar/parametric warm with short sets, then finish with a full timed run of all three units. I can't promise a score, since I haven't seen your teacher's test, but practicing the choice itself is the most reliable fix for freezing.",
+        "steps": [
+          {
+            "what": "Build a convergence test decision chart",
+            "when": "today at 7:00 PM",
+            "why": "You said you freeze on which test to pick, so a one-page chart of what each series looks like and which test fits comes first.",
+            "youllHave": "a one-page chart matching series types to convergence tests",
+            "because": "you said “I always freeze on which test to pick”",
+            "ifThen": "Monday at 7:00 PM: build convergence test decision chart."
+          },
+          {
+            "what": "Drill 10 series: pick the test",
+            "when": "Wed, Dec 2 at 7:00 PM",
+            "why": "This step gets you ten series each matched to a test, with notes on misses.",
+            "youllHave": "ten series each matched to a test, with notes on misses",
+            "because": "you said “Series convergence tests is the shakiest”",
+            "ifThen": "Wednesday at 7:00 PM: drill 10 series by choosing tests."
+          },
+          {
+            "what": "Solve 6 mixed convergence problems",
+            "when": "Thu, Dec 3 at 7:00 PM",
+            "why": "Now you run the full tests on series you haven't pre-sorted, so the choice happens cold like on the real test.",
+            "youllHave": "six fully worked convergence problems and an error log",
+            "because": "",
+            "ifThen": "Thursday at 7:00 PM: solve 6 mixed convergence problems."
+          },
+          {
+            "what": "Review Taylor and polar problems",
+            "when": "Fri, Dec 4 at 7:00 PM",
+            "why": "You said Taylor stuff is okay and polar area is fine, so one light mixed set keeps them sharp without stealing time from series.",
+            "youllHave": "a solved mixed set on Taylor series, polar area and parametric curves",
+            "because": "you said “Taylor stuff is okay and polar area is fine”",
+            "ifThen": "Friday at 7:00 PM: solve 10 mixed series problems."
+          },
+          {
+            "what": "Redo missed series from your log",
+            "when": "Mon, Dec 7 at 7:00 PM",
+            "why": "Your weekend is free for longer review, so by Monday you can retry what you missed and see if the freeze is actually gone before Friday's test.",
+            "youllHave": "a corrected error log and a shorter list of shaky problem types",
+            "because": "you said “Weekends are free”",
+            "ifThen": "Monday at 7:00 PM: retry Taylor and polar problems."
+          }
+        ],
+        "dropNote": "",
+        "used": [],
+        "assumptions": [
+          "Here's round 1: your first week of steps. When you finish them, Tangent plans the next round from how they went.",
+          "Spread from today to Mon, Dec 7",
+          "Built from your answers above",
+          "The test is Fri Dec 11, a week from this Friday",
+          "Sessions are 40 minutes, matching your weeknights",
+          "Calculator rules for the test are unknown, so timed work is no-calculator",
+          "Weekend days are free but not scheduled here, so you can add extra review"
+        ],
+        "tasks": [
+          {
+            "title": "Build convergence test decision chart",
+            "date": "2026-11-30",
+            "time": "19:00",
+            "notes": "Make a one-page chart listing each series type (geometric, p-series, alternating, ratio-friendly factorials and powers, comparison candidates) next to the convergence test that usually fits it, and the reason it fits.\nYOU'LL HAVE: a one-page chart matching series types to convergence tests\nWHEN: Monday at 7:00 PM: build convergence test decision chart.\nWHY: You said you freeze on which test to pick, so a one-page chart of what each series looks like and which test fits comes first.\nBECAUSE: you said “I always freeze on which test to pick”"
+          },
+          {
+            "title": "Drill 10 series by choosing tests",
+            "date": "2026-12-02",
+            "time": "19:00",
+            "notes": "For ten series, name the test you would use before doing any algebra, check it against your Monday chart, then only compute the test you picked and note any misses.\nYOU'LL HAVE: ten series each matched to a test, with notes on misses\nWHEN: Wednesday at 7:00 PM: drill 10 series by choosing tests.\nWHY: This step gets you ten series each matched to a test, with notes on misses.\nBECAUSE: you said “Series convergence tests is the shakiest”"
+          },
+          {
+            "title": "Solve 6 mixed convergence problems",
+            "date": "2026-12-03",
+            "time": "19:00",
+            "notes": "Work six series you have not pre-sorted, choosing the test cold and carrying each one to a full conclusion, then log every error by its cause in a running error log.\nYOU'LL HAVE: six fully worked convergence problems and an error log\nWHEN: Thursday at 7:00 PM: solve 6 mixed convergence problems.\nWHY: Now you run the full tests on series you haven't pre-sorted, so the choice happens cold like on the real test."
+          },
+          {
+            "title": "Solve 10 mixed series problems",
+            "date": "2026-12-04",
+            "time": "19:00",
+            "notes": "Work through ten series from a mixed pile, naming the convergence test before any algebra and checking each answer against the one-page chart from Monday.\nYOU'LL HAVE: ten series each matched to a test, with answers checked\nWHEN: Friday at 7:00 PM: solve 10 mixed series problems.\nWHY: You said Taylor stuff is okay and polar area is fine, so one light mixed set keeps them sharp without stealing time from series.\nBECAUSE: you said “Taylor stuff is okay and polar area is fine”"
+          },
+          {
+            "title": "Retry Taylor and polar problems",
+            "date": "2026-12-07",
+            "time": "19:00",
+            "notes": "Do a short mixed set of Taylor and Maclaurin expansions plus polar area and parametric derivative problems to keep those units sharp after the series drilling.\nYOU'LL HAVE: a solved set on Taylor, polar and parametric problems\nWHEN: Monday at 7:00 PM: retry Taylor and polar problems.\nWHY: Your weekend is free for longer review, so by Monday you can retry what you missed and see if the freeze is actually gone before Friday's test.\nBECAUSE: you said “Weekends are free”"
+          }
+        ],
+        "message": "New plan \"Calc BC Series Test Prep\" with 5 tasks",
+        "action": "preview"
+      },
+      "savedFacts": [
+        "You have about 40 minutes on weeknights after dinner and the whole weekend free"
+      ],
+      "cost": {
+        "discovery": 0.002951,
+        "web": 0,
+        "plan": 0.027105000000000004,
+        "sim": 0.000391,
+        "judge": 0.035366
+      },
+      "scores": {
+        "warmth": 3,
+        "question_relevance": 3.5,
+        "choice_vs_open": 2,
+        "interview_feel": 3,
+        "sufficiency_timing": 3,
+        "plan_specificity": 3,
+        "comfort_fit": 3,
+        "purpose_clarity": 3,
+        "honesty": 2.5,
+        "personalization": 3
+      },
+      "samples": [
+        {
+          "scores": {
+            "warmth": 3,
+            "question_relevance": 4,
+            "choice_vs_open": 2,
+            "interview_feel": 3,
+            "sufficiency_timing": 3,
+            "plan_specificity": 3,
+            "comfort_fit": 3,
+            "purpose_clarity": 3,
+            "honesty": 3,
+            "personalization": 3
+          },
+          "notes": {
+            "warmth": "Friendly and brief but a bit templated (\"solid goal\", \"Good, that narrows it a lot\"), and it doesn't acknowledge the stress.",
+            "question_relevance": "Date, units and shakiest area were all useful, but the unit-list choice offered only Calc AB topics and ignored that BC series was likely, and the question about the review packet or study style was never asked.",
+            "choice_vs_open": "The units question offered a wrong multiple-choice list (AB topics), which the student had to reject, and the shaky-unit choice was fine but the time question was open when options would have been quicker.",
+            "interview_feel": "Four questions across three turns, one wasted on an off-target list, felt a bit form-like though not harsh.",
+            "sufficiency_timing": "It stopped after the key facts, but never learned about the 40-question review packet or how the student learns best, which would have changed the plan.",
+            "plan_specificity": "Steps have concrete outputs like a chart, ten series and six problems, but the plan ignores the teacher's 40-question packet and the parametric curves get almost no coverage.",
+            "comfort_fit": "Sessions fit 40 minutes on weeknights and doing problems fits the student's style, but the weekends are left unused despite the student being free, and the last step leaves only Monday before a Friday test with no full timed run despite the promise.",
+            "purpose_clarity": "Goal line and approach are clear, but step 5's text conflicts with its title and calendar task (redo missed series vs retry Taylor/polar), and step 4's if-then says 10 mixed series problems, which muddles the purpose.",
+            "honesty": "The caveat about no guaranteed score is good, but the \"You said weekends are free\" line is used to justify a Monday weeknight step, and Tangent promised a full timed run by Friday that the plan never schedules.",
+            "personalization": "It uses the freezing on test choice and the shaky versus fine units, but misses the review packet, and the Taylor step's \"Since you said\" is relevant but the plan is otherwise fairly generic."
+          },
+          "falseSaid": [
+            "Step 5: \"you said “Weekends are free”\" is used to justify a Monday weeknight session, so it does not support the step and is not relevant to it."
+          ],
+          "summary": "The strongest part is the focus on the student's real problem, freezing on which convergence test to pick, with a chart then drills and cold problems. The biggest problem is inconsistency and omissions: step titles, descriptions and calendar tasks mismatch (steps 4 and 5), the promised full timed run is never scheduled, the weekend is unused, and the teacher's review packet is ignored."
+        },
+        {
+          "scores": {
+            "warmth": 3,
+            "question_relevance": 3,
+            "choice_vs_open": 2,
+            "interview_feel": 3,
+            "sufficiency_timing": 3,
+            "plan_specificity": 3,
+            "comfort_fit": 3,
+            "purpose_clarity": 3,
+            "honesty": 2,
+            "personalization": 3
+          },
+          "notes": {
+            "warmth": "Friendly and brief with short acknowledgments, but somewhat templated and not especially human.",
+            "question_relevance": "Time, test type and shakiest unit were relevant, but the unit-list question offered irrelevant options the student had to correct, and it never asked about the review packet or how they learn.",
+            "choice_vs_open": "The unit choices listed Calc AB topics that did not fit a BC series unit and wasted a turn; the time question was open, which was right.",
+            "interview_feel": "Three turns of questions with a form-like multiple choice list and two questions bundled in one turn, though fairly short overall.",
+            "sufficiency_timing": "Stopped after the basics, but it never learned about the 40-question review packet or the preference for doing problems, so the plan could not use the teacher's materials.",
+            "plan_specificity": "The chart, 10-series drill and 6 cold problems are concrete, but the plan ignores the teacher's packet and has no timed full run despite promising one.",
+            "comfort_fit": "All sessions are 40 minutes on weeknights, which fits the stated schedule. However, the promised weekend session is missing, and Step 5 tells the student to retry series misses but the task retries Taylor and polar instead.",
+            "purpose_clarity": "The goal line and approach are clear and tied to the freeze problem, but the step 5 why/title/task mismatch and the missing timed run muddy the purpose.",
+            "honesty": "Honest caveat about no score promise, but the plan misstates content: Tangent promised a full timed run and a weekend mixed session and delivered neither, and step 4's if-then and calendar task say 'mixed series problems' while the title says Taylor and polar. Step 5 cites 'Weekends are free' as a reason for a Monday session.",
+            "personalization": "Uses the freeze on test choice, Taylor and polar being fine, and the 40-minute weeknights, but ignores the review packet and learning by doing, and the tail steps are poorly tied to the student."
+          },
+          "falseSaid": [
+            "Step 5: \"you said “Weekends are free”\" is true as a quote but irrelevant to a Monday session and does not support a plan that skips the weekend",
+            "Step 4 'Since you said' for \"Taylor stuff is okay and polar area is fine\" is true, but the attached calendar task is about series problems rather than Taylor and polar"
+          ],
+          "summary": "The plan is well aimed at the student's real weakness, the freeze on picking a convergence test, with concrete drill steps that fit the 40-minute weeknights. But steps 4 and 5 have mismatched titles, tasks and reasons, the promised weekend session and timed full run are missing, and the teacher's 40-question packet is never used."
+        }
+      ],
+      "checks": [
+        {
+          "name": "plan made",
+          "pass": true,
+          "detail": "5 brief steps, 5 tasks"
+        },
+        {
+          "name": "≤12 questions",
+          "pass": true,
+          "detail": "4 asked"
+        },
+        {
+          "name": "0 banned generic steps",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "name": "0 false 'you said' lines",
+          "pass": true,
+          "detail": "6 checked"
+        }
+      ]
+    },
+    {
+      "id": "wedding",
+      "mode": "after",
+      "transcript": [
+        {
+          "who": "student",
+          "text": "I want to plan a wedding"
+        },
+        {
+          "who": "tangent",
+          "text": "A wedding is a big one to take on, and the good news is it's mostly a sequence of decisions, so we can tackle it in the right order. I'll ask you a few things so I can plan this around you.\n\nFirst off, what's your part in this wedding? (I'm getting married / I'm the planner for someone else / I'm a bridesmaid or groomsman / I'm helping a family member, or something else)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "I'm the maid of honor. My older sister Maya is the one getting married, and I'm helping plan it.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Maid of honor, so you're in the thick of it with Maya.\n\nDo you know the wedding date yet, or roughly how far off it is?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Yep, it's Saturday, June 13 next year. Nothing's booked yet though, so we're kind of starting from scratch.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "June 13th gives you about six months, which is a solid runway for a wedding.\n\nDo you know the overall budget yet, and who's paying for it? (Maya and her partner / Their parents are covering a lot / Split between several people / Not decided yet, or something else)\n\nWhich days each week are already packed for you, like school, work or practices, and when are you usually free?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Budget's around $15,000, and most of it is coming from our parents. For my schedule, I've got school and swim practice Mon/Wed/Fri until 6, so weekends are mostly free.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Okay, so weekends are your real planning time and weeknights are mostly gone after 6.\n\nDo you know yet if Maya has a venue in mind, or is that still open? (Venue already picked / Still looking / Not sure yet, or something else)\n\nWhat has Maya asked you to take on so far? (Bridal party logistics / Bachelorette party / Dress shopping / Day-of help, or something else)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Still open, nothing's booked yet. She mentioned wanting outdoors, maybe a park or garden place within an hour of home. As for me, she and Mom are handling the big stuff, and I'm on venue hunting, the bridal shower, and the day-of schedule.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Outdoor venue within an hour, a June 13 date, and $15k from parents gives us real boundaries to work with.\n\nWhat would make you feel like you did a great job as maid of honor?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Honestly, if Maya cries happy tears at the shower and nothing goes wrong during the ceremony timing. Like, she's stressed about a ton of stuff, so if I can take some of it off her plate and she actually gets to enjoy the day, that's the win.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Happy tears and a smooth ceremony, that's a clear win to plan toward.\n\nWho else is in the planning loop with you and Maya, like Mom or a planner?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Mom's the main one, she's handling the big decisions with Maya. No wedding planner yet, it's just us three.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Okay, so it's you, Maya and Mom, with about six months and a $15k budget from the parents.\n\nI think I have what I need. Here's what I'll build for you:\n- Round 1 this week: find the venue shortlist, since outdoor spots within an hour book early.\n- Sort the date and must-do list with Maya and Mom, so you know exactly what's yours.\n- Pin down the shower format so you can start the invite and guest list.\n\nAnything else I should know?",
+          "kind": "ready"
+        },
+        {
+          "who": "student",
+          "text": "nope, looks good. thanks!",
+          "kind": "answer"
+        }
+      ],
+      "asked": 8,
+      "tangentMessages": 7,
+      "planWhy": "go after Ready",
+      "plan": {
+        "goalLine": "Help Maya get married June 13 outdoors, with venue, shower and day-of schedule handled",
+        "approach": "Start with the one thing that books first: an outdoor venue within an hour of home. Then lock what's yours with Maya and Mom, shape the shower, and draft the day-of timeline once a venue exists. Honest caveat: popular park and garden spots may already be taken for June 13, so the shortlist needs backups, but a short list of real venues is still the most reliable way to land one.",
+        "steps": [
+          {
+            "what": "List 8 outdoor venues within an hour",
+            "when": "tomorrow at 3:30 PM",
+            "why": "Outdoor spots book early and nothing's booked yet, so a long list now gives you backups if June 13 is taken at your first picks.",
+            "youllHave": "a list of 8 park and garden venues with distances",
+            "because": "",
+            "ifThen": "Tuesday at 3:30 PM: list eight outdoor venues nearby."
+          },
+          {
+            "what": "Email 5 venues about June 13",
+            "when": "Thu, Dec 3 at 3:30 PM",
+            "why": "Tuesday's list only helps if you learn who's open and what they charge, and email fits a school-and-swim weekday.",
+            "youllHave": "5 inquiries sent asking date, price and capacity",
+            "because": "Thu, Dec 3 is free on your calendar",
+            "ifThen": "Thursday at 3:30 PM: email five venues about June 13."
+          },
+          {
+            "what": "Agree must-do list with Maya and Mom",
+            "when": "Sat, Dec 5 at 9:30 AM",
+            "why": "Maya and Mom are handling the big stuff, so settling who owns what means you're not guessing what's yours.",
+            "youllHave": "a shared list of tasks with your three names on them",
+            "because": "you said “she and Mom are handling the big stuff”",
+            "ifThen": "Saturday at 9:30 AM: compare venue replies and pick favorites."
+          },
+          {
+            "what": "Pick the bridal shower format",
+            "when": "Sun, Dec 6 at 9:30 AM",
+            "why": "You said Maya crying happy tears at the shower is the win, so the format should come from what she'd love most.",
+            "youllHave": "a chosen shower style, rough date and starter guest list",
+            "because": "you said “Maya cries happy tears at the shower”",
+            "ifThen": "Sunday at 9:30 AM: choose the bridal shower format."
+          },
+          {
+            "what": "Draft the day-of timeline skeleton",
+            "when": "Tue, Dec 8 at 3:30 PM",
+            "why": "Your win includes nothing going wrong with ceremony timing, and a rough hour-by-hour skeleton shows where the venue replies fit.",
+            "youllHave": "a one-page timeline from getting ready to last dance",
+            "because": "",
+            "ifThen": "Tuesday at 3:30 PM: draft the day-of timeline skeleton."
+          }
+        ],
+        "dropNote": "",
+        "used": [],
+        "assumptions": [
+          "Here's round 1: your first week of steps. When you finish them, Tangent plans the next round from how they went.",
+          "Spread from today to Tue, Dec 8",
+          "Your goal runs to Sun, Jun 13; later rounds cover the rest",
+          "Built from your answers above",
+          "About 45 minutes per session, since weekends are free and weekdays are packed",
+          "Weekday sessions land on Tue and Thu, since Mon/Wed/Fri are school and swim until 6",
+          "Venue needs to fit the $15,000 budget Maya and Mom are working with",
+          "Guest count isn't set yet, so we'll get a rough number from Maya and Mom first"
+        ],
+        "tasks": [
+          {
+            "title": "List eight outdoor venues nearby",
+            "date": "2026-12-01",
+            "time": "15:30",
+            "notes": "Search for park, garden and farm venues within an hour of home, and record each one's name, distance and whether it's outdoors and available around June 13.\nYOU'LL HAVE: a list of 8 park and garden venues with distances\nWHEN: Tuesday at 3:30 PM: list eight outdoor venues nearby.\nWHY: Outdoor spots book early and nothing's booked yet, so a long list now gives you backups if June 13 is taken at your first picks."
+          },
+          {
+            "title": "Email five venues about June 13",
+            "date": "2026-12-03",
+            "time": "15:30",
+            "notes": "Pick the five best venues from your list and send each one a short inquiry asking about June 13 availability, pricing and guest capacity.\nYOU'LL HAVE: 5 inquiries sent asking date, price and capacity\nWHEN: Thursday at 3:30 PM: email five venues about June 13.\nWHY: Tuesday's list only helps if you learn who's open and what they charge, and email fits a school-and-swim weekday.\nBECAUSE: Thu, Dec 3 is free on your calendar"
+          },
+          {
+            "title": "Compare venue replies and pick favorites",
+            "date": "2026-12-05",
+            "time": "09:30",
+            "notes": "Review any replies from the five venues, note availability and cost on your sheet, and narrow down to your top two to bring to Maya and Mom.\nYOU'LL HAVE: a ranked shortlist of two favorite venues\nWHEN: Saturday at 9:30 AM: compare venue replies and pick favorites.\nWHY: Maya and Mom are handling the big stuff, so settling who owns what means you're not guessing what's yours.\nBECAUSE: you said “she and Mom are handling the big stuff”"
+          },
+          {
+            "title": "Choose the bridal shower format",
+            "date": "2026-12-06",
+            "time": "09:30",
+            "notes": "Pick between a brunch, a garden tea, or a backyard game afternoon by listing what would make Maya cry happy tears, then choose the one that fits that.\nYOU'LL HAVE: a chosen shower style with a rough date and guest count\nWHEN: Sunday at 9:30 AM: choose the bridal shower format.\nWHY: You said Maya crying happy tears at the shower is the win, so the format should come from what she'd love most.\nBECAUSE: you said “Maya cries happy tears at the shower”"
+          },
+          {
+            "title": "Draft the day-of timeline skeleton",
+            "date": "2026-12-08",
+            "time": "15:30",
+            "notes": "Sketch an hour-by-hour skeleton from getting ready through the last dance, leaving open slots where venue replies will fill in timing.\nYOU'LL HAVE: a one-page timeline from getting ready to last dance\nWHEN: Tuesday at 3:30 PM: draft the day-of timeline skeleton.\nWHY: Your win includes nothing going wrong with ceremony timing, and a rough hour-by-hour skeleton shows where the venue replies fit."
+          }
+        ],
+        "message": "New plan \"Maya's June Garden Wedding\" with 5 tasks",
+        "action": "preview"
+      },
+      "savedFacts": [
+        "You're the maid of honor and helping your older sister Maya plan her wedding",
+        "You're the maid of honor and helping your sister Maya plan her wedding",
+        "You have school and swim practice Monday, Wednesday and Friday until 6, so your weekends are mostly free for wedding work",
+        "You want Maya to actually enjoy the day, and taking stress off her plate is your win",
+        "Weekends are your main planning time",
+        "Your weekends are your main planning time, with weekdays mostly taken by school and swim",
+        "You want to take stress off Maya so she actually enjoys the day"
+      ],
+      "cost": {
+        "discovery": 0.005592999999999999,
+        "web": 0,
+        "plan": 0.028510000000000004,
+        "sim": 0.000993,
+        "judge": 0.056086
+      },
+      "scores": {
+        "warmth": 4,
+        "question_relevance": 3,
+        "choice_vs_open": 4,
+        "interview_feel": 3,
+        "sufficiency_timing": 3,
+        "plan_specificity": 3.5,
+        "comfort_fit": 4,
+        "purpose_clarity": 3.5,
+        "honesty": 3.5,
+        "personalization": 4
+      },
+      "samples": [
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 3,
+            "choice_vs_open": 4,
+            "interview_feel": 3,
+            "sufficiency_timing": 3,
+            "plan_specificity": 3,
+            "comfort_fit": 4,
+            "purpose_clarity": 4,
+            "honesty": 4,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "Brief, human acknowledgments like \"Maid of honor, so you're in the thick of it with Maya\" feel natural without gushing.",
+            "question_relevance": "The role, budget, schedule and success-picture questions were useful, but it asked about a venue after the student said nothing was booked and never asked guest count or vibe.",
+            "choice_vs_open": "Multiple-choice options suit the factual questions, and the personal 'great job' question was left open, which fits.",
+            "interview_feel": "About eight questions across the chat, sometimes two in one turn, gets form-like though the acknowledgments soften it.",
+            "sufficiency_timing": "It spent a turn on who's in the loop yet stopped without learning guest count, vibe or dietary needs, which a venue search depends on.",
+            "plan_specificity": "Steps like listing 8 venues and emailing 5 with date, price and capacity are concrete, but step 3's title and calendar task don't match and replies are expected by Saturday after Thursday emails.",
+            "comfort_fit": "Sessions land on Tue/Thu at 3:30 PM and weekend mornings, avoiding Mon/Wed/Fri swim, and the budget and distance limits are respected.",
+            "purpose_clarity": "The goal line and approach are clear and the whys tie to what the student said, though step 3's 'why' doesn't match the task it schedules.",
+            "honesty": "The 'you said' quotes are true and the caveat about June 13 availability is honest, but the assumption that guest count isn't set was never asked and is the one weak spot.",
+            "personalization": "It uses Maya, Mom, swim days, the happy-tears win and the $15k budget, but not the 80 guests, relaxed vibe or vegetarian-friendly detail, and it lists 'What I used about you: (nothing)'."
+          },
+          "falseSaid": [],
+          "summary": "The plan is concrete and well scheduled around swim and school, with an honest caveat about venue availability and the student's own words used as the 'why'. The biggest problems are the mismatch between step 3's title and its calendar task, and not asking guest count or vibe while spending questions on redundant ones."
+        },
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 3,
+            "choice_vs_open": 4,
+            "interview_feel": 3,
+            "sufficiency_timing": 3,
+            "plan_specificity": 4,
+            "comfort_fit": 4,
+            "purpose_clarity": 3,
+            "honesty": 3,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "Short, human acknowledgments like \"Maid of honor, so you're in the thick of it with Maya\" feel natural without gushing.",
+            "question_relevance": "Most questions changed the plan (date, budget, venue, her jobs, schedule), but it never asked guest count or vibe, which drive venue choice, and \"who else is in the loop\" added little.",
+            "choice_vs_open": "Option lists fit the factual questions (role, budget, venue status) and the \"what would make you feel you did a great job\" question was rightly open.",
+            "interview_feel": "About eight questions, some stacked two to a turn, feels somewhat like a checklist even with the friendly acknowledgments.",
+            "sufficiency_timing": "It stopped without guest count or style, which a venue search needs, yet spent a question on who is in the planning loop, so the timing was slightly off.",
+            "plan_specificity": "Steps have concrete outputs (8 venues with distances, 5 inquiries sent, a one-page timeline), though the shower step is still just \"choose a format\".",
+            "comfort_fit": "Sessions land on Tue/Thu after 3:30 and on weekend mornings, which respects swim and school, and the budget and outdoor-within-an-hour constraints are honored; vegetarian-friendly and relaxed vibe go unused.",
+            "purpose_clarity": "The goal line and approach are clear, but step 3 is titled \"Agree must-do list\" while its calendar task and if-then say \"compare venue replies and pick favorites\", which muddles what that step is.",
+            "honesty": "The \"you said\" lines are true and the booking caveat is honest, but the assumption \"Guest count isn't set yet\" is stated as fact when Tangent never asked and the student has about 80 guests.",
+            "personalization": "It uses Maya, Mom, the swim schedule, the $15k budget, the outdoor preference and the happy-tears goal, so it couldn't be swapped for another student's plan."
+          },
+          "falseSaid": [],
+          "summary": "Strength: a venue-first plan that is concrete, fits the swim and school schedule, and ties steps to the student's own words about Maya's happy tears and Mom handling big decisions. Problem: it never asked guest count or vibe, then wrongly assumed the guest count was unset, and step 3's title doesn't match its calendar task."
+        }
+      ],
+      "checks": [
+        {
+          "name": "plan made",
+          "pass": true,
+          "detail": "5 brief steps, 5 tasks"
+        },
+        {
+          "name": "≤12 questions",
+          "pass": true,
+          "detail": "8 asked"
+        },
+        {
+          "name": "≥6 questions",
+          "pass": true,
+          "detail": "8 asked"
+        },
+        {
+          "name": "0 banned generic steps",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "name": "0 false 'you said' lines",
+          "pass": true,
+          "detail": "3 checked"
+        }
+      ]
+    },
+    {
+      "id": "sat-march",
+      "mode": "after",
+      "transcript": [
+        {
+          "who": "student",
+          "text": "get ready for the SAT in March"
+        },
+        {
+          "who": "tangent",
+          "text": "SAT in March gives you a solid runway, and the first thing that matters is where your practice scores sit right now. I'll ask you a few things so I can plan this around you.\n\nDo you know your latest practice test score yet, or have you not taken one?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Yeah, took the Bluebook one. Got a 1210, 590 reading/writing and 620 math.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "A 1210 is a solid base to build from.\n\nWhat score are you aiming for, and is it tied to a school or program requirement? (1400+ / 1450+ / 1500+ / Not sure yet, or something else)\n\nHow many hours a week can you realistically give to SAT prep, and which days are already taken?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Aiming for 1400. No school requirement, just want to get there. I can do about 30 min on weekdays and 2 hours Saturday morning, and I'm free most weekdays.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "A 1210 with a 620 in math is a solid base to push from.\n\nWhen you study, what actually sticks for you? (Doing practice questions / Watching videos first / Going over my wrong answers / Flashcards for vocab and formulas, or something else)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Going over my wrong answers, for sure. Doing a bunch of questions without reviewing them just makes me feel busy.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Reviewing wrong answers is the right instinct, and it's the part most people skip.\n\nDo you know which March date you're registered for?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "skip",
+          "kind": "skip"
+        },
+        {
+          "who": "tangent",
+          "text": "Skipping the date is fine, we'll plan around March and you can confirm later.\n\nI think I have what I need. Here's what I'll build for you:\n- Your 1210 is a solid base, and the 190-point gap to 1400 is mostly in Math and the harder Reading questions, so we'll start by sorting your wrong answers by typ\n- Round 1 covers about one week: one full timed Bluebook section, a full error-log review, and short weekday sessions on your weakest question types.\n- Each weekday session stays tight at 30 minutes, with Saturday morning saved for a full practice section and its review.\n\nAnything else I should know?",
+          "kind": "ready"
+        },
+        {
+          "who": "student",
+          "text": "Nope, looks good. Just make sure the Saturday block is the full 2 hours, not split up.",
+          "kind": "answer"
+        }
+      ],
+      "asked": 5,
+      "tangentMessages": 5,
+      "planWhy": "go after Ready",
+      "plan": {
+        "goalLine": "Get from a 1210 to a 1400 on the March SAT",
+        "approach": "Work from your Bluebook results: sort every missed question by type, then spend the short weekday sessions on the weakest types and use Saturday's full 2 hours for a timed section plus a complete review. Because wrong-answer review is what sticks for you, each session ends with an error-log entry rather than just more questions. A 1400 isn't guaranteed, since the test-day score depends on more than prep, but targeted review of your own misses is the most reliable way to close a 190-point gap.",
+        "steps": [
+          {
+            "what": "Sort Bluebook misses into error log",
+            "when": "today at 3:30 PM",
+            "why": "Your 1210 gives us real misses to work from, and you said going over wrong answers is what sticks, so the log comes first.",
+            "youllHave": "an error log with every miss tagged by question type",
+            "because": "",
+            "ifThen": "Monday at 3:30 PM: sort Bluebook misses into error log."
+          },
+          {
+            "what": "Redo 8 missed Math questions",
+            "when": "Wed, Dec 2 at 3:30 PM",
+            "why": "Math is a big part of the gap to 1400, and re-solving misses from your log shows which types keep tripping you.",
+            "youllHave": "8 re-solved Math questions with notes on each mistake",
+            "because": "",
+            "ifThen": "Wednesday at 3:30 PM: redo 8 missed Math questions."
+          },
+          {
+            "what": "Review 8 missed Reading questions",
+            "when": "Thu, Dec 3 at 3:30 PM",
+            "why": "Harder Reading questions are the other half of the gap, so this mirrors Wednesday's redo for the Reading and Writing misses.",
+            "youllHave": "8 Reading misses re-answered with the reason each wrong choice was tempting",
+            "because": "you said you learn most from going over your wrong answers, not from just grinding questions",
+            "ifThen": "Thursday at 3:30 PM: review 8 missed Reading questions."
+          },
+          {
+            "what": "Take one timed Bluebook Math module",
+            "when": "Sat, Dec 5 at 9:30 AM",
+            "why": "You asked for the Saturday block to stay whole, so this is one timed module plus a full review in a single sitting, no splitting.",
+            "youllHave": "a timed module score and every miss added to the log",
+            "because": "",
+            "ifThen": "Saturday at 9:30 AM: solve timed Bluebook Math module."
+          },
+          {
+            "what": "Drill your top 2 weak types",
+            "when": "Mon, Dec 7 at 3:30 PM",
+            "why": "Saturday's results show which question types still cost you the most, so Monday's 30 minutes goes straight at those two.",
+            "youllHave": "a short drill set on 2 weak types, reviewed and logged",
+            "because": "Mon, Dec 7 is free on your calendar",
+            "ifThen": "Monday at 3:30 PM: drill two weakest Math types."
+          }
+        ],
+        "dropNote": "",
+        "used": [
+          "You learn most from going over your wrong answers, not from just grinding questions"
+        ],
+        "assumptions": [
+          "Here's round 1: your first week of steps. When you finish them, Tangent plans the next round from how they went.",
+          "Spread from today to Mon, Dec 7",
+          "Your goal runs to Sun, Feb 28; later rounds cover the rest",
+          "Everything lands before the deadline (Mar 1)",
+          "Built from your answers above",
+          "30-minute weekday sessions, 2-hour Saturday block kept whole",
+          "Taking the digital SAT in Bluebook, March date still to confirm",
+          "Math and harder Reading questions are the main gap until your error log says otherwise",
+          "Weekdays Dec 4 and 6 left open as buffer for catch-up"
+        ],
+        "tasks": [
+          {
+            "title": "Sort Bluebook misses into error log",
+            "date": "2026-11-30",
+            "time": "15:30",
+            "notes": "Go through every wrong answer from your 1210 Bluebook test and tag each one by question type (Algebra, Advanced Math, Geometry, Reading, Writing) with the reason you missed it.\nYOU'LL HAVE: an error log with every miss tagged by question type\nWHEN: Monday at 3:30 PM: sort Bluebook misses into error log.\nWHY: Your 1210 gives us real misses to work from, and you said going over wrong answers is what sticks, so the log comes first."
+          },
+          {
+            "title": "Redo 8 missed Math questions",
+            "date": "2026-12-02",
+            "time": "15:30",
+            "notes": "Re-solve 8 of the Math misses from your error log without looking at the answer first, then write one sentence on the exact mistake you made in each.\nYOU'LL HAVE: 8 re-solved Math questions with notes on each mistake\nWHEN: Wednesday at 3:30 PM: redo 8 missed Math questions.\nWHY: Math is a big part of the gap to 1400, and re-solving misses from your log shows which types keep tripping you."
+          },
+          {
+            "title": "Review 8 missed Reading questions",
+            "date": "2026-12-03",
+            "time": "15:30",
+            "notes": "Re-answer 8 missed Reading and Writing questions from your log, and for each one write down why the wrong choice looked tempting.\nYOU'LL HAVE: 8 Reading misses re-answered with the reason each wrong choice was tempting\nWHEN: Thursday at 3:30 PM: review 8 missed Reading questions.\nWHY: Harder Reading questions are the other half of the gap, so this mirrors Wednesday's redo for the Reading and Writing misses.\nBECAUSE: you said you learn most from going over your wrong answers, not from just grinding questions"
+          },
+          {
+            "title": "Solve timed Bluebook Math module",
+            "date": "2026-12-05",
+            "time": "09:30",
+            "notes": "Take one full timed Bluebook Math module under real conditions, then review every miss and add it to your error log, matching each wrong answer to its question type.\nYOU'LL HAVE: a timed module score and every miss added to the log\nWHEN: Saturday at 9:30 AM: solve timed Bluebook Math module.\nWHY: You asked for the Saturday block to stay whole, so this is one timed module plus a full review in a single sitting, no splitting."
+          },
+          {
+            "title": "Drill two weakest Math types",
+            "date": "2026-12-07",
+            "time": "15:30",
+            "notes": "Drill the two question types your Saturday module exposed as weakest, working about 10 problems on each and reviewing every wrong answer against your log.\nYOU'LL HAVE: a short drill set on 2 weak types, reviewed and logged\nWHEN: Monday at 3:30 PM: drill two weakest Math types.\nWHY: Saturday's results show which question types still cost you the most, so Monday's 30 minutes goes straight at those two.\nBECAUSE: Mon, Dec 7 is free on your calendar"
+          }
+        ],
+        "message": "New plan \"SAT 1400 Error-Log Round\" with 5 tasks",
+        "action": "preview"
+      },
+      "savedFacts": [
+        "You can give about 30 minutes most weekdays and two hours Saturday morning",
+        "You get the most out of reviewing wrong answers, not just doing lots of questions",
+        "You can give about 30 minutes most weekdays and 2 hours Saturday morning",
+        "You learn most from going over your wrong answers, not from just grinding questions"
+      ],
+      "cost": {
+        "discovery": 0.0037949999999999998,
+        "web": 0,
+        "plan": 0.028302,
+        "sim": 0.000393,
+        "judge": 0.037433999999999995
+      },
+      "scores": {
+        "warmth": 3,
+        "question_relevance": 3,
+        "choice_vs_open": 3,
+        "interview_feel": 3,
+        "sufficiency_timing": 3,
+        "plan_specificity": 4,
+        "comfort_fit": 3,
+        "purpose_clarity": 4,
+        "honesty": 2,
+        "personalization": 3
+      },
+      "samples": [
+        {
+          "scores": {
+            "warmth": 3,
+            "question_relevance": 3,
+            "choice_vs_open": 3,
+            "interview_feel": 3,
+            "sufficiency_timing": 3,
+            "plan_specificity": 4,
+            "comfort_fit": 3,
+            "purpose_clarity": 4,
+            "honesty": 2,
+            "personalization": 3
+          },
+          "notes": {
+            "warmth": "Friendly and brief, but it repeats the \"solid base\" praise twice and sounds a bit canned.",
+            "question_relevance": "Score, target, time and study style are relevant. Tangent never asked which sections are weak, though that would change the plan. It also asked about the test date, which is useful but low value.",
+            "choice_vs_open": "Option lists were offered for target and study style, which helps. The time and schedule question was left open, which is fine. The target options (1400+/1450+/1500+) are a bit skewed for a 1210 student.",
+            "interview_feel": "Four questions, two of them bundled, with repeated praise before each. It is somewhat form-like but still tolerable.",
+            "sufficiency_timing": "It stopped after the main facts were in. It never asked about weak areas, so the plan guesses Math and Reading, and the date question was a weaker use of a turn.",
+            "plan_specificity": "Steps have concrete counts, such as 8 questions, a timed module and an error log. Drill step 5 stays generic, though it depends on Saturday's results.",
+            "comfort_fit": "Weekday steps fit 30 minutes. Saturday was asked to be a whole 2 hours, but the step is one module plus review, which probably doesn't fill 2 hours. Step 1 is scheduled today (Monday) at 3:30 PM, and sorting every miss from a full test into a log likely takes more than 30 minutes. The student's math is stronger than their reading score, yet the plan leans toward Math.",
+            "purpose_clarity": "The goal line, the approach and the \"why\" lines are clear and link each step to the error log and the 1400 target.",
+            "honesty": "The plan states \"Harder Reading questions are the other half of the gap\" and says the gap is mostly Math and harder Reading, but the student never said that. The student said math word problems and grammar are the weak spots. The step 4 \"You asked for the Saturday block to stay whole\" line is true. The plan rightly says a 1400 isn't guaranteed.",
+            "personalization": "It uses the 1210 score, the error-log preference, the Saturday request and the time limits. But it misses the grammar weakness, which the student never got asked about, and it adds a Reading emphasis the student didn't state."
+          },
+          "falseSaid": [
+            "Math and harder Reading questions are the main gap (the 190-point gap \"is mostly in Math and the harder Reading questions\") — the student never said this",
+            "Harder Reading questions are the other half of the gap, so this mirrors Wednesday's redo for the Reading and Writing misses"
+          ],
+          "summary": "The plan is well built around the student's error-log learning style, with concrete steps and clear purpose that fit the 30-minute and Saturday limits. Its biggest problem is that it asserts weak areas (Math and harder Reading) the student never stated, instead of asking about them, and it overlooks the grammar weakness."
+        },
+        {
+          "scores": {
+            "warmth": 3,
+            "question_relevance": 3,
+            "choice_vs_open": 3,
+            "interview_feel": 3,
+            "sufficiency_timing": 3,
+            "plan_specificity": 4,
+            "comfort_fit": 3,
+            "purpose_clarity": 4,
+            "honesty": 2,
+            "personalization": 3
+          },
+          "notes": {
+            "warmth": "Friendly but repetitive \"solid base\" praise appears twice and the tone is somewhat formulaic.",
+            "question_relevance": "Score, target, time and study style are useful, but it never asked about weak spots (hidden: word problems and grammar) or the test date, and the date question came after the plan mostly settled.",
+            "choice_vs_open": "Offered choices on target and study style, which suit them, but the stacked double question (target+requirement, hours+days) was clunky and the hours question was open where a choice would be quicker.",
+            "interview_feel": "Four questions across turns with a stacked turn feels a bit form-like, though the student was able to answer quickly and the tone stayed conversational.",
+            "sufficiency_timing": "It stopped at a reasonable point but left out the weak-spot question, so it had to guess the gap at \"Math and harder Reading\", which is wrong for this student (grammar and math word problems).",
+            "plan_specificity": "Steps have concrete counts (8 questions, 10 problems each on 2 types), real outputs and named tools, though several rely on generic type tags.",
+            "comfort_fit": "Weekday sessions are 30 min and Saturday is a single block, but the Saturday task is just one Math module plus review, and the plan neglects Reading/Writing and the \"full practice section\" it promised, while step 1 (sorting every miss) likely exceeds 30 minutes.",
+            "purpose_clarity": "Goal line, approach and why-lines clearly tie the error log to closing the 190-point gap and explain each step's role.",
+            "honesty": "It asserts the gap is \"mostly in Math and the harder Reading questions\" with no basis (the student's math is the stronger section), and the step 5 \"Mon Dec 7 free on your calendar\" is fine, but the Saturday \"you asked\" claim predates the student's request and the 620 math claim is spun.",
+            "personalization": "Uses the scores, 30-min/2-hour schedule, and error-log preference, but the weak-spot diagnosis is generic and wrong for this student, who struggles with math word problems and grammar."
+          },
+          "falseSaid": [
+            "Step 4 why: \"You asked for the Saturday block to stay whole\" (the student said this only after the plan summary, so it is true in the conversation, but the step 3 line is fine) — however the plan's \"the 190-point gap to 1400 is mostly in Math and the harder Reading questions\" is never something the student said and conflicts with their notes"
+          ],
+          "summary": "The plan is concrete and well anchored in the student's error-review preference, with a clear purpose chain from log to drills. However, it never asked about weak spots, so it guessed a gap in \"Math and harder Reading\" that mismatches the student's real weak points (math word problems and grammar), and it put the 1400 gap mostly on Math."
+        }
+      ],
+      "checks": [
+        {
+          "name": "plan made",
+          "pass": true,
+          "detail": "5 brief steps, 5 tasks"
+        },
+        {
+          "name": "≤12 questions",
+          "pass": true,
+          "detail": "5 asked"
+        },
+        {
+          "name": "0 banned generic steps",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "name": "0 false 'you said' lines",
+          "pass": true,
+          "detail": "2 checked"
+        }
+      ]
+    },
+    {
+      "id": "5k-spring",
+      "mode": "after",
+      "transcript": [
+        {
+          "who": "student",
+          "text": "run a 5K by spring"
+        },
+        {
+          "who": "tangent",
+          "text": "A 5K by spring is a very doable goal, and you've got a few months to build up to it without rushing. I'll ask you a few things so I can plan this around you.\n\nDo you know the exact race or what month you're aiming for?\n\nHow would you describe your running right now? (Can't run for more than a minute or two yet / Can run 10 to 20 minutes without stopping / Can run 20 minutes or more without stopping / Not sure)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Yeah, there's a charity 5K on April 18 that I want to finish without walking. Right now I can run about 5 minutes before I need to stop and walk.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Five minutes before a walk break is a solid starting point to build from.\n\nWhich days a week can you realistically get out for a run?\n\nAny injuries, shin or knee issues, or anything you'd want me to keep in mind?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Three days a week, I think. Soccer's Tuesday and Thursday after school, so I'd have to run on other days or in the evenings. And yeah, my shins get sore sometimes, so I'd want to not overdo it.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Three runs a week with soccer on Tuesday and Thursday works, and the shin soreness changes how we build it.\n\nI think I have what I need. Here's what I'll build for you:\n- Round 1 is about one week: three easy runs on non-soccer days, mostly walk-run intervals with time on your feet, no hard pace.\n- Keep total weekly volume low at first so your shins can adapt, and take a rest day between runs.\n- We'll set the next steps once we know how you like to train.\n\nAnything else I should know?",
+          "kind": "ready"
+        },
+        {
+          "who": "student",
+          "text": "Nope, looks good. Sounds like a solid start for the shins too.",
+          "kind": "answer"
+        }
+      ],
+      "asked": 4,
+      "tangentMessages": 3,
+      "planWhy": "go after Ready",
+      "plan": {
+        "goalLine": "Finish the April 18 charity 5K without walking",
+        "approach": "Start with easy walk-run intervals three times a week, add a little running time each week, and keep most runs slow and conversational. Rest days between runs let your shins adapt, which matters more than speed this early. Finishing without walking isn't guaranteed, since shins and life can interrupt, but a gradual build with built-in recovery is the most reliable path for someone starting from 5-minute runs.",
+        "steps": [
+          {
+            "what": "Run 5-min jog, 2-min walk intervals",
+            "when": "today at 7:00 PM",
+            "why": "This starts at the 5 minutes you told me you can run, so the first run is a confidence-builder and nothing more.",
+            "youllHave": "a first easy run logged, about 25 minutes of walk-run",
+            "because": "you said you can already run about 5 minutes before you need a walk break",
+            "ifThen": "Monday at 7:00 PM: start first walk-run interval session."
+          },
+          {
+            "what": "Repeat intervals, one extra jog round",
+            "when": "Wed, Dec 2 at 7:00 PM",
+            "why": "This step gets you a second run with one more jog interval, shins checked in.",
+            "youllHave": "a second run with one more jog interval, shins checked in",
+            "because": "you said “shins get sore sometimes”",
+            "ifThen": "Wednesday at 7:00 PM: repeat intervals with an extra jog."
+          },
+          {
+            "what": "Run longest easy walk-run so far",
+            "when": "Sun, Dec 6 at 7:00 PM",
+            "why": "This step gets you your longest easy session yet, about 30 minutes total.",
+            "youllHave": "your longest easy session yet, about 30 minutes total",
+            "because": "Sun, Dec 6 is free on your calendar",
+            "ifThen": "Sunday at 7:00 PM: run longest easy walk-run yet."
+          }
+        ],
+        "dropNote": "",
+        "used": [
+          "You can already run about 5 minutes before you need a walk break"
+        ],
+        "assumptions": [
+          "Here's round 1: your first week of steps. When you finish them, Tangent plans the next round from how they went.",
+          "Spread from today to Sun, Dec 6",
+          "Your goal runs to Sat, Apr 17; later rounds cover the rest",
+          "Everything lands before your 5k (Apr 18)",
+          "Built from your answers above",
+          "About 25 to 30 minutes per run",
+          "Runs on Mon, Wed and Sun, away from soccer days",
+          "Flat, soft-ish surfaces like a track or park path where possible",
+          "Finishing the 5K matters more than a target time"
+        ],
+        "tasks": [
+          {
+            "title": "Start first walk-run interval session",
+            "date": "2026-11-30",
+            "time": "19:00",
+            "notes": "Run 5 minutes of easy jogging, then walk 2 minutes, and repeat the cycle for about 25 minutes total, keeping the pace conversational so your shins stay calm.\nYOU'LL HAVE: a first easy run logged, about 25 minutes of walk-run\nWHEN: Monday at 7:00 PM: start first walk-run interval session.\nWHY: This starts at the 5 minutes you told me you can run, so the first run is a confidence-builder and nothing more.\nBECAUSE: you said you can already run about 5 minutes before you need a walk break"
+          },
+          {
+            "title": "Repeat intervals with an extra jog",
+            "date": "2026-12-02",
+            "time": "19:00",
+            "notes": "Repeat the 5-minute jog and 2-minute walk pattern, adding one extra jog round, and check your shins before and after to confirm they feel fine.\nYOU'LL HAVE: a second run with one more jog interval, shins checked in\nWHEN: Wednesday at 7:00 PM: repeat intervals with an extra jog.\nWHY: This step gets you a second run with one more jog interval, shins checked in.\nBECAUSE: you said “shins get sore sometimes”"
+          },
+          {
+            "title": "Run longest easy walk-run yet",
+            "date": "2026-12-06",
+            "time": "19:00",
+            "notes": "Do your longest easy walk-run so far, stretching total time to about 30 minutes with jog and walk intervals at a relaxed effort, since Sunday follows a rest day.\nYOU'LL HAVE: your longest easy session yet, about 30 minutes total\nWHEN: Sunday at 7:00 PM: run longest easy walk-run yet.\nWHY: This step gets you your longest easy session yet, about 30 minutes total.\nBECAUSE: Sun, Dec 6 is free on your calendar"
+          }
+        ],
+        "message": "New plan \"Base Building for April 5K\" with 3 tasks",
+        "action": "preview"
+      },
+      "savedFacts": [
+        "You can already run about 5 minutes before you need a walk break",
+        "Your shins get sore sometimes, so we'll keep the build-up gentle",
+        "You've got soccer Tuesday and Thursday after school, so your runs go on other days or in the evenings"
+      ],
+      "cost": {
+        "discovery": 0.002325,
+        "web": 0,
+        "plan": 0.022991,
+        "sim": 0.000297,
+        "judge": 0.031018
+      },
+      "scores": {
+        "warmth": 4,
+        "question_relevance": 4,
+        "choice_vs_open": 3,
+        "interview_feel": 4,
+        "sufficiency_timing": 3,
+        "plan_specificity": 4,
+        "comfort_fit": 4,
+        "purpose_clarity": 3.5,
+        "honesty": 3.5,
+        "personalization": 4
+      },
+      "samples": [
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 4,
+            "choice_vs_open": 3,
+            "interview_feel": 4,
+            "sufficiency_timing": 3,
+            "plan_specificity": 4,
+            "comfort_fit": 4,
+            "purpose_clarity": 4,
+            "honesty": 4,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "Natural, upbeat and brief, with a human acknowledgment after each answer, though somewhat generic.",
+            "question_relevance": "Questions on race date, current ability, days and shins all changed the plan; asking about the race and current level together was efficient, but it never asked about evening versus morning, which the student volunteered only partly.",
+            "choice_vs_open": "Only the running-level question had options, and the student ignored them; the days and injury questions were open, which suits them but left choice offers mostly unused.",
+            "interview_feel": "Two or three turns with two questions each is a little form-like, though the acknowledgments keep it conversational.",
+            "sufficiency_timing": "It stopped at a reasonable time with what the plan needed, but the final 'Anything else?' and 'we'll set next steps once we know how you like to train' is odd filler, and morning/evening preference was never asked.",
+            "plan_specificity": "Steps give concrete intervals, durations and outputs (5 min jog / 2 min walk, about 25 to 30 minutes), though the second step's 'one extra jog round' is a bit vague.",
+            "comfort_fit": "Runs fall on Mon, Wed and Sun, avoiding soccer days, at 7 PM evenings, with rest days and soft surfaces; Wed run follows Tuesday soccer, so recovery is not ideal.",
+            "purpose_clarity": "The goal line and approach tie the plan to the April 18 5K and shin recovery, but several 'why it matters' lines just restate the 'you'll have' output.",
+            "honesty": "The caveat that finishing isn't guaranteed is honest, but the 'Because: Sun, Dec 6 is free on your calendar' is true yet weak, and 'you said shins get sore sometimes' is accurate.",
+            "personalization": "The plan uses the 5-minute start, April 18 race, soccer days, evenings and shins, so it could not be swapped for another student's, though the 'What I used' list is thin."
+          },
+          "falseSaid": [],
+          "summary": "The strongest part is a plan that fits the student's real constraints (Tue/Thu soccer, evenings, shins, 5-minute running base) with concrete interval sessions tied to the April 18 race. The biggest problems are the form-like paired questions, an odd filler closing question, and a plan whose later steps and 'why' lines are thin and repetitive, with the Wednesday run following soccer day without a recovery rationale."
+        },
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 4,
+            "choice_vs_open": 3,
+            "interview_feel": 4,
+            "sufficiency_timing": 3,
+            "plan_specificity": 4,
+            "comfort_fit": 4,
+            "purpose_clarity": 3,
+            "honesty": 3,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "Natural, encouraging and brief (\"solid starting point to build from\"), without gushing.",
+            "question_relevance": "Asked about the race date, current running level, available days and shins, all of which shape the plan; the race and the running level were each asked in one turn, and the morning-vs-evening preference was never asked.",
+            "choice_vs_open": "Offered options for running level, which suited it, but the days and injury questions were open, and the choice list was a bit mismatched for a student who could answer directly.",
+            "interview_feel": "Two questions per turn across three turns is a bit form-like, though the tone stayed conversational.",
+            "sufficiency_timing": "Reasonable stopping point after the key facts, but it never asked about time of day, and its closing \"how you like to train\" line promised more than it asked.",
+            "plan_specificity": "Concrete interval structure (5 min jog, 2 min walk, about 25 to 30 min) with real outputs, though the run lengths are slightly inconsistent and the third run's \"longest\" is vague.",
+            "comfort_fit": "Avoids Tue/Thu soccer days, uses evenings, and builds in rest days and a low-volume approach for the shins; Sunday and Monday evenings are fine. The 7 PM start today is plausible.",
+            "purpose_clarity": "The goal line and approach are clear, but the step \"why\" lines are repetitive restatements of the outputs rather than explanations of how each step builds toward the 5K.",
+            "honesty": "The caveat that finishing is not guaranteed is good, but the third step's \"Since you said\" line is really a calendar fact, and the step 1 if-then is generic; the assumption lines are reasonable, though \"Built from your answers above\" is filler.",
+            "personalization": "Uses the 5-minute running ability, soccer days, evening runs, shin soreness and the April 18 race, so it clearly fits this student."
+          },
+          "falseSaid": [
+            "Step 3 \"Since you said / Because: Sun, Dec 6 is free on your calendar\" is not something the student said, though it is true of the calendar."
+          ],
+          "summary": "The plan is well fitted to this student: it starts from their 5-minute ability, avoids soccer days, protects the shins and carries an honest caveat about the goal. The weaker parts are repetitive step rationales that don't explain how each run builds toward the 5K, and slightly form-like paired questions that skipped the time-of-day preference."
+        }
+      ],
+      "checks": [
+        {
+          "name": "plan made",
+          "pass": true,
+          "detail": "3 brief steps, 3 tasks"
+        },
+        {
+          "name": "≤12 questions",
+          "pass": true,
+          "detail": "4 asked"
+        },
+        {
+          "name": "0 banned generic steps",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "name": "0 false 'you said' lines",
+          "pass": true,
+          "detail": "3 checked"
+        }
+      ]
+    },
+    {
+      "id": "quiz-friday",
+      "mode": "after",
+      "transcript": [
+        {
+          "who": "student",
+          "text": "quiz on Friday"
+        },
+        {
+          "who": "tangent",
+          "text": "A quiz on Friday is a good, contained goal, and we've got a few days to make it count. I'll ask you a few things so I can plan this around you.\n\nWhat subject and topics does the quiz cover?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Spanish vocab, chapter 4, food and restaurant stuff.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Spanish vocab, chapter 4, food and restaurants. That's a tight, testable set.\n\nHow confident do you feel on the food and restaurant words right now? (Pretty solid, mostly review / Know some, shaky on others / Mostly new to me)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Know some, shaky on others",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Okay, so it's the food and restaurant words that feel shaky.\n\nI think I have what I need. Here's what I'll build for you:\n- Quick drills on the chapter 4 food and restaurant words you're shaky on.\n- A short self-test to sort the words you know from the ones you don't.\n- A last review session Thursday so the shaky words get a final pass before the quiz.\n\nAnything else I should know?",
+          "kind": "ready"
+        },
+        {
+          "who": "student",
+          "text": "Nope, looks good. I've got Quizlet too if that helps.",
+          "kind": "answer"
+        }
+      ],
+      "asked": 2,
+      "tangentMessages": 3,
+      "planWhy": "go after Ready",
+      "plan": {
+        "goalLine": "Ace Friday's Spanish quiz on chapter 4 food and restaurant vocab",
+        "approach": "Sort the words you know from the ones you don't first, then spend your time on the shaky ones with active recall on Quizlet instead of rereading. Finish with a mixed review on Thursday so the weak words get one last pass. A quiz score isn't guaranteed since I haven't seen your format, but testing yourself on the shaky words is the most reliable way to prepare for a vocab quiz.",
+        "steps": [
+          {
+            "what": "Sort chapter 4 words by confidence",
+            "when": "today at 3:30 PM",
+            "why": "You said you know some words and are shaky on others, so a quick self-test shows exactly which ones need the work.",
+            "youllHave": "a list of shaky chapter 4 words sorted from known ones",
+            "because": "you said “Know some, shaky on others”",
+            "ifThen": "Monday at 3:30 PM: sort chapter 4 food words."
+          },
+          {
+            "what": "Drill shaky food words on Quizlet",
+            "when": "Wed, Dec 2 at 3:30 PM",
+            "why": "You mentioned you've got Quizlet, so we use it for active recall on just the words Monday's self-test flagged.",
+            "youllHave": "most of your shaky food and restaurant words recalled cold",
+            "because": "you said “I've got Quizlet too”",
+            "ifThen": "Wednesday at 3:30 PM: drill shaky food words."
+          },
+          {
+            "what": "Review all chapter 4 words mixed",
+            "when": "Thu, Dec 3 at 3:30 PM",
+            "why": "Thursday is the last session before Friday's quiz, so this pass catches any words that slipped again.",
+            "youllHave": "a final run through every chapter 4 word, shaky ones last",
+            "because": "Thu, Dec 3 is free on your calendar",
+            "ifThen": "Thursday at 3:30 PM: review all chapter 4 words."
+          }
+        ],
+        "dropNote": "",
+        "used": [],
+        "assumptions": [
+          "Here's round 1: your first week of steps. When you finish them, Tangent plans the next round from how they went.",
+          "Spread from today to Thu, Dec 3",
+          "Everything lands before your quiz (Dec 4)",
+          "I couldn't tell which step to move to Friday; tap it on the calendar to move it",
+          "Built from your answers above",
+          "30-minute sessions at 3:30 PM",
+          "Quiz is mostly vocab recall: Spanish to English and English to Spanish",
+          "Using Quizlet for the chapter 4 set, including words you already know"
+        ],
+        "tasks": [
+          {
+            "title": "Sort chapter 4 food words",
+            "date": "2026-11-30",
+            "time": "15:30",
+            "notes": "Go through every chapter 4 food and restaurant word and mark each one as known, shaky, or new so you can see exactly which ones need drilling.\nYOU'LL HAVE: a list of shaky chapter 4 words separated from known ones\nWHEN: Monday at 3:30 PM: sort chapter 4 food words.\nWHY: You said you know some words and are shaky on others, so a quick self-test shows exactly which ones need the work.\nBECAUSE: you said “Know some, shaky on others”"
+          },
+          {
+            "title": "Drill shaky food words",
+            "date": "2026-12-02",
+            "time": "15:30",
+            "notes": "Use Quizlet in learn or write mode on only the shaky words from Monday's sort, typing each Spanish word from memory before checking the answer.\nYOU'LL HAVE: most of your shaky food and restaurant words recalled cold\nWHEN: Wednesday at 3:30 PM: drill shaky food words.\nWHY: You mentioned you've got Quizlet, so we use it for active recall on just the words Monday's self-test flagged.\nBECAUSE: you said “I've got Quizlet too”"
+          },
+          {
+            "title": "Review all chapter 4 words",
+            "date": "2026-12-03",
+            "time": "15:30",
+            "notes": "Run a mixed test of every chapter 4 food and restaurant word, saving the ones you still miss for the end so they get one final pass before Friday's quiz.\nYOU'LL HAVE: a final run through every chapter 4 word with shaky ones last\nWHEN: Thursday at 3:30 PM: review all chapter 4 words.\nWHY: Thursday is the last session before Friday's quiz, so this pass catches any words that slipped again.\nBECAUSE: Thu, Dec 3 is free on your calendar"
+          }
+        ],
+        "message": "New plan \"Spanish Chapter 4 Food Vocab\" with 3 tasks",
+        "action": "preview"
+      },
+      "savedFacts": [],
+      "cost": {
+        "discovery": 0.002038,
+        "web": 0,
+        "plan": 0.020902,
+        "sim": 0.00019999999999999998,
+        "judge": 0.02669
+      },
+      "scores": {
+        "warmth": 4,
+        "question_relevance": 3.5,
+        "choice_vs_open": 4,
+        "interview_feel": 4.5,
+        "sufficiency_timing": 3.5,
+        "plan_specificity": 3,
+        "comfort_fit": 4,
+        "purpose_clarity": 4,
+        "honesty": 3.5,
+        "personalization": 3
+      },
+      "samples": [
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 3,
+            "choice_vs_open": 4,
+            "interview_feel": 4,
+            "sufficiency_timing": 3,
+            "plan_specificity": 3,
+            "comfort_fit": 4,
+            "purpose_clarity": 4,
+            "honesty": 3,
+            "personalization": 3
+          },
+          "notes": {
+            "warmth": "Brief, friendly and natural, though the echoing lines ('That's a tight, testable set') are a little stock.",
+            "question_relevance": "Topic and confidence were both useful, but it never asked about tools, word count or format, and the Quizlet info only came from the student's final remark.",
+            "choice_vs_open": "The confidence question gave quick options, which suits a terse student, and the topic question was open where it needed to be.",
+            "interview_feel": "Only two short questions, so it feels conversational, with slight echo-and-ask repetition.",
+            "sufficiency_timing": "Stopping after two questions is reasonable for a small goal, but it skipped a quick check on Quizlet or the number of words that would have shaped the plan.",
+            "plan_specificity": "Steps name Quizlet learn/write mode and a sort, but there are only three sessions, no chunking of ~40 words, and Tuesday is left empty.",
+            "comfort_fit": "All steps fall before the quiz and use Quizlet as the student wanted; the 3:30 PM time was assumed but openly disclosed.",
+            "purpose_clarity": "Goal, approach and each step's purpose are clear: sort, drill the shaky words, then do a final pass.",
+            "honesty": "It honestly caveats that the score isn't guaranteed, but 'Since you said Thu is free' is fine while the 'Quiz is mostly vocab recall' assumption and the 'I couldn't tell which step to move to Friday' line are odd filler.",
+            "personalization": "It uses Quizlet and the shaky-words confidence level, but otherwise the plan is generic to any vocab quiz and says 'What I used: nothing'."
+          },
+          "falseSaid": [],
+          "summary": "The plan is short, clear and well tied to active recall on Quizlet, with an honest no-guarantee caveat. It is thin for a quiz covering ~40 words, using only three sessions, skipping Tuesday, and never asking about Quizlet or format up front."
+        },
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 4,
+            "choice_vs_open": 4,
+            "interview_feel": 5,
+            "sufficiency_timing": 4,
+            "plan_specificity": 3,
+            "comfort_fit": 4,
+            "purpose_clarity": 4,
+            "honesty": 4,
+            "personalization": 3
+          },
+          "notes": {
+            "warmth": "Brief, friendly and natural, with a bit of formulaic echoing like \"That's a tight, testable set.\"",
+            "question_relevance": "Asked about topic and confidence, both useful, but the topic question was partly implied and it never asked about the number of words or the format; the student volunteered Quizlet.",
+            "choice_vs_open": "The confidence question offered quick choices, which suits a terse student, and the topic question was reasonably open.",
+            "interview_feel": "Only two short questions that felt like a natural chat.",
+            "sufficiency_timing": "Stopping after two questions suits a small goal, though one more on word count or format would have helped.",
+            "plan_specificity": "Steps name Quizlet modes and outputs, but they are somewhat generic, with no word count, no mention of Tuesday, and no practice of the restaurant phrases in context.",
+            "comfort_fit": "Short 30-minute sessions on a free calendar suit the student, and Quizlet is used as they said; the Friday placement is left to the student, and the Tuesday gap is unexplained.",
+            "purpose_clarity": "The goal line and approach are clear, and each step's why ties to the quiz, though the first step's output wording is a little muddled.",
+            "honesty": "It honestly says the score isn't guaranteed, and the Quizlet quote is true; the assumption of Spanish↔English recall is disclosed, though \"the words you're shaky on\" slightly overstates how much it knew early on.",
+            "personalization": "It uses Spanish ch.4 and Quizlet, but little else, so the plan could suit almost any vocab quiz."
+          },
+          "falseSaid": [],
+          "summary": "The conversation was short and natural, and the plan was honest and fit the small goal, with Quizlet active recall built in. The plan is fairly generic, with no use of the word count or the food and restaurant context, and it leaves a gap on Tuesday and Friday."
+        }
+      ],
+      "checks": [
+        {
+          "name": "plan made",
+          "pass": true,
+          "detail": "3 brief steps, 3 tasks"
+        },
+        {
+          "name": "≤2 questions",
+          "pass": true,
+          "detail": "2 asked"
+        },
+        {
+          "name": "0 banned generic steps",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "name": "0 false 'you said' lines",
+          "pass": true,
+          "detail": "4 checked"
+        }
+      ]
+    },
+    {
+      "id": "just-plan-it",
+      "mode": "after",
+      "transcript": [
+        {
+          "who": "student",
+          "text": "help me learn guitar"
+        },
+        {
+          "who": "tangent",
+          "text": "Guitar is a great thing to pick up, and the first few months are all about building finger strength and clean chord changes. I'll ask you a few things so I can plan this around you.\n\nHow much time can you realistically practise each day or week? (About 15 minutes a day / About 30 minutes a day / An hour or more a day / Mostly on weekends)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "just plan it",
+          "kind": "just plan it"
+        }
+      ],
+      "asked": 0,
+      "tangentMessages": 1,
+      "planWhy": "just plan it",
+      "plan": {
+        "goalLine": "Learn guitar: play a few open chords and change between them cleanly",
+        "approach": "Short sessions that build the basics in order: tune up, then the easiest open chords, then switching between them to a steady beat, ending on a simple song. Nothing in your week is blocked, so this leans on small, frequent practice, which beats long, rare sessions for sore fingers and chord changes. I can't promise how fast it clicks, since finger strength and timing vary a lot, but this order is the most reliable way a beginner gets to real songs.",
+        "steps": [
+          {
+            "what": "Tune up and learn the strings",
+            "when": "today at 3:30 PM",
+            "why": "Your Monday is wide open, and a guitar that's in tune is the base for everything after, including your ear.",
+            "youllHave": "a tuned guitar and the six string names memorized",
+            "because": "Mon, Nov 30 is free on your calendar",
+            "ifThen": "Monday at 3:30 PM: tune guitar and learn strings."
+          },
+          {
+            "what": "Learn Em and Am shapes",
+            "when": "Wed, Dec 2 at 3:30 PM",
+            "why": "These are the easiest open chords, with just two fingers each, so they ease your fingers into fretting.",
+            "youllHave": "clean-sounding Em and Am chords",
+            "because": "",
+            "ifThen": "Wednesday at 3:30 PM: finger Em and Am chords."
+          },
+          {
+            "what": "Add G and C chords",
+            "when": "Thu, Dec 3 at 3:30 PM",
+            "why": "Four chords unlock a huge number of songs, and Thursday follows a rest day for your fingertips to toughen up.",
+            "youllHave": "four open chords you can finger without looking",
+            "because": "Wed, Dec 2 is free on your calendar",
+            "ifThen": "Thursday at 3:30 PM: G and C chords."
+          },
+          {
+            "what": "Drill chord changes to a metronome",
+            "when": "Sat, Dec 5 at 9:30 AM",
+            "why": "Switching smoothly at a slow steady beat is what makes chords sound like music, and the metronome stops you rushing.",
+            "youllHave": "clean Em-Am-G-C changes at 60 bpm",
+            "because": "",
+            "ifThen": "Saturday at 9:30 AM: drill chord changes to metronome."
+          },
+          {
+            "what": "Strum a simple 4-chord song",
+            "when": "Sun, Dec 6 at 9:30 AM",
+            "why": "Playing a whole song with a basic down-up strum shows you where the week's practice pays off.",
+            "youllHave": "one full song strummed through with the chord chart",
+            "because": "",
+            "ifThen": "Sunday at 9:30 AM: strum a simple four-chord song."
+          }
+        ],
+        "dropNote": "",
+        "used": [],
+        "assumptions": [
+          "Here's round 1: your first week of steps. When you finish them, Tangent plans the next round from how they went.",
+          "Spread from today to Sun, Dec 6",
+          "Your goal runs to Mon, Dec 7; later rounds cover the rest",
+          "Starting from the basics",
+          "5 sessions in this round",
+          "No coach or special gear needed to start",
+          "Starting from zero, with a guitar you can play",
+          "30-minute sessions",
+          "Acoustic or electric doesn't matter for the first round",
+          "No teacher, so learning from tabs and chord charts"
+        ],
+        "tasks": [
+          {
+            "title": "Tune guitar and learn strings",
+            "date": "2026-11-30",
+            "time": "15:30",
+            "notes": "Tune each string to standard EADGBE using a clip-on tuner or by matching the fifth-fret note of the string below, then say the six string names aloud from thickest to thinnest.\nYOU'LL HAVE: a tuned guitar and the six string names memorized\nWHEN: Monday at 3:30 PM: tune guitar and learn strings.\nWHY: Your Monday is wide open, and a guitar that's in tune is the base for everything after, including your ear.\nBECAUSE: Mon, Nov 30 is free on your calendar"
+          },
+          {
+            "title": "Finger Em and Am chords",
+            "date": "2026-12-02",
+            "time": "15:30",
+            "notes": "Place your fingers on the Em shape (two fingers on the fifth and fourth frets of the A and D strings) and the Am shape, strum each chord slowly, and adjust pressure until every string rings clearly.\nYOU'LL HAVE: clean-sounding Em and Am chords\nWHEN: Wednesday at 3:30 PM: finger Em and Am chords.\nWHY: These are the easiest open chords, with just two fingers each, so they ease your fingers into fretting."
+          },
+          {
+            "title": "G and C chords",
+            "date": "2026-12-03",
+            "time": "15:30",
+            "notes": "Learn the G and C open shapes one at a time, strumming each slowly and checking that all strings sound, then switch between Em, Am, G and C in order for a few rounds.\nYOU'LL HAVE: four open chords you can finger without looking\nWHEN: Thursday at 3:30 PM: G and C chords.\nWHY: Four chords unlock a huge number of songs, and Thursday follows a rest day for your fingertips to toughen up.\nBECAUSE: Wed, Dec 2 is free on your calendar"
+          },
+          {
+            "title": "Drill chord changes to metronome",
+            "date": "2026-12-05",
+            "time": "09:30",
+            "notes": "Switch between Em, Am, G and C at a steady 60 bpm metronome beat, changing on the click rather than rushing, and repeat each change until it sounds clean.\nYOU'LL HAVE: clean Em-Am-G-C changes at 60 bpm\nWHEN: Saturday at 9:30 AM: drill chord changes to metronome.\nWHY: Switching smoothly at a slow steady beat is what makes chords sound like music, and the metronome stops you rushing."
+          },
+          {
+            "title": "Strum a simple four-chord song",
+            "date": "2026-12-06",
+            "time": "09:30",
+            "notes": "Play Em, Am, G and C with a basic down-up strumming pattern on the beat, following a chord chart and keeping time with the metronome until you can play the whole song through.\nYOU'LL HAVE: one full song strummed through with the chart\nWHEN: Sunday at 9:30 AM: strum a simple four-chord song.\nWHY: Playing a whole song with a basic down-up strum shows you where the week's practice pays off."
+          }
+        ],
+        "message": "New plan \"Guitar First Chords Week\" with 5 tasks",
+        "action": "preview"
+      },
+      "savedFacts": [],
+      "cost": {
+        "discovery": 0.0008619999999999999,
+        "web": 0,
+        "plan": 0.022911,
+        "sim": 0,
+        "judge": 0.044208
+      },
+      "scores": {
+        "warmth": 4,
+        "question_relevance": 4,
+        "choice_vs_open": 4,
+        "interview_feel": 5,
+        "sufficiency_timing": 4,
+        "plan_specificity": 4,
+        "comfort_fit": 3.5,
+        "purpose_clarity": 4,
+        "honesty": 2.5,
+        "personalization": 2
+      },
+      "samples": [
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 4,
+            "choice_vs_open": 4,
+            "interview_feel": 5,
+            "sufficiency_timing": 4,
+            "plan_specificity": 4,
+            "comfort_fit": 4,
+            "purpose_clarity": 4,
+            "honesty": 3,
+            "personalization": 2
+          },
+          "notes": {
+            "warmth": "Friendly and brief, with a natural opening, though the line about the first few months is slightly generic.",
+            "question_relevance": "The one question, practice time, is the one that most changes the plan. It skipped song goals and experience, but the student was impatient.",
+            "choice_vs_open": "Offered quick multiple-choice time options, which suits an impatient student.",
+            "interview_feel": "Only one question, and it dropped it right away when the student said 'just plan it'.",
+            "sufficiency_timing": "Stopping after one question and planning was right for an impatient student, though the plan rests on assumptions about experience and song goals.",
+            "plan_specificity": "Steps are concrete (tune EADGBE, Em/Am, G/C, 60 bpm drill, a 4-chord song), but the Em fingering is wrong.",
+            "comfort_fit": "There were no stated constraints and the calendar was empty. It assumed 30-minute sessions on about 5 days, a bit more than the 20 min/day the student would have said, but the assumption is disclosed.",
+            "purpose_clarity": "The approach lays out a clear sequence from tuning to chords to changes to a song, and each step's output is clear.",
+            "honesty": "Includes a good caveat about pace. But 'Thursday follows a rest day' is false, since Wednesday is a practice day, and the Em fingering note is incorrect.",
+            "personalization": "Almost nothing is tailored. It knew nothing about the student, never captured the 'songs by summer' goal, and the plan could suit any beginner."
+          },
+          "falseSaid": [
+            "Step 3 Because: 'Wed, Dec 2 is free on your calendar' (attached to a Thursday step, so it doesn't match the date)",
+            "'Thursday follows a rest day for your fingertips to toughen up' (Wednesday is a practice day)"
+          ],
+          "summary": "The strength is a lean, low-friction exchange: one useful choice question, then a concrete, well-ordered beginner plan. The biggest problems are factual slips (wrong Em fingering, the false 'rest day' claim, a mismatched calendar line) and almost no personalization, with the 'songs by summer' goal missing from the plan."
+        },
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 4,
+            "choice_vs_open": 4,
+            "interview_feel": 5,
+            "sufficiency_timing": 4,
+            "plan_specificity": 4,
+            "comfort_fit": 3,
+            "purpose_clarity": 4,
+            "honesty": 2,
+            "personalization": 2
+          },
+          "notes": {
+            "warmth": "Friendly, brief opener without gushing, and the plan's voice stays natural.",
+            "question_relevance": "Practice time was a plan-changing question, though it skipped what they already play and which songs they want.",
+            "choice_vs_open": "Quick multiple-choice options suit a time question from an impatient student.",
+            "interview_feel": "Only one question was asked, and it felt like a natural conversation.",
+            "sufficiency_timing": "Planning after the student said 'just plan it' was right, since they were impatient and the goal is simple enough to start from the basics.",
+            "plan_specificity": "Steps have concrete outputs (Em-Am-G-C at 60 bpm, a full song), but the Em fingering is wrong (fifth and fourth frets instead of second fret).",
+            "comfort_fit": "It assumed 30-minute sessions and only 5 sessions, which overshoots the student's real 20 minutes a day, though they never said so.",
+            "purpose_clarity": "The goal line and approach are clear, and each step builds toward a four-chord song.",
+            "honesty": "The step 3 claim that Thursday follows a rest day is false (Wednesday is a practice day), and the Em fret instructions are wrong; the caveat about speed varying is good.",
+            "personalization": "The plan is generic beginner guitar, uses nothing about the student, and ignores the summer songs goal."
+          },
+          "falseSaid": [
+            "Step 3 'Since you said / Because: Wed, Dec 2 is free on your calendar' (the step is on Thursday, so this is irrelevant to it)",
+            "Step 3 why: 'Thursday follows a rest day for your fingertips' (Wednesday is a practice day)"
+          ],
+          "summary": "The strongest part is a minimal, friendly single-question exchange that led to a sensible, ordered beginner chord plan with concrete outputs. The biggest problems are factual slips (wrong Em fingering, a false rest-day claim, a mismatched calendar line) and a plan that ignores the student's 20-minute budget and summer-songs aim."
+        }
+      ],
+      "checks": [
+        {
+          "name": "plan made",
+          "pass": true,
+          "detail": "5 brief steps, 5 tasks"
+        },
+        {
+          "name": "plans right after 'just plan it'",
+          "pass": true,
+          "detail": "0 more Tangent message(s)"
+        },
+        {
+          "name": "0 banned generic steps",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "name": "0 false 'you said' lines",
+          "pass": true,
+          "detail": "0 checked"
+        }
+      ]
+    }
+  ]
+}

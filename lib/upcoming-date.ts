@@ -25,9 +25,9 @@ const ORDINAL: [string, number][] = [
  * 1st ("in May"). Overnight 2 (Maya sim): only full month names were read,
  * so "Thu Dec 17" fell back to a one-week plan.
  */
-export function findMonthDates(text: string): { month: number; day: number; position: number }[] {
+export function findMonthDates(text: string): { month: number; day: number; position: number; explicit: boolean }[] {
   const s = text.toLowerCase();
-  const out: { month: number; day: number; position: number }[] = [];
+  const out: { month: number; day: number; position: number; explicit: boolean }[] = [];
   for (const m of Array.from(s.matchAll(MONTH_WORD))) {
     const word = m[1];
     const at = m.index ?? 0;
@@ -39,7 +39,7 @@ export function findMonthDates(text: string): { month: number; day: number; posi
     if (word === "may" && !num && !ord && !/\b(in|by|of|until|till|before|early|mid|late|end of)\s+$/.test(before)) continue;
     const day = num ? Number(num[1]) : ord ? ord[1] : 1;
     if (day < 1 || day > 31) continue;
-    out.push({ month: MONTH_INDEX[word.slice(0, 3)], day, position: at });
+    out.push({ month: MONTH_INDEX[word.slice(0, 3)], day, position: at, explicit: Boolean(num || ord) });
   }
   return out;
 }

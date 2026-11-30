@@ -15,7 +15,7 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
 });
 
 void (import("./rounds") as Promise<typeof import("./rounds")>).then(
-  ({ roundStepCount, roundDates, statedCapacity, withOutcome, outcomeFromNotes, notesWithoutOutcome, roundOf, withRound, roundChip, reviewDue, roundSummary, roundSteps, checkInsFromCodes }) => {
+  ({ roundStepCount, roundDates, statedCapacity, capMinutes, withOutcome, outcomeFromNotes, notesWithoutOutcome, roundOf, withRound, roundChip, reviewDue, roundSummary, roundSteps, checkInsFromCodes }) => {
 test("roundStepCount: 3 to 6 steps, fewer for long steps, never more than days", () => {
   assert.equal(roundStepCount(7), 5);
   assert.equal(roundStepCount(7, 20), 6, "Round 7 3.3: never more than 6");
@@ -35,6 +35,14 @@ test("Round 7 3.3: stated capacity sizes round 1", () => {
   assert.equal(roundStepCount(7, null, 2), 3, "twice a week still gets the 3-step minimum");
   assert.equal(roundStepCount(7, null, 7), 6, "every day is capped at 6");
   assert.equal(roundStepCount(7, null, 4), 4);
+});
+
+test("Round 7 Phase 4: '40 minutes on weeknights' is a session cap, and steps keep to it", () => {
+  assert.equal(statedCapacity("about 40 minutes on weeknights after dinner, weekends are free").minutes, 40);
+  assert.equal(statedCapacity("a 20 minute quiz on friday").minutes, null, "a quiz length is not their capacity");
+  assert.equal(capMinutes("Set a timer for 45 minutes and solve a mixed set.\nTIME: 45 mins", 40), "Set a timer for 40 minutes and solve a mixed set.\nTIME: 40 mins");
+  assert.equal(capMinutes("A 30-minute set.\nTIME: 30 mins", 40), "A 30-minute set.\nTIME: 30 mins");
+  assert.equal(capMinutes("TIME: 45 mins", null), "TIME: 45 mins");
 });
 
 test("roundDates: about a week from the start, never past the goal's end", () => {

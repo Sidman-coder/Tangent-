@@ -126,7 +126,7 @@ You may use a better slot key when the goal needs one (e.g. "units", "camera", "
 ${input.domainBrief ? `\nWHAT THIS TOPIC USUALLY INVOLVES (use it to make questions specific, e.g. name the real units):\n${input.domainBrief}\n` : ""}
 Return:
 - size: small (one quiz, one assignment, a few days: ${sizes.small.min}–${sizes.small.max} questions), medium (a test, a skill, an account: ${sizes.medium.min}–${sizes.medium.max}), big (a wedding, a science fair build, SAT prep, starting a club: ${sizes.big.min}–${sizes.big.max}).
-- lead: ${input.afterReady ? "one short sentence acknowledging what they just added." : input.state.answers.length === 0 ? "one warm, specific sentence about their goal (no question, no plan)." : "one short, warm sentence reacting to their last answer with a specific detail (no question). Vary it; don't start with \"Got it\" every time."}
+- lead: ${input.afterReady ? "one short sentence acknowledging exactly what they just added and what it changes (e.g. \"Saturdays are out, so the long session moves to Sunday.\"). The summary below is updated with it." : input.state.answers.length === 0 ? "one warm, specific sentence about their goal (no question, no plan)." : "one short sentence reacting ONLY to the new detail in their last answer (no question). Never restate the goal or an earlier answer, never praise the goal again, and never reuse an opener or praise word from an earlier turn (\"Love that\", \"Smart\", \"Got it\"). Plain is fine: \"Three evenings works.\""}
 - slots: every slot above, each with status: known (already in their context or the goal's words), answered (they told you in this conversation), skipped (they skipped it), assume (fine to default; say the default in value), open (still worth asking). value = what you know or the default.
 - learned: facts from their LATEST answer only, in second person ("You're shy on camera"). about = "person" for how they work, their comfort, personality, schedule or life; "goal" for facts only about this goal. Nothing sensitive (health details, family conflict, money troubles). [] when nothing new.
 - confidence: 0 to 1, how sure you are you could plan this well for them right now.
@@ -134,8 +134,9 @@ Return:
   Each: slot, text (one short, friendly question ending in "?", without the options), kind and choices:
   - "choice" when the answers are few or known (2–5 choices, short, the likely real options, e.g. the actual units of the course).
   - "choice+other" when there are common answers but theirs might differ (2–5 choices; "something else" is added for you).
-  - "open" when the answer is personal, creative or unknown (choices []).`}
-- summary: 2 or 3 short lines of what you'd build for them right now, specific (what each part of round 1 is), using what they said.
+  - "open" when the answer is personal, creative or unknown (choices []).
+  Ask every open must-have slot (the date, the time they have each week) before any nice-to-have.`}
+- summary: 2 or 3 short lines of what you'd build for them right now, specific (what each part of round 1 is), using what they said. Round 1 is about one week: promise only what fits in it. Never name a weekday, a date, a deadline or a number of sessions they didn't give you, and never promise later weeks or rounds.
 - assumptions: 0–4 short defaults for slots you'd have to assume ("45-minute sessions", "starting from the basics").
 
 WHAT YOU ALREADY KNOW ABOUT THEM (never ask any of this again):
@@ -158,11 +159,16 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
     },
     { format: { type: "json_schema", schema: SCHEMA } as Anthropic.JSONOutputFormat, label: "discover" }
   );
-  if (!r.ok) return null;
+  if (!r.ok) {
+    console.warn(`[discovery] call failed: ${r.status} ${r.error}`);
+    return null;
+  }
   let json: Record<string, unknown>;
   try {
     json = JSON.parse(messageText(r.message)) as Record<string, unknown>;
   } catch {
+    // Round 7 Phase 4: a cut-off JSON reply was a silent "discovery unavailable".
+    console.warn(`[discovery] unreadable JSON (stop: ${r.message.stop_reason})`);
     return null;
   }
   const size: GoalSize = hinted ?? (json.size === "small" || json.size === "big" ? json.size : "medium");
@@ -194,7 +200,7 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
   // Saved through the fact path (sensitive and vague facts are refused there).
   // Person facts are global; goal facts only on an existing project (D11).
   if (input.state.answers.length > 0) void saveLearned(learned, input.projectId ?? null);
-  const message = composeMessage(decision, { lead: clip(json.lead, 240), firstTurn: input.state.answers.length === 0, questions: decision === "ask" ? questions : [], summary });
+  const message = composeMessage(decision, { lead: clip(json.lead, 240), firstTurn: input.state.answers.length === 0, questions: decision === "ask" ? questions : [], summary, updated: input.afterReady });
   return {
     decision,
     size,

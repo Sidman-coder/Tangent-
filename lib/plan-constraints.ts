@@ -23,6 +23,12 @@ export type PlanConstraints = {
   deadline: Deadline | null;
   /** "nothing after 11pm": minutes since midnight, or null. */
   latestEnd: number | null;
+  /** Round 7: weekdays taken without a time ("soccer Tue and Thu after school"). */
+  busyDays: number[];
+  /** Round 7: the weekdays they said work ("Mon/Wed/Fri works for me"); [] when unsaid. */
+  days: number[];
+  /** Round 7: the hours they said work ("only evenings"), or null when unsaid. */
+  windows: { start: number; end: number }[] | null;
 };
 
 const DAY_WORD = "(?:sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)(?:days?|nesdays?|sdays?|rsdays?|urdays?|days?)?";
@@ -61,7 +67,8 @@ function weekdayWord(word: string): number | null {
 export function daysOf(spec: string): number[] {
   const s = spec.toLowerCase().trim();
   if (/^weekends?$/.test(s)) return [6, 0];
-  if (s === "weekdays") return [1, 2, 3, 4, 5];
+  if (s === "weekdays" || s === "weeknights") return [1, 2, 3, 4, 5];
+  if (s === "school nights") return [0, 1, 2, 3, 4];
   if (/^(every\s*day|daily)$/.test(s)) return [0, 1, 2, 3, 4, 5, 6];
   const out: number[] = [];
   const parts = s.split(/(\s*(?:-|–|—|to|through|thru)\s*|\s*(?:\/|,|&|and|or)\s*)/);
@@ -192,7 +199,8 @@ export function latestEndFrom(text: string): number | null {
   return hour * 60 + Number(m[2] ?? 0);
 }
 
-const EVENT = "(test|exam|final|midterm|quiz|presentation|recital|tryouts?|audition|interview)";
+// Round 7: races, weddings and fairs on a date are deadlines too ("the charity 5K is April 18").
+const EVENT = "(test|exam|final|midterm|quiz|presentation|recital|tryouts?|audition|interview|race|5k|10k|marathon|wedding|fair|competition|tournament|concert|showcase)";
 const DUE = "(due|deadline|before|by|until|ready|submit)";
 
 function labelOfEvent(word: string): string {
@@ -214,7 +222,19 @@ function nextWeekday(today: string, weekday: number): string {
  */
 export function deadlineFrom(text: string, today: string): Deadline | null {
   const s = text.toLowerCase();
-  for (const d of findMonthDates(s)) {
+  const dates = findMonthDates(s);
+  for (const found of dates) {
+    // Round 7 loop 3 (D62): "the SAT in March … It's Saturday, March 13": a bare
+    // month takes the day they gave for that month anywhere else.
+    const d = found.explicit ? found : dates.find((o) => o.explicit && o.month === found.month) ?? found;
+    if (d !== found) {
+      const before = s.slice(Math.max(0, found.position - 30), found.position);
+      if (new RegExp(`\\b${EVENT}\\b[^.;\\n]*$`).test(before) || new RegExp(`\\b${DUE}\\b[^.;\\n]*$`).test(before)) {
+        const word = new RegExp(`\\b${EVENT}\\b[^.;\\n]*$`).exec(before)?.[1] ?? new RegExp(`\\b${DUE}\\b[^.;\\n]*$`).exec(before)?.[1] ?? "due";
+        const date = upcomingYmd(today, d.month, d.day);
+        if (date > today) return { date, label: labelOfEvent(word) };
+      }
+    }
     const before = s.slice(Math.max(0, d.position - 30), d.position);
     const after = s.slice(d.position, d.position + 30);
     const word =
@@ -234,13 +254,152 @@ export function deadlineFrom(text: string, today: string): Deadline | null {
     const wd = weekdayWord(pick.day);
     return wd === null ? null : nextWeekday(today, wd);
   })();
-  return date ? { date, label: labelOfEvent(pick.word) } : null;
+  if (!date) return null;
+  // Round 7 loop 3 (D62): "a week from this friday", "next week friday", "the friday after next".
+  const at = s.indexOf(pick.day.toLowerCase(), near ? near.index : far ? far.index : due!.index);
+  const around = s.slice(Math.max(0, at - 24), at + pick.day.length + 12);
+  const later = new RegExp(`\\b(?:a|one)\\s+week\\s+(?:from|after)\\s+(?:this\\s+|next\\s+)?${pick.day}|\\bnext\\s+week\\s+(?:on\\s+)?${pick.day}|\\b${pick.day}\\s+after\\s+next\\b`, "i").test(around);
+  return { date: later ? addDaysYMD(date, 7) : date, label: labelOfEvent(pick.word) };
+}
+
+// ─── Round 7 Phase 4: days and hours from the student's own words ──────────
+
+const DAY_ONLY = new RegExp(`\\b(weekends?|weekdays|weeknights|school nights|${DAY_WORD}(?:${DAY_SEP}${DAY_WORD})*)\\b`, "gi");
+const NEG = /\b(?:no|not|never|can'?t|cannot|don'?t|hate|impossible|hard|tough|rough|bad|isn'?t|aren'?t|busy|worst)\b/i;
+const GOOD_DAYS = /\b(?:works?(?:\s+(?:best|better|well|great))?(?:\s+for\s+me)?|is\s+best|are\s+best|best\s+days?|prefer|i'?m\s+free|free\s+on|good\s+for\s+me|i\s+can\s+do|(?:are|is|'re)\s+(?:mostly\s+|usually\s+|pretty\s+|wide\s+)?(?:free|open))\b/i;
+const EVENT_RE = new RegExp(`\\b${EVENT}\\b|\\b${DUE}\\b`, "i");
+const fresh = (re: RegExp) => new RegExp(re.source, re.flags);
+/** "those are basically out", "weekdays are packed": days the student called taken. */
+const OUT = /\b(?:are|is|'re|'s)\s+(?:basically\s+|pretty\s+much\s+|totally\s+|mostly\s+|all\s+|kind\s+of\s+)?(?:out|taken|booked|full|packed|slammed|gone)\b/i;
+/** "30 min on weekdays", "2 hours Saturday morning": a session length on a day offers that day. */
+const LENGTH_ON = /\b\d+(?:\.\d+)?\s*(?:min(?:ute)?s?|hours?|hrs?)\s+(?:on\s+|every\s+|each\s+|a\s+)?$/i;
+
+/** "Soccer's Tuesday and Thursday after school", "I work Saturdays": weekdays
+ *  taken by something with no hours given. A day with hours is a busy window
+ *  (busyWindows); a test day or a study day is not busy. */
+export function busyDays(text: string): number[] {
+  const out: number[] = [];
+  for (const sentence of text.split(/[.;!?\n]+/)) {
+    if (fresh(PAIR).test(sentence)) continue;
+    for (const m of Array.from(sentence.matchAll(DAY_ONLY))) {
+      const before = sentence.slice(0, m.index ?? 0);
+      const act = lastMatch(ACTIVITY, before) ?? lastMatch(CUE, before);
+      if (!act) {
+        // "Mon/Wed/Fri I've got school and swim practice till 6, so those are basically out."
+        const after = sentence.slice((m.index ?? 0) + m[0].length).split(/\b(?:but|though|except)\b/i)[0];
+        const clause = after.split(/,|\bso\b/i)[0];
+        const taken = (fresh(ACTIVITY).test(clause) && !fresh(USE).test(clause)) || OUT.test(after);
+        if (taken) for (const d of daysOf(m[1])) if (!out.includes(d)) out.push(d);
+        continue;
+      }
+      const use = lastMatch(USE, before);
+      if (use && use.index > act.index) continue;
+      if (EVENT_RE.test(before.slice(act.index + act.text.length))) continue;
+      for (const d of daysOf(m[1])) if (!out.includes(d)) out.push(d);
+    }
+  }
+  return out.length >= 5 ? [] : out;
+}
+
+/** "Evening runs on Mon/Wed/Fri works for me", "weekends work best": the
+ *  weekdays they said suit them. A deadline day ("test Friday") never counts. */
+export function statedDays(text: string): number[] {
+  const out: number[] = [];
+  for (const sentence of text.split(/[.;!?\n]+/)) {
+    if (NEG.test(sentence) || EVENT_RE.test(sentence)) continue;
+    if (GOOD_DAYS.test(sentence)) {
+      // "weekends work best": the "work" there is not a job.
+      if (fresh(ACTIVITY).test(sentence.replace(GOOD_DAYS, " "))) continue;
+      for (const m of Array.from(sentence.matchAll(DAY_ONLY))) for (const d of daysOf(m[1])) if (!out.includes(d)) out.push(d);
+      continue;
+    }
+    // Round 7 loop 3 (D62): "About 30 min on weekdays, and 2 hours Saturday morning."
+    const offered = Array.from(sentence.matchAll(DAY_ONLY)).filter((m) => LENGTH_ON.test(sentence.slice(0, m.index ?? 0)));
+    if (offered.length && !fresh(ACTIVITY).test(sentence)) for (const m of offered) for (const d of daysOf(m[1])) if (!out.includes(d)) out.push(d);
+  }
+  return out.length >= 7 ? [] : out;
+}
+
+const EVENING = /\b(?:evenings?|after\s+dinner|at\s+night|nights|weeknights?|tonight)\b/i;
+const MORNING = /\b(?:mornings?|before\s+school)\b/i;
+const AFTER_SCHOOL = /\bafter\s+school\b/i;
+const HOURS = { evening: { start: 19 * 60, end: 22 * 60 }, morning: { start: 6 * 60, end: 9 * 60 }, afterSchool: { start: 15 * 60, end: 18 * 60 } };
+
+/** "I can only run in the evenings since mornings are impossible": the hours
+ *  they said work, or null. A busy activity's time ("soccer after school") is
+ *  not a preference; "no mornings" alone means after school or evening. */
+export function statedWindows(text: string): { start: number; end: number }[] | null {
+  const good = new Set<keyof typeof HOURS>();
+  const bad = new Set<keyof typeof HOURS>();
+  for (const sentence of text.split(/[.;!?\n]+/)) {
+    // "Soccer's Tuesday and Thursday after school": after school is taken.
+    const busySentence = fresh(ACTIVITY).test(sentence);
+    const clauses = sentence.split(/,|\b(?:so|since|but|because|and|though)\b/i);
+    const named = clauses.filter((c) => fresh(DAY_ONLY).test(c)).length;
+    for (const clause of clauses) {
+      if (!clause || !clause.trim() || fresh(ACTIVITY).test(clause)) continue;
+      // "30 min on weekdays and 2 hrs Saturday morning": the morning is Saturday's, not every day's.
+      if (named >= 2 && new RegExp(`\\b${DAY_WORD}\\b`, "i").test(clause)) continue;
+      const neg = NEG.test(clause);
+      const found: (keyof typeof HOURS)[] = [];
+      if (EVENING.test(clause)) found.push("evening");
+      if (MORNING.test(clause)) found.push("morning");
+      if (AFTER_SCHOOL.test(clause) && !busySentence) found.push("afterSchool");
+      for (const f of found) (neg ? bad : good).add(f);
+    }
+  }
+  for (const b of Array.from(bad)) good.delete(b);
+  if (good.size) return (["morning", "afterSchool", "evening"] as const).filter((k) => good.has(k)).map((k) => HOURS[k]);
+  if (bad.has("morning") && !bad.has("evening")) return [{ start: 15 * 60, end: 22 * 60 }];
+  if (bad.has("evening")) return [HOURS.afterSchool];
+  return null;
+}
+
+/** Round dates moved onto days that work: each to the nearest allowed day
+ *  after the one before it (the earlier one on a tie), never past `last`.
+ *  When the days can't all fit, the dates stay as they were. */
+export function fitDays(dates: string[], days: { only: readonly number[]; never: readonly number[] }, last: string): string[] {
+  const ok = (d: string) => (!days.only.length || days.only.includes(weekdayOf(d))) && !days.never.includes(weekdayOf(d));
+  if (!dates.length || dates.every(ok)) return dates;
+  const pool: string[] = [];
+  for (let d = dates[0], guard = 0; d <= last && guard < 120; d = addDaysYMD(d, 1), guard++) if (ok(d)) pool.push(d);
+  const out: string[] = [];
+  for (const date of dates) {
+    const prev = out[out.length - 1] ?? "";
+    const left = pool.filter((d) => d > prev);
+    if (!left.length) return dates;
+    const gap = (d: string) => Math.abs(Date.parse(`${d}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`));
+    out.push(left.reduce((best, d) => (gap(d) < gap(best) ? d : best)));
+  }
+  return out;
 }
 
 /** Everything the placer must hold to, from the request (and any earlier context). */
+/** Round 7 loop 3 (D62): "Weekdays are mostly packed with school and practice",
+ *  "Mon/Wed/Fri school and swim practice till 6": days with an activity and no
+ *  hours lose the after-school block (to the "till" hour when one is given). */
+export function afterSchoolTaken(text: string): AvoidWindow[] {
+  const out: AvoidWindow[] = [];
+  for (const sentence of text.split(/[.;!?\n]+/)) {
+    if (fresh(PAIR).test(sentence) || !(fresh(ACTIVITY).test(sentence) || OUT.test(sentence))) continue;
+    if (EVENT_RE.test(sentence)) continue;
+    const till = /\b(?:till|until|til|to)\s+(\d{1,2})(?::(\d{2}))?\s*(?:pm|p\.m\.)?\b/i.exec(sentence);
+    const hour = till ? Number(till[1]) : 18;
+    const end = (hour >= 4 && hour <= 9 ? hour + 12 : 18) * 60 + (till?.[2] ? Number(till[2]) : 0);
+    for (const m of Array.from(sentence.matchAll(DAY_ONLY))) {
+      if (/^weekends?$/i.test(m[1])) continue;
+      const before = sentence.slice(0, m.index ?? 0);
+      if (lastMatch(USE, before) && !lastMatch(ACTIVITY, before)) continue;
+      for (const weekday of daysOf(m[1])) if (!out.some((w) => w.weekday === weekday)) out.push({ weekday, start: 15 * 60, end });
+    }
+  }
+  return out;
+}
+
 export function planConstraints(text: string, today: string): PlanConstraints {
   const busy = busyWindows(text);
   const avoid: AvoidWindow[] = busy.map(({ weekday, start, end }) => ({ weekday, start, end }));
+  for (const w of afterSchoolTaken(text)) if (!avoid.some((a) => a.weekday === w.weekday)) avoid.push(w);
   for (const w of avoidWindows(text)) {
     if (!avoid.some((a) => a.weekday === w.weekday && a.start === w.start && a.end === w.end)) avoid.push(w);
   }
@@ -248,7 +407,7 @@ export function planConstraints(text: string, today: string): PlanConstraints {
   if (latestEnd !== null && latestEnd < 24 * 60) {
     for (let weekday = 0; weekday < 7; weekday++) avoid.push({ weekday, start: latestEnd, end: 24 * 60 });
   }
-  return { avoid, busy, deadline: deadlineFrom(text, today), latestEnd };
+  return { avoid, busy, deadline: deadlineFrom(text, today), latestEnd, busyDays: busyDays(text), days: statedDays(text), windows: statedWindows(text) };
 }
 
 /** "Deadline: 2026-12-17 (your final)", kept in a project's notes so later rounds keep it. */

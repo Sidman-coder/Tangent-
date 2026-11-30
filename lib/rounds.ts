@@ -57,7 +57,8 @@ export function statedCapacity(text: string): { perWeek: number | null; minutes:
   }
   if (perWeek !== null && (perWeek < 1 || perWeek > 7)) perWeek = null;
   let minutes: number | null = null;
-  const per = "(?:a|per|each|every)\\s*(?:day|night|session|time|sitting)";
+  // Round 7 Phase 4: "40 minutes on weeknights" is a session length too.
+  const per = "(?:(?:a|per|each|every)\\s*(?:day|night|session|time|sitting)|on (?:weeknights|weekdays|school nights|week nights|weekends))";
   // Only a per-session amount: "a 20 minute quiz" is not their capacity.
   const mins = new RegExp(`\\b(\\d{1,3})\\s*(?:-|–|to)?\\s*(?:\\d{1,3})?\\s*[- ]?(?:min|mins|minutes?)\\b\\s*(?:${per}|sessions?|blocks?|chunks?|at a time|max)`).exec(t);
   const hours = new RegExp(`\\b(an?|one|1|1\\.5|2|two|half an?)\\s*(?:hours?|hrs?)\\b\\s*${per}`).exec(t);
@@ -69,6 +70,15 @@ export function statedCapacity(text: string): { perWeek: number | null; minutes:
     if (m >= 10 && m <= 180) minutes = m;
   }
   return { perWeek, minutes };
+}
+
+/** Round 7 Phase 4 (D60): the session length they gave is a cap. A step's
+ *  "TIME: 45 mins" or "set a timer for 45 minutes" over it comes down to it. */
+export function capMinutes(text: string, max: number | null): string {
+  if (!max || !text) return text;
+  return text
+    .replace(/(TIME:\s*)(\d{1,3})(\s*(?:mins?|minutes?)\b)/gi, (all, a: string, n: string, b: string) => (Number(n) > max ? `${a}${max}${b}` : all))
+    .replace(/\b(\d{1,3})([- ]min(?:ute)?s?\b)/gi, (all, n: string, b: string) => (Number(n) > max && Number(n) <= 180 ? `${max}${b}` : all));
 }
 
 /** The round's step dates: spread evenly over at most a week from `start`,

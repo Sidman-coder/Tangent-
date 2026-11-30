@@ -495,17 +495,33 @@ export function placementReason(f: ClaimFacts): string {
     const before = f.blocks.filter((b) => b.end <= start && start - b.end <= 120).sort((a, b) => b.end - a.end)[0];
     if (before) return `Starts after ${singular(before.label)} ends (${clock12(before.end)}).`;
   }
-  if (f.deadline && f.date < f.deadline.date) {
-    const n = daysApart(f.date, f.deadline.date);
-    return `Open time on ${Day}, ${n} day${n === 1 ? "" : "s"} before ${f.deadline.label}.`;
-  }
+  // Round 7 Phase 4 (D58): "137 days before your 5k" says nothing; the count
+  // only helps in the last two weeks.
+  const n = f.deadline && f.date < f.deadline.date ? daysApart(f.date, f.deadline.date) : 0;
+  if (f.deadline && n > 0 && n <= 14) return `Open time on ${Day}, ${n} day${n === 1 ? "" : "s"} before ${f.deadline.label}.`;
   return start !== null ? `Open time on ${Day} at ${clock12(start)}.` : `Open time on ${Day}.`;
 }
 
 /** The reason as written when it's true for its slot; otherwise the whole
  *  reason is replaced by a true one from the placement. */
-export function truthfulReason(text: string, f: ClaimFacts): string {
-  return claimCheck(text, f) ? placementReason(f) : text;
+export function truthfulReason(text: string, f: ClaimFacts, outcome?: string): string {
+  return claimCheck(text, f) ? keepPurpose(text, f, (s) => claimCheck(s, f) !== null, outcome) : text;
+}
+
+/** Round 7 Phase 4 (D58): a replaced reason lost its purpose ("Open time on
+ *  Wednesday" for a run that builds on Monday's). Only the sentences that are
+ *  false for, or about, the old slot go; what is left keeps the purpose, with
+ *  the block it follows when there is one. Nothing left: the slot reason. */
+function keepPurpose(text: string, f: ClaimFacts, bad: (sentence: string) => boolean, outcome?: string): string {
+  const parts = text.split(/(?<=[.!?;])\s+/).map((s) => s.trim()).filter(Boolean);
+  const kept = parts.filter((s) => !bad(s)).map((s) => s.replace(/;$/, ".")).join(" ").trim();
+  const slot = placementReason(f);
+  // Round 7 loop 3 (D64): "Open time on Thursday at 3:30 PM" explains nothing;
+  // the step's result still says why it is there.
+  const result = outcome?.trim() && !bad(outcome) ? `This step gets you ${outcome.trim().replace(/[.!]+$/, "")}.` : "";
+  if (!kept || kept.length < 12) return result ? (slot.startsWith("Starts after") ? `${result} ${slot}` : result) : slot;
+  const end = /[.!?]$/.test(kept) ? kept : `${kept}.`;
+  return slot.startsWith("Starts after") ? `${end} ${slot}` : end;
 }
 
 /** A reason that talks about its slot: a day, a clock time, a part of day, or a block. */
@@ -519,7 +535,55 @@ const SLOT_TALK = new RegExp(
 /** The reason for a step at its final slot. A step the placement check moved
  *  had its reason written for the old slot, so one that talks about a day, a
  *  time or a block is replaced too, not just one that is provably false. */
-export function finalReason(text: string, f: ClaimFacts, moved: boolean): string {
-  if (moved && SLOT_TALK.test(text)) return placementReason(f);
-  return truthfulReason(text, f);
+export function finalReason(text: string, f: ClaimFacts, moved: boolean, outcome?: string): string {
+  if (moved && SLOT_TALK.test(text)) return keepPurpose(text, f, (s) => SLOT_TALK.test(s) || claimCheck(s, f) !== null, outcome);
+  return truthfulReason(text, f, outcome);
+}
+
+/** Round 7 loop 4 (D65): the calendar tasks and the brief's steps come from two
+ *  calls, matched by position, and the planner sometimes swaps or replaces a
+ *  step ("Retry Taylor and polar" where the brief had "Redo missed series"). Each
+ *  task is paired with the brief step whose words it shares, as the one-to-one
+ *  pairing with the most shared words; ties keep the given order. A task that
+ *  shares no word with any free brief step gets null: none of that step's why,
+ *  because or title belongs to it. */
+const ALIGN_STOP = new Set(["the", "and", "for", "with", "from", "your", "you", "into", "about", "one", "two", "each", "that", "this", "all", "out", "off", "own", "new"]);
+function alignWords(s: string): Set<string> {
+  return new Set(
+    s
+      .toLowerCase()
+      .split(/[^a-z]+/)
+      .filter((w) => w.length > 2 && !ALIGN_STOP.has(w))
+      .map((w) => w.replace(/(?:ing|ed|es|s)$/, ""))
+      .filter((w) => w.length > 2)
+  );
+}
+export function alignSteps(taskTitles: readonly string[], briefSteps: readonly { what: string; youll_have?: string }[]): (number | null)[] {
+  const n = taskTitles.length;
+  const m = briefSteps.length;
+  const identity = taskTitles.map((_, i) => (i < m ? i : null));
+  if (n === 0 || m === 0 || n > 7 || m > 7) return identity;
+  const tw = taskTitles.map(alignWords);
+  const bw = briefSteps.map((b) => alignWords(`${b.what} ${b.youll_have ?? ""}`));
+  const score = (i: number, j: number) => Array.from(tw[i]).filter((w) => bw[j].has(w)).length;
+  let best = { total: -1, same: -1, pick: identity };
+  const pick: (number | null)[] = [];
+  const used = new Set<number>();
+  const walk = (i: number, total: number, same: number) => {
+    if (i === n) {
+      if (total > best.total || (total === best.total && same > best.same)) best = { total, same, pick: pick.slice() };
+      return;
+    }
+    for (let j = 0; j < m; j++) {
+      if (used.has(j)) continue;
+      used.add(j);
+      pick[i] = j;
+      walk(i + 1, total + score(i, j), same + (i === j ? 1 : 0));
+      used.delete(j);
+    }
+    pick[i] = null;
+    walk(i + 1, total, same);
+  };
+  walk(0, 0, 0);
+  return best.pick.map((j, i) => (j !== null && score(i, j) > 0 ? j : null));
 }

@@ -107,6 +107,14 @@ The quality gate rejects a step that:
 - needs a skill or thing they said they don't have, without a learning step first ("Watch a 10-minute CapCut basics tutorial" before "Edit your first reel").
 - has no real why, or a "since you said" that isn't true or isn't relevant to the step.
 If you're not sure they'll actually do a step (new to them, uncomfortable, or big), make it a small explicit "Try …" step (15 to 20 minutes, low stakes) instead.
+Hold to what they told you:
+- A session length they gave ("40 minutes", "an hour") is the cap for every step, including timed sets; never write a longer timer.
+- A tool, resource or material they named (Quizlet, a review packet, their notes, Khan Academy) is used by name in the steps it fits.
+- A day or kind of session they asked for ("full timed tests on Saturdays", "short sessions on weekdays") is kept: those steps sit on those days.
+- Numbers match: "4 series" lists four, a "6-problem set" is six.
+- Each item in "What you said you'd build for me" is kept: a step this round does it, or the approach says it comes in the next round. Never promise it and drop it.
+- Never say which part is weak or strong, or where the gap is, unless they said it. When it is unknown, the first step finds it out (sort the misses, a short diagnostic).
+- Never state as fact something they were not asked and did not say ("guest count isn't set"); leave it out, or make finding it out a step.
 Never write boilerplate: no "stay consistent", "work hard", "you're aiming for a top result", "build momentum", "you've got this".`;
 
 /** "15:30" → "3:30 PM". */

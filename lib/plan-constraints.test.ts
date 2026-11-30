@@ -17,7 +17,7 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
 const H = (h: number, m = 0) => h * 60 + m;
 
 void (import("./plan-constraints") as Promise<typeof import("./plan-constraints")>).then(
-  ({ busyWindows, deadlineFrom, planConstraints, daysOf, latestEndFrom, deadlineNote, deadlineFromNotes }) => {
+  ({ busyWindows, deadlineFrom, planConstraints, daysOf, latestEndFrom, deadlineNote, deadlineFromNotes, busyDays, statedDays, statedWindows, fitDays }) => {
     test("Priya: the bakery shifts are busy, and the essay deadline is Jan 5", () => {
       const c = planConstraints("ED II supplemental essay #1 draft, need it ready before Jan 5. I work at the bakery Wed 4-9pm and Sat-Sun 8am-2pm", "2026-11-23");
       assert.deepEqual(c.busy, [
@@ -73,6 +73,42 @@ void (import("./plan-constraints") as Promise<typeof import("./plan-constraints"
       assert.equal(latestEndFrom("no sessions past 9:30"), H(21, 30));
     });
 
+    test("Round 7 Phase 4: busy days without a time, the days and hours they said work", () => {
+      // The 5K student's own words (eval transcript after-0, 2026-11-30).
+      const words = "3 days a week is what I can do. Soccer's Tuesday and Thursday after school, so I'd be doing the runs on other days.\nYeah, my shins get sore sometimes, and I can only run in the evenings since mornings are impossible. Can the plan account for that?\nEvening runs on Mon/Wed/Fri works for me.";
+      assert.deepEqual(busyDays(words), [2, 4]);
+      assert.deepEqual(statedDays(words), [1, 3, 5]);
+      assert.deepEqual(statedWindows(words), [{ start: H(19), end: H(22) }]);
+      assert.deepEqual(busyDays("I work Saturdays"), [6]);
+      assert.deepEqual(busyDays("soccer Mon–Fri 3:30–5:30"), [], "a busy time with hours is a window, not a whole day");
+      assert.deepEqual(busyDays("test Friday, study Tue and Thu"), []);
+      assert.deepEqual(statedDays("my test is Friday"), [], "a deadline day isn't a session day");
+      assert.deepEqual(statedDays("weekends work best for me"), [6, 0]);
+      assert.deepEqual(statedWindows("weeknights after dinner"), [{ start: H(19), end: H(22) }]);
+      assert.deepEqual(statedWindows("mornings before school are best"), [{ start: H(6), end: H(9) }]);
+      assert.deepEqual(statedWindows("not a morning person"), [{ start: H(15), end: H(22) }], "no mornings: after school or evening");
+      assert.deepEqual(statedWindows("Soccer's Tuesday after school"), null, "a busy activity's time isn't a preference");
+      assert.equal(statedWindows("help me learn guitar"), null);
+      const c = planConstraints(words, "2026-11-30");
+      assert.deepEqual(c.busyDays, [2, 4]);
+      assert.deepEqual(c.days, [1, 3, 5]);
+    });
+
+    test("Round 7 Phase 4: fitDays moves round dates onto the days that work, never past the last day", () => {
+      // Mon Nov 30 .. Sun Dec 6.
+      assert.deepEqual(fitDays(["2026-11-30", "2026-12-03", "2026-12-06"], { only: [1, 3, 5], never: [2, 4] }, "2026-12-06"), ["2026-11-30", "2026-12-02", "2026-12-04"]);
+      assert.deepEqual(fitDays(["2026-11-30", "2026-12-01", "2026-12-03"], { only: [], never: [2, 4] }, "2026-12-06"), ["2026-11-30", "2026-12-02", "2026-12-04"]);
+      // Not enough allowed days before the last day: keep what fits, then the originals.
+      assert.deepEqual(fitDays(["2026-11-30", "2026-12-01"], { only: [1], never: [] }, "2026-12-03"), ["2026-11-30", "2026-12-01"]);
+      assert.deepEqual(fitDays(["2026-11-30"], { only: [], never: [] }, "2026-12-06"), ["2026-11-30"]);
+    });
+
+    test("Round 7 Phase 4: a race, a wedding or a fair on a date is the deadline", () => {
+      assert.deepEqual(deadlineFrom("The charity 5K is April 18 and I want to run the whole thing.", "2026-11-30"), { date: "2027-04-18", label: "your 5k" });
+      assert.equal(deadlineFrom("the wedding is June 13 next year", "2026-11-30")?.date, "2027-06-13");
+      assert.equal(deadlineFrom("science fair is March 5", "2026-11-30")?.date, "2027-03-05");
+    });
+
     test("deadlines: none in the past, none without an exam or due word; notes round-trip", () => {
       assert.equal(deadlineFrom("plan my week", "2026-11-23"), null);
       assert.equal(deadlineFrom("from Dec 28 to Jan 4 I want to learn chess", "2026-11-23"), null);
@@ -80,6 +116,43 @@ void (import("./plan-constraints") as Promise<typeof import("./plan-constraints"
       assert.equal(deadlineFrom("bio quiz tomorrow", "2026-11-23")?.date, "2026-11-24");
       const d = { date: "2026-12-17", label: "your final" };
       assert.deepEqual(deadlineFromNotes(`Goal: ace it\n${deadlineNote(d)}`), d);
+    });
+
+    test("Round 7 Phase 4 loop 2: weekdays plus a Saturday keeps both; one day's morning is not every day's", () => {
+      const sat = "I can do about 30 min on weekdays and 2 hrs Saturday morning, so roughly 4 to 5 hours a week.";
+      assert.deepEqual(statedDays(sat), [1, 2, 3, 4, 5, 6]);
+      assert.equal(statedWindows(sat), null);
+      assert.deepEqual(statedWindows("about 40 minutes on weeknights after dinner, and weekends are free."), [{ start: H(19), end: H(22) }]);
+      assert.deepEqual(daysOf("weeknights"), [1, 2, 3, 4, 5]);
+    });
+
+    test("Round 7 loop 3 (D62): the sims' after-2 words", () => {
+      // Wedding: the days come before the activity.
+      const wed = "Mon/Wed/Fri I've got school and swim practice till 6, so those are basically out. Weekends are mostly free.";
+      assert.deepEqual(busyDays(wed), [1, 3, 5]);
+      // SAT: a length on a day offers it; "packed with school and practice" takes the after-school block.
+      const sat = "About 30 min on weekdays, and 2 hours Saturday morning. Weekdays are mostly packed with school and practice, so that's what I can actually do.";
+      assert.deepEqual(statedDays(sat), [1, 2, 3, 4, 5, 6]);
+      assert.deepEqual(planConstraints(sat, "2026-11-30").avoid.filter((w) => w.start === H(15)).map((w) => [w.weekday, w.end]), [[1, H(18)], [2, H(18)], [3, H(18)], [4, H(18)], [5, H(18)]]);
+      // "the SAT in March … It's Saturday, March 13": the dated mention wins.
+      assert.equal(deadlineFrom("get ready for the SAT in March\nMid March. It's Saturday, March 13.", "2026-11-30")?.date, "2027-03-13");
+      assert.equal(deadlineFrom("get ready for the SAT in March", "2026-11-30")?.date, "2027-03-01");
+      // Calc: "a week from this friday", said on Monday Nov 30.
+      assert.equal(deadlineFrom("I have a Calculus BC test. the test is a week from this friday.", "2026-11-30")?.date, "2026-12-11");
+      assert.equal(deadlineFrom("bio test friday", "2026-11-30")?.date, "2026-12-04");
+      // Unchanged: an evening preference is not a taken day.
+      assert.deepEqual(busyDays("Evening runs on Mon/Wed/Fri works for me."), []);
+      assert.deepEqual(busyDays("Saturday I study"), []);
+    });
+
+    test("Round 7 loop 4 (D66): 'weekends are free' offers the weekend", () => {
+      assert.deepEqual(statedDays("Weekends are free."), [6, 0]);
+      // Calc after-3: weeknights plus free weekends is every day, so no day is ruled out.
+      assert.deepEqual(statedDays("For time, I can do about 40 minutes on weeknights after dinner. Weekends are free."), []);
+      // Wedding after-3: the same sentence names school and swim, so only the busy days count.
+      const wed = "For my schedule, I've got school and swim practice Mon/Wed/Fri until 6, so weekends are mostly free.";
+      assert.deepEqual(statedDays(wed), []);
+      assert.deepEqual(busyDays(wed), [1, 3, 5]);
     });
   }
 );
