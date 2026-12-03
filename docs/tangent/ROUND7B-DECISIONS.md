@@ -14,3 +14,17 @@ Choices made in the unattended run. Newest at the bottom of each fix.
 - B9. Home's AI router can still hear a "new plan" the word rules missed. On Home that is now talked about first. Words with a clock time keep today's path, so "study … Thursday at 4pm for 45 minutes" still saves.
 - B10. The ⌘K Add sheet has no room for a talk, so a goal or a new project carries on at Home, the same as the palette's typed box already did. No UI changed.
 - B11. What old code remains, and why: slot cards (`lib/context/grill.ts`, `SlotQuestionCard`) still serve "grill me" and adding to a picked existing project; the three-question card (`clarifyQuestions` in understand.ts) still serves Calendar's day chat and voice, which have no conversation to continue.
+
+## FIX 2
+- B12. Root cause: the model could mark a must-have "assume", and a turn with no questions went straight to Ready. Code now counts: a big goal needs 6 asked questions and every must-have filled or skipped.
+- B13. Two new domains in `config/discovery.json` (business, college), and tighter hints ("act" no longer matches any sentence with the word; "+" hints need all their words).
+- B14. "Never invent specifics" covers made-up counts of things ("the six venues"), amounts and proper names that nobody said. Known tools (Khan Academy, Canva) are allowed. A made-up detail is made general, not dropped, so a plan never loses a step.
+- B15. What they said but the first round doesn't use is kept in one line of the approach ("Kept from what you said: … Coming in later rounds: …"). No UI change.
+- B16. The plan writer's own step titles and notes get the same treatment (`generaliseTasks`).
+
+## FIX 3
+- B17. Two facts merge when one's meaning words sit inside the other's and no number, day, part of day, before/after or "not" differs (`lib/student/same-fact.ts`). Same project only. Nothing already saved is merged or deleted.
+- B18. A merge keeps whichever wording says more; a fact typed in Settings is never reworded; a guess never updates a said fact.
+- B19. Discovery saves its facts one at a time. Saved together, two wordings each looked before the other existed, and both were kept.
+- B20. Talk replies get a fact only if it shares the topic, or is about time, energy or comfort (`lib/student/talk-facts.ts`). Stored goals, Paths goals and the old-talk summary are filtered the same way. The list of projects under way stays (needed to spot overlap), with a prompt rule not to tie the answer to another goal.
+- B21. "What are my goals?", "what should I work on?" and the like still see everything.

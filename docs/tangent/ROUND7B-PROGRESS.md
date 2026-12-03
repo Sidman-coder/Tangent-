@@ -5,7 +5,7 @@ Branch `ai/conversation-v2`, never push. AI spend cap $5 (stop calls at $4.50).
 Start: HEAD 21c8261, $0 spent in 7b (Round 7 ledger `docs/tangent/round7/eval-spend.json` stood at $4.35).
 
 - [x] FIX 1 routing
-- [ ] FIX 2 big goals
+- [x] FIX 2 big goals (909d2bc + follow-up)
 - [ ] FIX 3 memory
 - [ ] FIX 4 whys
 - [ ] FIX 5 judge

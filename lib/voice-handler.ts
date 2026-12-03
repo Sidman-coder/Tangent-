@@ -37,7 +37,7 @@ import { buildStudentContext } from "@/lib/ai/student-context";
 import { briefAssumptions, briefNotes, readBrief } from "@/lib/ai/plan-brief";
 import { briefGuidance, buildPlanBrief, type PlanBrief } from "@/lib/ai/plan-brief-call";
 import { PLAN_GUARD } from "@/lib/ai/plan-guard-config";
-import { alignSteps, claimCheck, finalReason, isGenericTitle, type ClaimFacts } from "@/lib/ai/plan-guard";
+import { alignSteps, claimCheck, finalReason, generaliseTasks, isGenericTitle, type ClaimFacts } from "@/lib/ai/plan-guard";
 import { datesBetween, weekSummary } from "@/lib/ai/week-summary";
 import { becauseLine } from "@/lib/because";
 import { resolvePlanTitle } from "@/lib/plan-title";
@@ -1116,6 +1116,9 @@ async function handleVoiceTextInner(
       if (!generated.ok) console.error("[api/voice] Plan generation failed:", generated.error);
 
       if (generated.ok && generated.tasks.length > 0) {
+        // Round 7b FIX 2: the writer can't make up a count either.
+        const known = [withContext(text), week, ...facts.map((f) => f.text), ...(stepBrief?.steps ?? []).map((s) => `${s.what} ${s.youll_have}`)].join("\n");
+        generated.tasks = generaliseTasks(generated.tasks, known);
         // Stage 4, "Placing them": open times, calendars, the why on each step.
         stage("place");
         const planKind = inferPlanKind(text);

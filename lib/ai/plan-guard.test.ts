@@ -6,7 +6,7 @@ import type { GuardConfig, GuardContext } from "./plan-guard";
 
 type Mod = typeof import("./plan-guard");
 
-void (import("./plan-guard.ts" as string) as Promise<Mod>).then(({ checkStep, dropNote, isGenericTitle, timeClash, topicWords, fillerStart, comfortClash, lackedSkills, missingSkill, saidByStudent, gateSteps, MAX_FIXES, inventedSpecific, generalise }) => {
+void (import("./plan-guard.ts" as string) as Promise<Mod>).then(({ checkStep, dropNote, isGenericTitle, timeClash, topicWords, fillerStart, comfortClash, lackedSkills, missingSkill, saidByStudent, gateSteps, MAX_FIXES, inventedSpecific, generalise, generaliseTasks }) => {
 
 const cfg = JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "..", "config", "plan-guard.json"), "utf8")) as GuardConfig;
 
@@ -30,6 +30,24 @@ test("plan-guard: banned boilerplate in the reason fails", () => {
   const r = checkStep({ ...good, why: "You're aiming for a top result, so stay consistent every day." }, ctx, cfg);
   assert.equal(r.ok, false);
   assert.equal(!r.ok && r.reason, "banned_phrase");
+});
+
+test("plan-guard: the written tasks lose made-up counts too, and keep their own amounts (7b)", () => {
+  const known = "I want to plan a wedding. Email 4 venues\na list of 4 venues";
+  const out = generaliseTasks(
+    [
+      { title: "Email 4 venues", notes: "Email the four venues on your list." },
+      { title: "Compare the six venues", notes: "Put the six venues in a table. | YOU'LL HAVE: a table" },
+      { title: "Solve 10 problems", notes: "Check all 10 problems when done." },
+      { title: "Rest", notes: undefined },
+    ],
+    known
+  );
+  assert.equal(out[0].notes, "Email the four venues on your list.");
+  assert.equal(out[1].title, "Compare the venues");
+  assert.equal(out[1].notes, "Put the venues in a table. | YOU'LL HAVE: a table");
+  assert.equal(out[2].notes, "Check all 10 problems when done.");
+  assert.equal(out[3].notes, undefined);
 });
 
 test("plan-guard: a title of only generic words fails", () => {

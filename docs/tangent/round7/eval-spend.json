@@ -1,6 +1,6 @@
 {
   "capUsd": 8,
-  "totalUsd": 4.3526,
+  "totalUsd": 4.4333,
   "runs": [
     {
       "at": "2026-11-30T00:00:00.000Z",
@@ -103,6 +103,12 @@
       "label": "live",
       "usd": 0.0013,
       "note": "Phase 5 live UI run: sim only (product calls ran on the signed-in account)"
+    },
+    {
+      "at": "2026-12-03T05:44:13.762Z",
+      "label": "r7b-smoke",
+      "usd": 0.0807,
+      "note": "current (wedding,quiz-friday); product $0.080, sim $0.001, judge $0.000"
     }
   ]
 }

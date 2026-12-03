@@ -344,6 +344,16 @@ export function generalise<T extends GuardStep>(step: T, knownText: string, prio
   return out;
 }
 
+/** The writer's tasks get the same check as the brief's steps: a count nobody gave is said generally. */
+export function generaliseTasks<T extends { title: string; notes?: string }>(tasks: readonly T[], knownText: string): T[] {
+  const prior: GuardStep[] = [];
+  return tasks.map((t) => {
+    const g = generalise({ what: t.title, why: "", youll_have: t.notes ?? "" }, knownText, prior);
+    prior.push(g);
+    return { ...t, title: g.what, ...(t.notes === undefined ? {} : { notes: g.youll_have }) };
+  });
+}
+
 export function checkStep(step: GuardStep, ctx: GuardContext, cfg: GuardConfig): GuardResult {
   if (isGenericTitle(step.what, cfg)) return { ok: false, reason: "generic_title", detail: step.what };
   const filler = fillerStart(step, cfg);
