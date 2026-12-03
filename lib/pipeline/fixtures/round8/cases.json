@@ -1,0 +1,103 @@
+{
+  "$comment": "Round 8: six new eval cases plus the tune / held-out split over all 18 (the other 12 are in ../round7/cases.json). Only tune transcripts are read while fixing. All people and details are fictional.",
+  "heldout": ["robotics-club", "5k-spring", "quiz-friday", "essay-9days", "chem-behind", "productive"],
+  "cases": [
+    {
+      "id": "group-flake",
+      "case": 11,
+      "goal": "I have a group project for history and one of my teammates keeps flaking",
+      "persona": "A sophomore who ends up doing the work in every group. Frustrated but nice about it.",
+      "hidden": [
+        "It's a 10-minute slideshow presentation on the causes of World War I, due Thursday, December 17.",
+        "Three people: you, Priya (reliable) and Marcus (hasn't replied in a week).",
+        "You have the outline done; Marcus was supposed to do the alliances section, Priya the arms race, you the assassination and the intro.",
+        "You hate confrontation and don't want to get Marcus in trouble.",
+        "The slides are in Google Slides; the teacher grades each person's section separately.",
+        "Free weekdays after 4:30 PM, about 45 minutes; you'd rather keep weekends off."
+      ],
+      "skipRate": 0,
+      "checks": { "maxQuestions": 12 }
+    },
+    {
+      "id": "essay-9days",
+      "case": 12,
+      "goal": "I have an AP Lang essay due in 9 days",
+      "persona": "A junior who writes well but starts late. Dry humor, short replies.",
+      "hidden": [
+        "It's a 4-page rhetorical analysis of a speech you choose; you're leaning toward Obama's Selma speech, probably.",
+        "Due Wednesday, December 16, at the start of class.",
+        "You've read the prompt and nothing else; no outline.",
+        "Thesis statements are the hardest part for you.",
+        "About an hour after dinner, probably Tuesday and Thursday, and Sunday afternoon is free.",
+        "Your teacher reads drafts if you send one by Friday, December 11."
+      ],
+      "skipRate": 0,
+      "checks": { "maxQuestions": 12 }
+    },
+    {
+      "id": "guitar-slow",
+      "case": 13,
+      "goal": "I want to learn guitar",
+      "persona": "A relaxed sophomore picking up guitar just for fun. Easygoing, a little vague.",
+      "hidden": [
+        "No deadline at all; it's just for fun.",
+        "Your uncle gave you his old acoustic guitar; it's probably out of tune.",
+        "You've never played an instrument.",
+        "You like indie folk, like Phoebe Bridgers.",
+        "20 minutes on weekdays, after practice (cross country ends at 5:30 PM).",
+        "You quit things when they feel like homework."
+      ],
+      "skipRate": 0.15,
+      "checks": { "maxQuestions": 12 }
+    },
+    {
+      "id": "fundraiser",
+      "case": 14,
+      "goal": "plan a fundraiser for our environmental club",
+      "persona": "A junior and the club's treasurer. Practical, answers fully.",
+      "hidden": [
+        "The club wants $600 for a school garden (soil, planters, seeds).",
+        "About 12 active members; maybe 6 will actually help.",
+        "You were thinking a bake sale or a thrift swap; you haven't picked.",
+        "You'd like to do it before the end of January.",
+        "Any event needs a form approved by Mr. Alvarez, the activities director, two weeks ahead.",
+        "You're only free on weekends, plus lunch on Wednesdays when the club meets.",
+        "The club has $40 to spend up front."
+      ],
+      "skipRate": 0,
+      "checks": { "maxQuestions": 12 }
+    },
+    {
+      "id": "chem-behind",
+      "case": 15,
+      "goal": "I'm behind in chemistry",
+      "persona": "A sophomore in honors chemistry who was sick for two weeks. Worried, polite.",
+      "hidden": [
+        "You missed two weeks with the flu: stoichiometry and limiting reactants.",
+        "Four missing homework sets; your teacher said you can turn them in until Friday, December 18.",
+        "Your grade is a 74; you'd like to be back to a B by the end of the semester (January 22).",
+        "Naming compounds is fine; mole conversions are the part you don't get.",
+        "You're only free weekdays after 4, maybe 45 minutes; weekends you're at your dad's without your books.",
+        "Tutoring is in the library at lunch on Tuesdays, but you haven't gone."
+      ],
+      "skipRate": 0,
+      "checks": { "maxQuestions": 12 }
+    },
+    {
+      "id": "productive",
+      "case": 16,
+      "goal": "I want to be more productive",
+      "persona": "A junior who feels scattered. Open, a bit hard on themselves.",
+      "hidden": [
+        "What's really going on: you get home at 4, scroll on your phone until 7, then rush homework until midnight.",
+        "Homework is about 2 hours a night; English reading slips the most.",
+        "You've tried planners and app blockers; you stopped after a week both times.",
+        "You have piano lessons Wednesday at 5 PM.",
+        "What you'd want: homework done by 9 so you can sleep by 11.",
+        "Mornings are impossible for you."
+      ],
+      "skipRate": 0,
+      "checks": { "maxQuestions": 12 }
+    }
+  ]
+}

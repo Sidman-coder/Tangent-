@@ -25,10 +25,26 @@ type Case = { id: string; goal: string; persona: string; hidden: string[] };
 type Line = { who: "student" | "tangent"; text: string };
 
 const ROOT = process.cwd();
-const IS_7B = process.env.LIVE_7B === "1";
-const OUT = path.join(ROOT, IS_7B ? "docs/tangent/round7/live-7b" : "docs/tangent/round7/live");
+// LIVE_R8=1 (Round 8): the 7b checks again, plus two new ones, written to round8/live.
+const IS_R8 = process.env.LIVE_R8 === "1";
+const IS_7B = IS_R8 || process.env.LIVE_7B === "1";
+const OUT = path.join(ROOT, IS_R8 ? "docs/tangent/round8/live" : IS_7B ? "docs/tangent/round7/live-7b" : "docs/tangent/round7/live");
 const BASE = process.env.BUGBASH_URL || "http://localhost:3000";
-const ALL_IDS = ["calc-units", "ig-shy", "wedding"];
+const R8_CASES: Case[] = [
+  {
+    id: "weekdays",
+    goal: "Help me study for my biology final. I'm only free weekdays after 4",
+    persona: "A junior who is out with family every weekend. Short texts.",
+    hidden: ["The final is two weeks from this Friday", "It covers cells, genetics and evolution; genetics is the hardest", "You have about 40 minutes on a day you're free", "You are only free on weekdays after 4, never on weekends", "You learn best from practice questions"],
+  },
+  {
+    id: "hedged",
+    goal: "Help me get ready for my history quiz next Friday",
+    persona: "A sophomore who is never quite sure about anything. Says probably, maybe and I think a lot.",
+    hidden: ["When asked which day or time works or which day you have more time, always answer: Probably Thursday", "You think maybe the causes of WW1 are on it", "You can probably do 30 minutes a night", "You're not sure which part is hardest; maybe the alliances"],
+  },
+];
+const ALL_IDS = ["calc-units", "ig-shy", "wedding", ...(IS_R8 ? R8_CASES.map((c) => c.id) : [])];
 const only = process.argv.indexOf("--only") >= 0 ? process.argv[process.argv.indexOf("--only") + 1].split(",") : null;
 const IDS = only ? ALL_IDS.filter((id) => only.includes(id)) : ALL_IDS;
 const SERVER_LOG = process.env.LIVE_SERVER_LOG ?? "";
@@ -66,11 +82,12 @@ async function main() {
   // A plain path: models.ts has no imports, so no eval hooks (they break Playwright's own JSON reads).
   const { estimateCostUsd, modelFor } = (await import(new URL("../lib/ai/models.ts", import.meta.url).href)) as typeof import("../lib/ai/models");
   const fixtures = JSON.parse(readFileSync(path.join(ROOT, "lib/pipeline/fixtures/round7/cases.json"), "utf8")) as { cases: Case[] };
-  const cases = IDS.map((id) => fixtures.cases.find((c) => c.id === id)!);
+  const cases = IDS.map((id) => [...fixtures.cases, ...R8_CASES].find((c) => c.id === id)!);
   const ai = await import("@anthropic-ai/sdk");
   const client = new ai.default({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2 });
   const simModel = modelFor("FAST");
   let simUsd = 0;
+  let productUsd = 0;
   const sim = async (c: Case, history: { role: "user" | "assistant"; content: string }[]) => {
     const res = await client.messages.create({ model: simModel, max_tokens: 200, system: simSystem(c), messages: history });
     simUsd += estimateCostUsd(simModel, res.usage as never);
@@ -111,6 +128,12 @@ async function main() {
       }
       const product = Object.values(cost).reduce((a, b) => a + b, 0);
       results.push({ id: c.id, end: r.end, asked: r.asked, typedReply: r.typed, savedAfterFirst: r.savedAfterFirst, seconds: Math.round((Date.now() - t0) / 1000), productUsd: Math.round(product * 1e4) / 1e4, costByFeature: cost, errors });
+      if (IS_R8) {
+        const ruled = r8Check(c, r.lines, r.brief);
+        Object.assign(results[results.length - 1] as object, { pass: r.end === "plan brief" && ruled.length === 0 && errors.length === 0, problems: ruled });
+        if (ruled.length) console.log(`${c.id} problems: ${ruled.join(" | ")}`);
+      }
+      productUsd += product;
       writeFileSync(path.join(OUT, `${c.id}.md`), transcriptMd(c, r.lines, r.brief, r.end, product, cost, errors));
       console.log(`${c.id}: ${r.end}, ${r.asked} questions, product $${product.toFixed(4)}, ${errors.length} errors`);
       await context.close();
@@ -134,14 +157,40 @@ async function main() {
     const done = results as { id: string }[];
     const merged = [...old.filter((o) => !done.some((d) => d.id === o.id)), ...done];
     writeFileSync(livePath, JSON.stringify({ at: new Date().toISOString(), base: BASE, simUsd: Math.round(simUsd * 1e4) / 1e4, cases: merged }, null, 2) + "\n");
-    const ledgerPath = path.join(ROOT, "docs/tangent/round7/eval-spend.json");
+    const ledgerPath = path.join(ROOT, IS_R8 ? "docs/tangent/round8/eval-spend.json" : "docs/tangent/round7/eval-spend.json");
     const l = JSON.parse(readFileSync(ledgerPath, "utf8")) as { totalUsd: number; runs: unknown[] };
-    const usd = Math.round(simUsd * 1e4) / 1e4;
+    // Round 8 counts the app's own calls too.
+    const usd = Math.round((simUsd + (IS_R8 ? productUsd : 0)) * 1e4) / 1e4;
     l.totalUsd = Math.round((l.totalUsd + usd) * 1e4) / 1e4;
-    l.runs.push({ at: new Date().toISOString(), label: IS_7B ? "r7b-live" : "live", usd, note: "Live UI run: sim only (product calls ran on the signed-in account)" });
+    l.runs.push({ at: new Date().toISOString(), label: IS_R8 ? "r8-live" : IS_7B ? "r7b-live" : "live", usd, note: IS_R8 ? "Live UI run: sim and product (from the server log)" : "Live UI run: sim only (product calls ran on the signed-in account)" });
     writeFileSync(ledgerPath, JSON.stringify(l, null, 2) + "\n");
     console.log(`sim $${simUsd.toFixed(4)}`);
   }
+}
+
+/** Round 8: what a live brief breaks, read from the text on the page. */
+function r8Check(c: Case, lines: Line[], brief: string): string[] {
+  const bad: string[] = [];
+  const when = Array.from(brief.matchAll(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), \w+ \d+ · (?:(\d+):(\d+) (AM|PM))?/gm));
+  if (!when.length) bad.push("no step days found in the brief");
+  const said = lines.filter((l) => l.who === "student").map((l) => l.text).join("\n");
+  const clock = (m: RegExpMatchArray) => (Number(m[2]) % 12) * 60 + Number(m[3]) + (m[4] === "PM" ? 720 : 0);
+  const clocks = new Set(when.filter((m) => m[2]).map(clock));
+  if (when.length >= 3 && clocks.size === 1 && !/\b7(?::00)?\s*p/i.test(said) && clocks.has(19 * 60)) bad.push("every step is at 7:00 PM");
+  if (c.id === "weekdays") {
+    for (const m of when) {
+      if (m[1] === "Sat" || m[1] === "Sun") bad.push(`weekend step: ${m[0]}`);
+      if (m[2] && clock(m) < 16 * 60) bad.push(`before 4 PM: ${m[0]}`);
+    }
+  }
+  if (c.id === "hedged") {
+    for (const t of [brief, ...lines.filter((l) => l.who === "tangent").map((l) => l.text)]) {
+      for (const m of Array.from(t.matchAll(/[^\n]*\byou (?:said|told me)\b[^\n]*/gi))) {
+        if (/thursday|alliance|WW1|30 min|probably|maybe/i.test(m[0])) bad.push(`"you said" for a hedge: ${m[0].trim().slice(0, 120)}`);
+      }
+    }
+  }
+  return bad;
 }
 
 type Snap = { tasks: { id: string; title: string }[]; plans: { id: string }[]; facts: string[] };

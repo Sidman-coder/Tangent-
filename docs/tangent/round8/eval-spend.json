@@ -1,0 +1,24 @@
+{
+  "capUsd": 9,
+  "totalUsd": 0.8904,
+  "runs": [
+    {
+      "at": "2026-12-03T14:21:56.884Z",
+      "label": "jt-sonnet-5-5",
+      "usd": 0.1252,
+      "note": "judge only (calc-units,wedding,5k-spring); product $0.000, sim $0.000, judge $0.125"
+    },
+    {
+      "at": "2026-12-03T14:25:02.001Z",
+      "label": "jt-sonnet-4-6",
+      "usd": 0.1559,
+      "note": "judge only (calc-units,wedding,5k-spring); product $0.000, sim $0.000, judge $0.156"
+    },
+    {
+      "at": "2026-12-03T14:36:18.862Z",
+      "label": "main-held-1",
+      "usd": 0.6093,
+      "note": "current; product $0.323, sim $0.004, judge $0.283"
+    }
+  ]
+}

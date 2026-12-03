@@ -1,0 +1,1720 @@
+{
+  "label": "main-held-1",
+  "at": "2026-12-03T14:36:18.809Z",
+  "swap": null,
+  "cases": [
+    {
+      "id": "robotics-club",
+      "mode": "after",
+      "transcript": [
+        {
+          "who": "student",
+          "text": "start a robotics club at school"
+        },
+        {
+          "who": "tangent",
+          "text": "A robotics club is a great thing to build, and the hard part is usually getting it approved and staffed, so that's where we'll start. I'll ask you a few things so I can plan this around you.\n\nAre you the one starting this club, or are you trying to join one that's already in the works? (I'm starting it from scratch / I want to join one that exists / I'm not sure yet)\n\nDo you know if your school already has a process for approving new clubs, like a faculty advisor or a form? (Yes, I know the steps / No idea yet / There's a faculty advisor I could ask, or something else)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "I'm starting it from scratch. There's no robotics club here yet.\n\nI think there's a form that needs an advisor's signature, but I'm not totally sure what it is.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Starting from scratch means you're the one building it, so the approval step matters most early on.\n\nWant to find out what the form is and who signs it? Your front office or activities director usually knows, and I can help you draft the email? (Yes, help me word the email / I'll ask the front office myself first)\n\nDo you have anyone already interested in joining with you? (Yes, a few friends / Just me so far / Not yet, I'd recruit, or something else)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Yes, help me word the email. And yeah, five friends said they'd join.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Five friends already in is a strong start, and an advisor signature is the usual first hurdle, so we'll tackle that early.\n\nHow many hours a week could you realistically give to the club, once it's running? (About 1 hour / 2 to 3 hours / 4 or more hours)\n\nDoes the club need any money or a room, or do you think it can run on what the school already has? (Needs a room and some budget / Just a room, no budget / Probably nothing extra, or something else)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Probably 2 to 3 hours a week, maybe more once we're building for competitions. For money and space, I don't really know yet. I'd guess we need a room and some budget for parts, but I haven't looked into it.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Five friends already in is a strong start, and 2 to 3 hours a week is workable.\n\nDo you know if the school has a room or budget that could go to a robotics club, or is that something you'd need to find out? (Not sure, need to ask / There's a spare room I know of / Probably need to fundraise for parts, or something else)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Not sure, I need to ask. I figure I'll probably have to fundraise for parts too, but I don't know how that works at this school.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Five friends already in is a real head start, and asking the front office is the right next move.\n\nHow do you feel about recruiting people and leading the group, not just building the robots yourself? (Happy to recruit and lead / Fine leading once others are in / I'd rather someone else lead)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Fine leading once others are in. Honestly I'm kind of nervous about the leading part, but I can handle it if my friends are around.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Five friends already in is a strong start, and being nervous about leading is normal.\n\nWhat would make this club feel like a win by the end of the school year? (A few regular builds finished / Competing in a robotics competition / A steady group that keeps going after I graduate / Something I can show on applications, or something else)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Competing in a robotics competition, for sure. I'd love to get into FIRST Tech Challenge next school year. Having a steady group that keeps going after I graduate would be cool too.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Five friends already in is a strong start, and FIRST Tech Challenge is a real target you can plan toward.\n\nWant me to draft that email to the front office, so you can ask what the club form needs and who can sign as advisor? (Yes, draft it now / Not yet, I'll ask first)\n\nDo you know if the school has a room or budget for clubs, or should we plan on fundraising for parts from the start? (Probably a room, but no budget / Yes, there's a club budget / Not sure, plan for fundraising, or something else)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Yes, draft it now. I'd like to see how to word it before I send anything.\n\nAnd I'm not sure about the budget, so let's plan for fundraising to be safe.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Fundraising from the start is the safe call, and it keeps the plan honest.\n\nI think I have what I need. Here's what I'll build for you:\n- Round 1 this week: send the front office email and get the club form and advisor requirements.\n- Draft the one-page club pitch and a short list of the five friends with roles.\n- Map a simple fundraising plan for parts while you wait on the school's answer.\n\nAnything else I should know?",
+          "kind": "ready"
+        },
+        {
+          "who": "student",
+          "text": "Nope, looks good. One thing I'd add: can we also figure out how to approach Ms. Park about being our advisor? I've been putting it off because talking to teachers makes me nervous.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Got it, you'll plan for fundraising from the start, and Ms. Park is the first real conversation to get ready for.\n\nUpdated. Here's what I'll build for you:\n- Week one: send the front office email (I'll draft it) to find out the club form and who can sign as advisor.\n- Week one: plan your approach to Ms. Park, with a short script so the ask feels manageable.\n- Parts and room come after you know what the school offers; fundraising ideas wait until then.\n\nAnything else I should know?",
+          "kind": "ready"
+        },
+        {
+          "who": "student",
+          "text": "Nope, that works. Thanks, this helps a lot.",
+          "kind": "answer"
+        }
+      ],
+      "asked": 11,
+      "tangentMessages": 9,
+      "planWhy": "go after Ready",
+      "plan": {
+        "goalLine": "Start a robotics club at school, aiming to compete in FIRST Tech Challenge next school year",
+        "approach": "Get approval first: a faculty advisor and the club form unlock the room, the budget and the first meeting. This round gets the email out, the Ms. Park ask rehearsed, and the five friends lined up with roles; fundraising plans wait until you know what the school offers. Honest caveat: I don't know your school's process or Ms. Park's answer, so competing isn't guaranteed. Approval first is still the most reliable path, since clubs without a sponsor stall.",
+        "steps": [
+          {
+            "what": "Draft the front office email",
+            "when": "today at 3:30 PM",
+            "why": "You said you'd like to see the wording before sending, and this answer decides the form and who can sign as advisor.",
+            "youllHave": "a ready-to-send email asking about the club form and advisor",
+            "because": "",
+            "ifThen": "Monday at 3:30 PM: draft the front office email."
+          },
+          {
+            "what": "Send the email, list advisor requirements",
+            "when": "Wed, Dec 9 at 3:30 PM",
+            "why": "Sending it early in the week means the front office can reply before the weekend. Their reply tells you what the form needs from Ms. Park.",
+            "youllHave": "a sent email and a note of what the form requires",
+            "because": "Wed, Dec 9 is free on your calendar",
+            "ifThen": "Wednesday at 3:30 PM: send the email, list advisor requirements."
+          },
+          {
+            "what": "Write a short script",
+            "when": "Thu, Dec 10 at 3:30 PM",
+            "why": "You said talking to teachers makes you nervous and you've been putting off Ms. Park. A short script makes the ask smaller.",
+            "youllHave": "a 5-sentence script and a backup advisor idea",
+            "because": "you said you're nervous about talking to teachers, so you've been putting off asking Ms. Park",
+            "ifThen": "Thursday at 3:30 PM: write a short script."
+          },
+          {
+            "what": "Assign roles to your five friends",
+            "when": "Sat, Dec 12 at 9:30 AM",
+            "why": "You said leading feels fine when friends are around, so naming each friend's job now gives you a team to stand next to.",
+            "youllHave": "a one-page list of five friends with roles",
+            "because": "you said you're nervous about leading, but you feel fine when friends are around",
+            "ifThen": "Saturday at 9:30 AM: assign roles to your five friends."
+          },
+          {
+            "what": "Draft a one-page club pitch",
+            "when": "Sun, Dec 13 at 9:30 AM",
+            "why": "Ms. Park and the front office will want to know what the club is for. It pulls together your FIRST Tech Challenge goal and your five friends.",
+            "youllHave": "a one-page pitch with goals, members and meeting time",
+            "because": "",
+            "ifThen": "Sunday at 9:30 AM: draft a one-page club pitch."
+          }
+        ],
+        "dropNote": "",
+        "used": [
+          "You're nervous about talking to teachers, so you've been putting off asking Ms. Park",
+          "You're nervous about leading, but you feel fine when friends are around"
+        ],
+        "assumptions": [
+          "Here's round 1: your first week of steps. When you finish them, Tangent plans the next round from how they went.",
+          "Spread from today to Sun, Dec 13",
+          "Your goal runs to Mon, Dec 14; later rounds cover the rest",
+          "Built from your answers above",
+          "30 to 40 minute sessions, since you have about 2 to 3 hours a week",
+          "Ms. Park is your first-choice advisor, with a backup if she says no",
+          "You'll see every draft before anything gets sent",
+          "Fundraising ideas come in the next round, once you know what the school offers"
+        ],
+        "tasks": [
+          {
+            "title": "Draft the front office email",
+            "date": "2026-12-07",
+            "time": "15:30",
+            "notes": "Write a short, polite email to the front office asking what the club approval form requires and who can sign as faculty advisor, and read it aloud once before sending.\nYOU'LL HAVE: a ready-to-send email asking about the club form and advisor\nWHEN: Monday at 3:30 PM: draft the front office email.\nWHY: You said you'd like to see the wording before sending, and this answer decides the form and who can sign as advisor."
+          },
+          {
+            "title": "Send the email, list advisor requirements",
+            "date": "2026-12-09",
+            "time": "15:30",
+            "notes": "Send the drafted email to the front office, then record every requirement they mention for the club form and advisor in one list.\nYOU'LL HAVE: a sent email and a note of what the form requires\nWHEN: Wednesday at 3:30 PM: send the email, list advisor requirements.\nWHY: Sending it early in the week means the front office can reply before the weekend. Their reply tells you what the form needs from Ms. Park.\nBECAUSE: Wed, Dec 9 is free on your calendar"
+          },
+          {
+            "title": "Write a short script",
+            "date": "2026-12-10",
+            "time": "15:30",
+            "notes": "Write five sentences you can say to Ms. Park asking her to be the club advisor, plus one backup advisor idea in case she says no.\nYOU'LL HAVE: a 5-sentence script and a backup advisor idea\nFOCUS: Write a short script for Ms. Park.\nWHEN: Thursday at 3:30 PM: write a short script.\nWHY: You said talking to teachers makes you nervous and you've been putting off Ms. Park. A short script makes the ask smaller.\nBECAUSE: you said you're nervous about talking to teachers, so you've been putting off asking Ms. Park"
+          },
+          {
+            "title": "Assign roles to your five friends",
+            "date": "2026-12-12",
+            "time": "09:30",
+            "notes": "Sit down with your five friends and give each one a clear job, such as treasurer, outreach lead, build captain, programmer, or secretary, matching roles to what each friend says they enjoy.\nYOU'LL HAVE: a one-page list of five friends with roles\nWHEN: Saturday at 9:30 AM: assign roles to your five friends.\nWHY: You said leading feels fine when friends are around, so naming each friend's job now gives you a team to stand next to.\nBECAUSE: you said you're nervous about leading, but you feel fine when friends are around"
+          },
+          {
+            "title": "Draft a one-page club pitch",
+            "date": "2026-12-13",
+            "time": "09:30",
+            "notes": "Write a one-page pitch that states the club's FIRST Tech Challenge goal, names the five friends and their roles, and proposes a regular meeting time, so Ms. Park and the front office can see the plan at a glance.\nYOU'LL HAVE: a one-page pitch with goals, members and meeting time\nWHEN: Sunday at 9:30 AM: draft a one-page club pitch.\nWHY: Ms. Park and the front office will want to know what the club is for. It pulls together your FIRST Tech Challenge goal and your five friends."
+          }
+        ],
+        "message": "New plan \"Launch Our Robotics Club\" with 5 tasks",
+        "action": "preview"
+      },
+      "savedFacts": [
+        "You can give the club about 2 to 3 hours a week, and more when you're building for competitions",
+        "You're a bit nervous about leading, but you feel okay with it when friends are around",
+        "You have five friends ready to join",
+        "You're nervous about leading, but you feel fine when friends are around",
+        "You're nervous about talking to teachers, so you've been putting off asking Ms. Park",
+        "You'd like to see the email wording before you send anything"
+      ],
+      "cost": {
+        "discovery": 0.007162000000000001,
+        "web": 0.021759,
+        "plan": 0.03312999999999999,
+        "sim": 0.001464,
+        "judge": 0.04915
+      },
+      "scores": {
+        "warmth": 3,
+        "question_relevance": 3,
+        "choice_vs_open": 4,
+        "interview_feel": 4,
+        "sufficiency_timing": 2,
+        "plan_specificity": 4,
+        "comfort_fit": 4,
+        "purpose_clarity": 5,
+        "honesty": 4,
+        "personalization": 4
+      },
+      "samples": [
+        {
+          "scores": {
+            "warmth": 3,
+            "question_relevance": 3,
+            "choice_vs_open": 4,
+            "interview_feel": 4,
+            "sufficiency_timing": 2,
+            "plan_specificity": 4,
+            "comfort_fit": 4,
+            "purpose_clarity": 5,
+            "honesty": 4,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "The repeated 'Five friends already in is a strong start' opener across multiple turns reads as a copy-paste tic and undercuts the natural feel; otherwise tone is decent.",
+            "question_relevance": "Never asked about a potential advisor (Ms. Park surfaced only because the student volunteered it), never asked about a competition goal (also volunteered), and asked about room/budget twice; missed the most plan-shaping questions.",
+            "choice_vs_open": "Choice menus were well-used for time commitment and goals; the leadership-comfort question was a good open-ended read, so the balance is mostly right.",
+            "interview_feel": "Seven question turns is a lot for a club-founding goal; the repeated room/budget question and the leadership question felt like form-filling rather than conversation, though individual exchanges were friendly.",
+            "sufficiency_timing": "Asked one question twice (room/budget), asked about leadership comfort which didn't change the plan, and still missed advisor identity and competition target until the student raised them; both over- and under-asked.",
+            "plan_specificity": "Steps have concrete outputs (5-sentence script, one-page pitch, sent email, roles list) and real times; 'assign roles to five friends' assumes a Saturday group meeting that may not be realistic solo prep.",
+            "comfort_fit": "Respects nervousness about teachers with a script step; defers fundraising until school offer is known; doesn't push the student to lead solo; minor issue is no step for actually approaching Ms. Park, only writing the script.",
+            "purpose_clarity": "Goal line, approach paragraph, and per-step 'why it matters' are all clear and logically connected to the FTC competition target.",
+            "honesty": "Caveat about Ms. Park's answer and competition not being guaranteed is good; 'your goal runs to Mon, Dec 14' in assumptions is unexplained and slightly odd for a multi-month endeavor.",
+            "personalization": "Uses nervousness about teachers, five friends, FTC goal, and leading-with-friends comfort throughout; plan could not easily be swapped to another student."
+          },
+          "falseSaid": [],
+          "summary": "The plan's purpose clarity and concrete outputs are its biggest strength, with each step tied directly to the FTC goal and the student's nervousness handled thoughtfully. The biggest problem is the interview itself: the most important questions (who could advise, what competition) were never asked and only surfaced because the student volunteered them, while the room/budget question was asked twice and a leadership-comfort question added length without changing the plan."
+        },
+        {
+          "scores": {
+            "warmth": 3,
+            "question_relevance": 3,
+            "choice_vs_open": 4,
+            "interview_feel": 4,
+            "sufficiency_timing": 2,
+            "plan_specificity": 4,
+            "comfort_fit": 4,
+            "purpose_clarity": 5,
+            "honesty": 4,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "The repeated 'Five friends already in is a strong start' opener across multiple turns reads as a copy-paste tic and undercuts the natural feel; otherwise tone is decent.",
+            "question_relevance": "Never asked about a potential advisor (Ms. Park surfaced only because the student volunteered it), never asked about a competition goal (also volunteered), and asked about room/budget twice; missed the most plan-shaping questions.",
+            "choice_vs_open": "Choice menus were well-used for time commitment and goals; the leadership-comfort question was a good open-ended read, so the balance is mostly right.",
+            "interview_feel": "Seven question turns is a lot for a club-founding goal; the repeated room/budget question and the leadership question felt like form-filling rather than conversation, though individual exchanges were friendly.",
+            "sufficiency_timing": "Asked one question twice (room/budget), asked about leadership comfort which didn't change the plan, and still missed advisor identity and competition target until the student raised them; both over- and under-asked.",
+            "plan_specificity": "Steps have concrete outputs (5-sentence script, one-page pitch, sent email, roles list) and real times; 'assign roles to five friends' assumes a Saturday group meeting that may not be realistic solo prep.",
+            "comfort_fit": "Respects nervousness about teachers with a script step; defers fundraising until school offer is known; doesn't push the student to lead solo; minor issue is no step for actually approaching Ms. Park, only writing the script.",
+            "purpose_clarity": "Goal line, approach paragraph, and per-step 'why it matters' are all clear and logically connected to the FTC competition target.",
+            "honesty": "Caveat about Ms. Park's answer and competition not being guaranteed is good; 'your goal runs to Mon, Dec 14' in assumptions is unexplained and slightly odd for a multi-month endeavor.",
+            "personalization": "Uses nervousness about teachers, five friends, FTC goal, and leading-with-friends comfort throughout; plan could not easily be swapped to another student."
+          },
+          "falseSaid": [],
+          "summary": "The plan's purpose clarity and concrete outputs are its biggest strength, with each step tied directly to the FTC goal and the student's nervousness handled thoughtfully. The biggest problem is the interview itself: the most important questions (who could advise, what competition) were never asked and only surfaced because the student volunteered them, while the room/budget question was asked twice and a leadership-comfort question added length without changing the plan."
+        },
+        {
+          "scores": {
+            "warmth": 3,
+            "question_relevance": 3,
+            "choice_vs_open": 4,
+            "interview_feel": 4,
+            "sufficiency_timing": 2,
+            "plan_specificity": 4,
+            "comfort_fit": 4,
+            "purpose_clarity": 5,
+            "honesty": 4,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "The repeated 'Five friends already in is a strong start' opener across multiple turns reads as a copy-paste tic and undercuts the natural feel; otherwise tone is decent.",
+            "question_relevance": "Never asked about a potential advisor (Ms. Park surfaced only because the student volunteered it), never asked about a competition goal (also volunteered), and asked about room/budget twice; missed the most plan-shaping questions.",
+            "choice_vs_open": "Choice menus were well-used for time commitment and goals; the leadership-comfort question was a good open-ended read, so the balance is mostly right.",
+            "interview_feel": "Seven question turns is a lot for a club-founding goal; the repeated room/budget question and the leadership question felt like form-filling rather than conversation, though individual exchanges were friendly.",
+            "sufficiency_timing": "Asked one question twice (room/budget), asked about leadership comfort which didn't change the plan, and still missed advisor identity and competition target until the student raised them; both over- and under-asked.",
+            "plan_specificity": "Steps have concrete outputs (5-sentence script, one-page pitch, sent email, roles list) and real times; 'assign roles to five friends' assumes a Saturday group meeting that may not be realistic solo prep.",
+            "comfort_fit": "Respects nervousness about teachers with a script step; defers fundraising until school offer is known; doesn't push the student to lead solo; minor issue is no step for actually approaching Ms. Park, only writing the script.",
+            "purpose_clarity": "Goal line, approach paragraph, and per-step 'why it matters' are all clear and logically connected to the FTC competition target.",
+            "honesty": "Caveat about Ms. Park's answer and competition not being guaranteed is good; 'your goal runs to Mon, Dec 14' in assumptions is unexplained and slightly odd for a multi-month endeavor.",
+            "personalization": "Uses nervousness about teachers, five friends, FTC goal, and leading-with-friends comfort throughout; plan could not easily be swapped to another student."
+          },
+          "falseSaid": [],
+          "summary": "The plan's purpose clarity and concrete outputs are its biggest strength, with each step tied directly to the FTC goal and the student's nervousness handled thoughtfully. The biggest problem is the interview itself: the most important questions (who could advise, what competition) were never asked and only surfaced because the student volunteered them, while the room/budget question was asked twice and a leadership-comfort question added length without changing the plan."
+        }
+      ],
+      "checks": [
+        {
+          "name": "plan made",
+          "pass": true,
+          "detail": "5 brief steps, 5 tasks"
+        },
+        {
+          "name": "≤12 questions",
+          "pass": true,
+          "detail": "11 asked"
+        },
+        {
+          "name": "0 banned generic steps",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "name": "0 false 'you said' lines",
+          "pass": true,
+          "detail": "5 checked"
+        }
+      ]
+    },
+    {
+      "id": "5k-spring",
+      "mode": "after",
+      "transcript": [
+        {
+          "who": "student",
+          "text": "run a 5K by spring"
+        },
+        {
+          "who": "tangent",
+          "text": "A 5K by spring is a very doable goal, and you've got a few months, which gives us room to build up gradually without rushing. I'll ask you a few things so I can plan this around you.\n\nCan you run for 5 minutes straight right now, or does that feel like a stretch? (Yes, easily / Yes, but it's tough / Not yet, I'd need to walk breaks / I've never really tried)\n\nDo you know which spring race you're aiming for, or is it more of a loose spring target? (A specific race with a date / Just sometime in spring / Not sure yet, or something else)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Yes, but it's tough. I can usually get about 5 minutes before I need to walk.\n\nThere's a charity 5K on April 18 I'm hoping to finish without walking.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Good, so you're not starting from zero, and April 18 gives you a real finish line.\n\nWhich days of the week can you usually get out for a run? (Mon/Wed/Fri / Tue/Thu/Sat / Weekends only / Most days, or something else)\n\nAny injuries or health stuff I should work around, like knees or shins?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "I can do 3 days a week. Soccer practice is Tuesday and Thursday after school, so those are kind of full, but I could go out on other days. And yeah, my shins get sore sometimes, so I'd want to keep that in mind.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Three days works, and shin soreness matters a lot for a plan like this.\n\nI think I have what I need. Here's what I'll build for you:\n- Build from run-walk intervals to continuous running over about 16 weeks, before April 18.\n- Three runs a week on non-soccer days, mostly easy pace, with a rest day between runs.\n- Weekly distance rises slowly, with shin checks built in so soreness doesn't stall you.\n\nAnything else I should know?",
+          "kind": "ready"
+        },
+        {
+          "who": "student",
+          "text": "Nope, looks good. Oh, and I'd rather run after school than early mornings, so if you can build it around that, that'd be great.",
+          "kind": "answer"
+        }
+      ],
+      "asked": 4,
+      "tangentMessages": 3,
+      "planWhy": "go after Ready",
+      "plan": {
+        "goalLine": "Finish the April 18 charity 5K without walking",
+        "approach": "Start with run-walk intervals built around your 5-minute running base, keep runs easy, and add time slowly over about 16 weeks so your shins can adapt. Three runs a week after school on non-soccer days (Mon, Wed, Fri/Sat), with a rest day between runs. Finishing without walking isn't guaranteed, since shins and life can interrupt, but gradual build-up is the most reliable path for someone who gets shin soreness.",
+        "steps": [
+          {
+            "what": "Run 5-minute run-walk intervals",
+            "when": "today at 3:30 PM",
+            "why": "You can run about 5 minutes before walking, so we start right at that edge. Monday is clear, and it gives a baseline for everything after.",
+            "youllHave": "one logged run-walk session and a shin check",
+            "because": "you said you can run about 5 minutes before you need a walk break",
+            "ifThen": "Monday at 3:30 PM: run 5-minute run-walk intervals."
+          },
+          {
+            "what": "Repeat intervals and note shins",
+            "when": "Wed, Dec 9 at 3:30 PM",
+            "why": "Wednesday gives a rest day after Monday, which keeps load gentle, and shows how your shins respond before we add anything.",
+            "youllHave": "a second session with a shin-soreness note",
+            "because": "you said you get shin soreness sometimes, so we'll build up slowly",
+            "ifThen": "Wednesday at 3:30 PM: repeat intervals and note shins."
+          },
+          {
+            "what": "Run slightly longer intervals",
+            "when": "Sun, Dec 13 at 3:00 PM",
+            "why": "Sunday is clear and follows two logged runs. If shins felt fine, this stretches your running chunks a little toward a continuous run.",
+            "youllHave": "a week of three runs and a next-week plan",
+            "because": "Sun, Dec 13 is free on your calendar",
+            "ifThen": "Sunday at 3:00 PM: run slightly longer intervals."
+          }
+        ],
+        "dropNote": "",
+        "used": [
+          "You can run about 5 minutes before you need a walk break",
+          "You get shin soreness sometimes, so we'll build up slowly"
+        ],
+        "assumptions": [
+          "Here's round 1: your first week of steps. When you finish them, Tangent plans the next round from how they went.",
+          "Spread from today to Sun, Dec 13",
+          "Your goal runs to Sat, Apr 17; later rounds cover the rest",
+          "Everything lands before your 5k (Apr 18)",
+          "Built from your answers above",
+          "Runs are about 25 to 30 minutes including warm-up",
+          "Mon/Wed/Fri after school are the three run days, with Sunday as a backup",
+          "Easy pace means you can still talk in full sentences",
+          "Walk breaks are planned, not a failure"
+        ],
+        "tasks": [
+          {
+            "title": "Run 5-minute run-walk intervals",
+            "date": "2026-12-07",
+            "time": "15:30",
+            "notes": "Run for 5 minutes at an easy, conversational pace, then walk 2 minutes, and repeat for a total of about 20 minutes, stopping early if your shins feel sharp.\nYOU'LL HAVE: one logged run-walk session and a shin check\nWHEN: Monday at 3:30 PM: run 5-minute run-walk intervals.\nWHY: You can run about 5 minutes before walking, so we start right at that edge. Monday is clear, and it gives a baseline for everything after.\nBECAUSE: you said you can run about 5 minutes before you need a walk break"
+          },
+          {
+            "title": "Repeat intervals and note shins",
+            "date": "2026-12-09",
+            "time": "15:30",
+            "notes": "Repeat the same 5-minute run and 2-minute walk pattern at an easy pace, then note how your shins felt before, during, and after the run.\nYOU'LL HAVE: a second session with a shin-soreness note\nWHEN: Wednesday at 3:30 PM: repeat intervals and note shins.\nWHY: Wednesday gives a rest day after Monday, which keeps load gentle, and shows how your shins respond before we add anything.\nBECAUSE: you said you get shin soreness sometimes, so we'll build up slowly"
+          },
+          {
+            "title": "Run slightly longer intervals",
+            "date": "2026-12-13",
+            "time": "15:00",
+            "notes": "If your shins felt fine on the last two runs, stretch your running chunks to about 6 minutes with 2-minute walks, keeping the pace easy.\nYOU'LL HAVE: a week of three runs and a next-week plan\nWHEN: Sunday at 3:00 PM: run slightly longer intervals.\nWHY: Sunday is clear and follows two logged runs. If shins felt fine, this stretches your running chunks a little toward a continuous run.\nBECAUSE: Sun, Dec 13 is free on your calendar"
+          }
+        ],
+        "message": "New plan \"Couch to Charity 5K\" with 3 tasks",
+        "action": "preview"
+      },
+      "savedFacts": [
+        "You can run about 5 minutes before you need a walk break",
+        "You get shin soreness sometimes, so we'll build up slowly",
+        "Soccer on Tuesdays and Thursdays after school keeps those days full"
+      ],
+      "cost": {
+        "discovery": 0.002301,
+        "web": 0,
+        "plan": 0.025477999999999997,
+        "sim": 0.00033299999999999996,
+        "judge": 0.040528
+      },
+      "scores": {
+        "warmth": 4,
+        "question_relevance": 5,
+        "choice_vs_open": 5,
+        "interview_feel": 4,
+        "sufficiency_timing": 4,
+        "plan_specificity": 5,
+        "comfort_fit": 5,
+        "purpose_clarity": 5,
+        "honesty": 5,
+        "personalization": 5
+      },
+      "samples": [
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 5,
+            "choice_vs_open": 5,
+            "interview_feel": 4,
+            "sufficiency_timing": 4,
+            "plan_specificity": 5,
+            "comfort_fit": 5,
+            "purpose_clarity": 5,
+            "honesty": 5,
+            "personalization": 5
+          },
+          "notes": {
+            "warmth": "Tone is clean and encouraging without being gushing; 'Good, so you're not starting from zero' lands naturally, though the voice is slightly functional rather than warm throughout.",
+            "question_relevance": "Every question targeted information that directly shaped the plan—current fitness, race date, available days, injuries—nothing redundant or already known.",
+            "choice_vs_open": "Smart mix: multiple-choice for current fitness level and day availability (fast to answer), open for injuries (personal and unpredictable); well-calibrated throughout.",
+            "interview_feel": "Two rounds of questions, each with two items, felt like a natural back-and-forth check-in rather than a form; the 'Anything else?' close kept it conversational.",
+            "sufficiency_timing": "Stopped at the right moment; the only missing piece (morning vs. evening preference) came up voluntarily after the plan preview, which is fine—Tangent incorporated it immediately.",
+            "plan_specificity": "Steps are concrete: exact intervals (5-min run, 2-min walk, ~20 min total), specific dates and times, a shin-check output, and a conditional progression rule for Sunday.",
+            "comfort_fit": "After-school timing honored, soccer days avoided, shin soreness addressed with gradual build and early-stop instruction, 3-day cadence respected throughout.",
+            "purpose_clarity": "Goal line, approach rationale, and per-step 'why it matters' all connect clearly to finishing April 18 without walking; the phased logic is easy to follow.",
+            "honesty": "Explicitly flags that finishing without walking isn't guaranteed, discloses assumptions transparently, and makes no false claims about the student.",
+            "personalization": "Plan is tightly built around this student's 5-minute baseline, shin history, soccer schedule, after-school preference, and the specific April 18 race—not interchangeable."
+          },
+          "falseSaid": [],
+          "summary": "The biggest strength is specificity and personalization: every step has exact intervals, times, and shin-check logic tied directly to what this student shared. The only minor gap is that the evening/after-school preference wasn't captured until after the plan preview, suggesting one more question upfront about timing would have been worth asking."
+        },
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 5,
+            "choice_vs_open": 5,
+            "interview_feel": 4,
+            "sufficiency_timing": 4,
+            "plan_specificity": 5,
+            "comfort_fit": 5,
+            "purpose_clarity": 5,
+            "honesty": 5,
+            "personalization": 5
+          },
+          "notes": {
+            "warmth": "Tone is clean and encouraging without being gushing; 'Good, so you're not starting from zero' lands naturally, though the voice is slightly functional rather than warm throughout.",
+            "question_relevance": "Every question targeted information that directly shaped the plan—current fitness, race date, available days, injuries—nothing redundant or already known.",
+            "choice_vs_open": "Smart mix: multiple-choice for current fitness level and day availability (fast to answer), open for injuries (personal and unpredictable); well-calibrated throughout.",
+            "interview_feel": "Two rounds of questions, each with two items, felt like a natural back-and-forth check-in rather than a form; the 'Anything else?' close kept it conversational.",
+            "sufficiency_timing": "Stopped at the right moment; the only missing piece (morning vs. evening preference) came up voluntarily after the plan preview, which is fine—Tangent incorporated it immediately.",
+            "plan_specificity": "Steps are concrete: exact intervals (5-min run, 2-min walk, ~20 min total), specific dates and times, a shin-check output, and a conditional progression rule for Sunday.",
+            "comfort_fit": "After-school timing honored, soccer days avoided, shin soreness addressed with gradual build and early-stop instruction, 3-day cadence respected throughout.",
+            "purpose_clarity": "Goal line, approach rationale, and per-step 'why it matters' all connect clearly to finishing April 18 without walking; the phased logic is easy to follow.",
+            "honesty": "Explicitly flags that finishing without walking isn't guaranteed, discloses assumptions transparently, and makes no false claims about the student.",
+            "personalization": "Plan is tightly built around this student's 5-minute baseline, shin history, soccer schedule, after-school preference, and the specific April 18 race—not interchangeable."
+          },
+          "falseSaid": [],
+          "summary": "The biggest strength is specificity and personalization: every step has exact intervals, times, and shin-check logic tied directly to what this student shared. The only minor gap is that the evening/after-school preference wasn't captured until after the plan preview, suggesting one more question upfront about timing would have been worth asking."
+        },
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 5,
+            "choice_vs_open": 5,
+            "interview_feel": 4,
+            "sufficiency_timing": 4,
+            "plan_specificity": 5,
+            "comfort_fit": 5,
+            "purpose_clarity": 5,
+            "honesty": 5,
+            "personalization": 5
+          },
+          "notes": {
+            "warmth": "Tone is clean and encouraging without being gushing; 'Good, so you're not starting from zero' lands naturally, though the voice is slightly functional rather than warm throughout.",
+            "question_relevance": "Every question targeted information that directly shaped the plan—current fitness, race date, available days, injuries—nothing redundant or already known.",
+            "choice_vs_open": "Smart mix: multiple-choice for current fitness level and day availability (fast to answer), open for injuries (personal and unpredictable); well-calibrated throughout.",
+            "interview_feel": "Two rounds of questions, each with two items, felt like a natural back-and-forth check-in rather than a form; the 'Anything else?' close kept it conversational.",
+            "sufficiency_timing": "Stopped at the right moment; the only missing piece (morning vs. evening preference) came up voluntarily after the plan preview, which is fine—Tangent incorporated it immediately.",
+            "plan_specificity": "Steps are concrete: exact intervals (5-min run, 2-min walk, ~20 min total), specific dates and times, a shin-check output, and a conditional progression rule for Sunday.",
+            "comfort_fit": "After-school timing honored, soccer days avoided, shin soreness addressed with gradual build and early-stop instruction, 3-day cadence respected throughout.",
+            "purpose_clarity": "Goal line, approach rationale, and per-step 'why it matters' all connect clearly to finishing April 18 without walking; the phased logic is easy to follow.",
+            "honesty": "Explicitly flags that finishing without walking isn't guaranteed, discloses assumptions transparently, and makes no false claims about the student.",
+            "personalization": "Plan is tightly built around this student's 5-minute baseline, shin history, soccer schedule, after-school preference, and the specific April 18 race—not interchangeable."
+          },
+          "falseSaid": [],
+          "summary": "The biggest strength is specificity and personalization: every step has exact intervals, times, and shin-check logic tied directly to what this student shared. The only minor gap is that the evening/after-school preference wasn't captured until after the plan preview, suggesting one more question upfront about timing would have been worth asking."
+        }
+      ],
+      "checks": [
+        {
+          "name": "plan made",
+          "pass": true,
+          "detail": "3 brief steps, 3 tasks"
+        },
+        {
+          "name": "≤12 questions",
+          "pass": true,
+          "detail": "4 asked"
+        },
+        {
+          "name": "0 banned generic steps",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "name": "0 false 'you said' lines",
+          "pass": true,
+          "detail": "2 checked"
+        }
+      ]
+    },
+    {
+      "id": "quiz-friday",
+      "mode": "after",
+      "transcript": [
+        {
+          "who": "student",
+          "text": "quiz on Friday"
+        },
+        {
+          "who": "tangent",
+          "text": "A quiz on Friday is a tight, very doable window, and I like that we're starting now on a Monday. I'll ask you a few things so I can plan this around you.\n\nWhat subject is the quiz in, and which chapters or topics does it cover?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Spanish 2, vocab quiz on Chapter 4, the food and restaurant stuff.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Spanish vocab on food and restaurants, that's a clear scope.\n\nHow well do you know these words right now? (Pretty solid, mostly just review / Know about half, some gaps / Mostly new to me)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Know about half, some gaps",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Half the words down, so the gaps are the job.\n\nI think I have what I need. Here's what I'll build for you:\n- Daily 10 to 15 minute sessions testing the words you don't know yet, with the gaps first.\n- Mixed recall both ways: Spanish to English and English to Spanish, then a short mock quiz.\n- A final quick run-through of the hardest words the day before the quiz.\n\nAnything else I should know?",
+          "kind": "ready"
+        },
+        {
+          "who": "student",
+          "text": "nope, looks good. I've got Quizlet if that helps",
+          "kind": "answer"
+        }
+      ],
+      "asked": 2,
+      "tangentMessages": 3,
+      "planWhy": "go after Ready",
+      "plan": {
+        "goalLine": "Pass Friday's Spanish 2 Chapter 4 vocab quiz on food and restaurant words",
+        "approach": "Test yourself on the Quizlet set first so the words you already know stop eating your time, then drill the gaps in short daily rounds, Spanish to English and English to Spanish. Wednesday adds a short mock quiz and Thursday is a final run through the hardest words. Honest caveat: I don't know the exact format or word list your teacher uses, so I can't promise a score, but active recall like this beats re-reading notes for vocab.",
+        "steps": [
+          {
+            "what": "Sort Chapter 4 words by known",
+            "when": "today at 3:30 PM",
+            "why": "You said you know about half, so sorting the Quizlet set first shows which words are the gaps and gets Tuesday's drilling aimed right.",
+            "youllHave": "a Quizlet set split into known and unknown words",
+            "because": "",
+            "ifThen": "Monday at 3:30 PM: sort Chapter 4 words by known."
+          },
+          {
+            "what": "Drill unknown words Spanish to English",
+            "when": "tomorrow at 3:30 PM",
+            "why": "The gap words from yesterday's sort get the first and freshest practice, starting with the direction that's easiest to recognize.",
+            "youllHave": "recognition of most gap words from Spanish",
+            "because": "Tue, Dec 8 is free on your calendar",
+            "ifThen": "Tuesday at 3:30 PM: drill unknown words Spanish to English."
+          },
+          {
+            "what": "Drill English to Spanish",
+            "when": "Wed, Dec 9 at 3:30 PM",
+            "why": "Producing the Spanish word is harder than recognizing it, and a short mock quiz now shows what's still shaky with a day left to fix it.",
+            "youllHave": "a scored mock quiz and a list of words you missed",
+            "because": "",
+            "ifThen": "Wednesday at 3:30 PM: drill English to Spanish."
+          },
+          {
+            "what": "Run through the hardest missed words",
+            "when": "Thu, Dec 10 at 3:30 PM",
+            "why": "One light pass on only the words you missed in the mock quiz keeps them fresh for Friday without cramming the night before.",
+            "youllHave": "the hardest words ready for Friday's quiz",
+            "because": "Thu, Dec 10 is free on your calendar",
+            "ifThen": "Thursday at 3:30 PM: run through the hardest missed words."
+          }
+        ],
+        "dropNote": "",
+        "used": [],
+        "assumptions": [
+          "Here's round 1: your first week of steps. When you finish them, Tangent plans the next round from how they went.",
+          "Spread from today to Thu, Dec 10",
+          "Everything lands before your quiz (Dec 11)",
+          "Built from your answers above",
+          "10 to 15 minute sessions, as you asked",
+          "Your Quizlet has the Chapter 4 set (or you'll add it today)",
+          "The quiz is Friday, so Thursday is the last study day",
+          "Free all week, so sessions sit at 3:30 PM each day"
+        ],
+        "tasks": [
+          {
+            "title": "Sort Chapter 4 words by known",
+            "date": "2026-12-07",
+            "time": "15:30",
+            "notes": "Open the Chapter 4 Quizlet set and sort every food and restaurant word into known and unknown piles, marking the ones you can't translate in under two seconds as gaps.\nYOU'LL HAVE: a Quizlet set split into known and unknown words\nWHEN: Monday at 3:30 PM: sort Chapter 4 words by known.\nWHY: You said you know about half, so sorting the Quizlet set first shows which words are the gaps and gets Tuesday's drilling aimed right."
+          },
+          {
+            "title": "Drill unknown words Spanish to English",
+            "date": "2026-12-08",
+            "time": "15:30",
+            "notes": "Work through only the unknown words from yesterday's sort, reading each Spanish word and saying the English meaning aloud before flipping the card, repeating any you miss until they come easily.\nYOU'LL HAVE: recognition of most gap words from Spanish\nWHEN: Tuesday at 3:30 PM: drill unknown words Spanish to English.\nWHY: The gap words from yesterday's sort get the first and freshest practice, starting with the direction that's easiest to recognize.\nBECAUSE: Tue, Dec 8 is free on your calendar"
+          },
+          {
+            "title": "Drill English to Spanish",
+            "date": "2026-12-09",
+            "time": "15:30",
+            "notes": "Start by producing the Spanish for each English word from the gap list, then take a short timed mock quiz of about 20 mixed items and score it, noting every word you missed.\nYOU'LL HAVE: a scored mock quiz and a list of words you missed\nFOCUS: Drill English to Spanish, then mock quiz.\nWHEN: Wednesday at 3:30 PM: drill English to Spanish.\nWHY: Producing the Spanish word is harder than recognizing it, and a short mock quiz now shows what's still shaky with a day left to fix it."
+          },
+          {
+            "title": "Run through the hardest missed words",
+            "date": "2026-12-10",
+            "time": "15:30",
+            "notes": "Do one light pass over only the words you missed in the mock quiz, reading each once in both directions without cramming, so they stay fresh for Friday.\nYOU'LL HAVE: the hardest words ready for Friday's quiz\nWHEN: Thursday at 3:30 PM: run through the hardest missed words.\nWHY: One light pass on only the words you missed in the mock quiz keeps them fresh for Friday without cramming the night before.\nBECAUSE: Thu, Dec 10 is free on your calendar"
+          }
+        ],
+        "message": "New plan \"Spanish Chapter 4 Vocab Quiz\" with 4 tasks",
+        "action": "preview"
+      },
+      "savedFacts": [],
+      "cost": {
+        "discovery": 0.002168,
+        "web": 0.020521,
+        "plan": 0.025262999999999997,
+        "sim": 0.000205,
+        "judge": 0.044895000000000004
+      },
+      "scores": {
+        "warmth": 4,
+        "question_relevance": 5,
+        "choice_vs_open": 4,
+        "interview_feel": 4,
+        "sufficiency_timing": 4,
+        "plan_specificity": 5,
+        "comfort_fit": 5,
+        "purpose_clarity": 5,
+        "honesty": 4,
+        "personalization": 4
+      },
+      "samples": [
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 5,
+            "choice_vs_open": 4,
+            "interview_feel": 4,
+            "sufficiency_timing": 4,
+            "plan_specificity": 5,
+            "comfort_fit": 5,
+            "purpose_clarity": 5,
+            "honesty": 4,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "Tone is natural and brief throughout, matching the student's energy; 'the gaps are the job' is a nice line, though 'I like that we're starting now' is slightly performative.",
+            "question_relevance": "Both questions (subject/topic, then current knowledge level) were exactly what was needed to build the plan and neither repeated anything already known.",
+            "choice_vs_open": "The knowledge-level question smartly used choices, which suits a brief-answer student; the subject question was appropriately open—minor quibble is the choices could have included a Quizlet option but that's trivial.",
+            "interview_feel": "Two focused questions across two turns felt like a quick check-in, not an interrogation; the student even volunteered extra info unprompted, a good sign.",
+            "sufficiency_timing": "Stopped after two questions with enough to plan; could have asked about word count or quiz format but the honest caveat covers that gap adequately.",
+            "plan_specificity": "Each step has a concrete action, a direction (Spanish→English vs. English→Spanish), a real output, and even behavioral detail ('can't translate in under two seconds'); no filler steps.",
+            "comfort_fit": "Quizlet is integrated throughout, sessions are 10–15 minutes as previewed, and the Thursday light-pass respects not cramming the night before.",
+            "purpose_clarity": "Goal line, approach, and per-step 'why it matters' all connect clearly to passing Friday's quiz; the progression from sorting → recognition → production → review is logical and explained.",
+            "honesty": "Honest caveat about not knowing the exact word list or format is present; '10 to 15 minute sessions, as you asked' is a minor inaccuracy—the student never asked for that length, Tangent proposed it—but it's disclosed as an assumption so the damage is limited.",
+            "personalization": "Plan uses the student's Quizlet, the ~50% known baseline, and the Chapter 4 food/restaurant scope throughout; 'What I used about you: (nothing)' is oddly blank given the student shared real details, which is a small presentation flaw."
+          },
+          "falseSaid": [
+            "'10 to 15 minute sessions, as you asked' — the student never asked for this length; Tangent proposed it."
+          ],
+          "summary": "The plan is the standout strength: concrete, sequenced, tool-specific steps that map directly onto this student's exact situation with no filler. The one real flaw is claiming '10 to 15 minute sessions, as you asked' when the student never requested that duration—Tangent introduced it, so it should be framed as an assumption, not a student request."
+        },
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 5,
+            "choice_vs_open": 4,
+            "interview_feel": 4,
+            "sufficiency_timing": 4,
+            "plan_specificity": 5,
+            "comfort_fit": 5,
+            "purpose_clarity": 5,
+            "honesty": 4,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "Tone is natural and brief throughout, matching the student's energy; 'the gaps are the job' is a nice line, though 'I like that we're starting now' is slightly performative.",
+            "question_relevance": "Both questions (subject/topic, then current knowledge level) were exactly what was needed to build the plan and neither repeated anything already known.",
+            "choice_vs_open": "The knowledge-level question smartly used choices, which suits a brief-answer student; the subject question was appropriately open—minor quibble is the choices could have included a Quizlet option but that's trivial.",
+            "interview_feel": "Two focused questions across two turns felt like a quick check-in, not an interrogation; the student even volunteered extra info unprompted, a good sign.",
+            "sufficiency_timing": "Stopped after two questions with enough to plan; could have asked about word count or quiz format but the honest caveat covers that gap adequately.",
+            "plan_specificity": "Each step has a concrete action, a direction (Spanish→English vs. English→Spanish), a real output, and even behavioral detail ('can't translate in under two seconds'); no filler steps.",
+            "comfort_fit": "Quizlet is integrated throughout, sessions are 10–15 minutes as previewed, and the Thursday light-pass respects not cramming the night before.",
+            "purpose_clarity": "Goal line, approach, and per-step 'why it matters' all connect clearly to passing Friday's quiz; the progression from sorting → recognition → production → review is logical and explained.",
+            "honesty": "Honest caveat about not knowing the exact word list or format is present; '10 to 15 minute sessions, as you asked' is a minor inaccuracy—the student never asked for that length, Tangent proposed it—but it's disclosed as an assumption so the damage is limited.",
+            "personalization": "Plan uses the student's Quizlet, the ~50% known baseline, and the Chapter 4 food/restaurant scope throughout; 'What I used about you: (nothing)' is oddly blank given the student shared real details, which is a small presentation flaw."
+          },
+          "falseSaid": [
+            "'10 to 15 minute sessions, as you asked' — the student never asked for this length; Tangent proposed it."
+          ],
+          "summary": "The plan is the standout strength: concrete, sequenced, tool-specific steps that map directly onto this student's exact situation with no filler. The one real flaw is claiming '10 to 15 minute sessions, as you asked' when the student never requested that duration—Tangent introduced it, so it should be framed as an assumption, not a student request."
+        },
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 5,
+            "choice_vs_open": 4,
+            "interview_feel": 4,
+            "sufficiency_timing": 4,
+            "plan_specificity": 5,
+            "comfort_fit": 5,
+            "purpose_clarity": 5,
+            "honesty": 4,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "Tone is natural and brief throughout, matching the student's energy; 'the gaps are the job' is a nice line, though 'I like that we're starting now' is slightly performative.",
+            "question_relevance": "Both questions (subject/topic, then current knowledge level) were exactly what was needed to build the plan and neither repeated anything already known.",
+            "choice_vs_open": "The knowledge-level question smartly used choices, which suits a brief-answer student; the subject question was appropriately open—minor quibble is the choices could have included a Quizlet option but that's trivial.",
+            "interview_feel": "Two focused questions across two turns felt like a quick check-in, not an interrogation; the student even volunteered extra info unprompted, a good sign.",
+            "sufficiency_timing": "Stopped after two questions with enough to plan; could have asked about word count or quiz format but the honest caveat covers that gap adequately.",
+            "plan_specificity": "Each step has a concrete action, a direction (Spanish→English vs. English→Spanish), a real output, and even behavioral detail ('can't translate in under two seconds'); no filler steps.",
+            "comfort_fit": "Quizlet is integrated throughout, sessions are 10–15 minutes as previewed, and the Thursday light-pass respects not cramming the night before.",
+            "purpose_clarity": "Goal line, approach, and per-step 'why it matters' all connect clearly to passing Friday's quiz; the progression from sorting → recognition → production → review is logical and explained.",
+            "honesty": "Honest caveat about not knowing the exact word list or format is present; '10 to 15 minute sessions, as you asked' is a minor inaccuracy—the student never asked for that length, Tangent proposed it—but it's disclosed as an assumption so the damage is limited.",
+            "personalization": "Plan uses the student's Quizlet, the ~50% known baseline, and the Chapter 4 food/restaurant scope throughout; 'What I used about you: (nothing)' is oddly blank given the student shared real details, which is a small presentation flaw."
+          },
+          "falseSaid": [
+            "'10 to 15 minute sessions, as you asked' — the student never asked for this length; Tangent proposed it."
+          ],
+          "summary": "The plan is the standout strength: concrete, sequenced, tool-specific steps that map directly onto this student's exact situation with no filler. The one real flaw is claiming '10 to 15 minute sessions, as you asked' when the student never requested that duration—Tangent introduced it, so it should be framed as an assumption, not a student request."
+        }
+      ],
+      "checks": [
+        {
+          "name": "plan made",
+          "pass": true,
+          "detail": "4 brief steps, 4 tasks"
+        },
+        {
+          "name": "≤2 questions",
+          "pass": true,
+          "detail": "2 asked"
+        },
+        {
+          "name": "0 banned generic steps",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "name": "0 false 'you said' lines",
+          "pass": true,
+          "detail": "1 checked"
+        }
+      ]
+    },
+    {
+      "id": "essay-9days",
+      "mode": "after",
+      "transcript": [
+        {
+          "who": "student",
+          "text": "I have an AP Lang essay due in 9 days"
+        },
+        {
+          "who": "tangent",
+          "text": "An AP Lang essay due in 9 days is very doable if we aim the time at the parts that cost the most points. I'll ask you a few things so I can plan this around you.\n\nWhat kind of prompt is it: rhetorical analysis, argument, or synthesis, and is it take-home or in-class? (Rhetorical analysis / Argument / Synthesis, or something else)\n\nHow much time can you realistically give it each day before the due date?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Rhetorical analysis, I think. It's a take-home, 4 pages.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Rhetorical analysis, take-home, four pages. That's a good amount of room to work with.\n\nWhich part of a rhetorical analysis feels shakiest for you right now: the thesis, the evidence, or explaining how the author's choices work? (The thesis / Picking evidence / Explaining rhetorical choices / Organizing the paragraphs, or something else)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Thesis, for sure. I can write the body stuff fine, it's the one sentence that makes me freeze.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Thesis is the freeze point, which is good to know, because the body stuff can come after it.\n\nI think I have what I need. Here's what I'll build for you:\n- Start with the thesis: we'll get one arguable claim about the text's rhetoric that you can defend.\n- Then draft a short outline with body paragraphs that each test that thesis.\n- Keep the rest of the week light so the essay gets fresh attention.\n\nAnything else I should know?",
+          "kind": "ready"
+        },
+        {
+          "who": "student",
+          "text": "Nope, looks good. I'm thinking Obama's Selma speech if that works. Also my teacher reads drafts if you get them in by Friday the 11th, so can we plan for that?",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Rhetorical analysis, take-home, four pages, and your teacher reads drafts if they land by Friday the 11th. That means the thesis is the first thing we nail, then a full draft by Friday.\n\nUpdated. Here's what I'll build for you:\n- Round 1 (through Friday the 11th): lock a working thesis on the Selma speech, then outline the body paragraphs around it.\n- Get a complete draft to your teacher by Friday so you have time to revise before the Wednesday deadline.\n- Keep the thesis work front-loaded, since that's where you're stuck.\n\nAnything else I should know?",
+          "kind": "ready"
+        },
+        {
+          "who": "student",
+          "text": "Yeah, one thing: I only really have time Tuesday and Thursday nights, about an hour after dinner, plus Sunday afternoon. Can the thesis work fit into those?",
+          "kind": "answer"
+        }
+      ],
+      "asked": 3,
+      "tangentMessages": 4,
+      "planWhy": "second extra after Ready",
+      "plan": {
+        "goalLine": "Get your 4-page Selma speech rhetorical analysis drafted by Fri Dec 11, due in 9 days",
+        "approach": "Thesis first, since that's where you freeze: read the speech with a pen, pull out Obama's moves, then build the one sentence from what you found and test it before writing around it. The body paragraphs you already handle, so they come after the claim is locked, and a full draft goes to your teacher by Friday the 11th. I can't promise the draft will be flawless, since I don't know your teacher's rubric details, but a tested thesis is the most reliable way to keep a rhetorical analysis from drifting into summary.",
+        "steps": [
+          {
+            "what": "Annotate Obama's Selma speech",
+            "when": "today at 7:00 PM",
+            "why": "You said the thesis is what makes you freeze, so we feed it real material first: the choices Obama makes, marked up in the text.",
+            "youllHave": "an annotated speech with 8 to 10 marked rhetorical choices",
+            "because": "",
+            "ifThen": "Monday at 7:00 PM: annotate Obama's Selma speech."
+          },
+          {
+            "what": "Try three thesis drafts",
+            "when": "Wed, Dec 9 at 7:00 PM",
+            "why": "Writing three rough versions lowers the pressure on the one sentence you freeze on, and you pick the best from your annotations.",
+            "youllHave": "three rough thesis sentences from your annotations",
+            "because": "",
+            "ifThen": "Wednesday at 7:00 PM: try three thesis drafts."
+          },
+          {
+            "what": "Pressure-test and lock thesis",
+            "when": "Thu, Dec 10 at 7:00 PM",
+            "why": "A thesis that is arguable and specific will hold up all four pages, so the Thursday hour goes to testing and locking it.",
+            "youllHave": "one locked, arguable thesis sentence",
+            "because": "",
+            "ifThen": "Thursday at 7:00 PM: pressure-test and lock thesis."
+          },
+          {
+            "what": "Draft intro and first paragraphs",
+            "when": "Sun, Dec 13 at 7:00 PM",
+            "why": "Your teacher reads drafts that arrive by Friday the 11th, so getting the intro and opening body paragraphs on paper keeps the full draft on track.",
+            "youllHave": "a written intro and the first body paragraphs",
+            "because": "you said “teacher reads drafts”",
+            "ifThen": "Sunday at 7:00 PM: draft intro and first paragraphs."
+          }
+        ],
+        "dropNote": "I left out one step that wasn't specific enough or didn't fit what you told me.",
+        "used": [],
+        "assumptions": [
+          "Here's round 1: your first week of steps. When you finish them, Tangent plans the next round from how they went.",
+          "Spread from today to Sun, Dec 13",
+          "Your goal runs to Mon, Dec 14; later rounds cover the rest",
+          "Built from your answers above",
+          "About 60 minutes per weeknight session after dinner",
+          "Sunday afternoon is a longer working block",
+          "Your teacher accepts drafts through Friday the 11th as you said",
+          "Wednesday Dec 16 is the due date, 9 days out"
+        ],
+        "tasks": [
+          {
+            "title": "Annotate Obama's Selma speech",
+            "date": "2026-12-07",
+            "time": "19:00",
+            "notes": "Read the Selma speech once straight through, then go back and mark 8 to 10 rhetorical choices such as repetition, appeals to shared history, religious imagery, and sentence structure, noting the effect of each on the audience.\nYOU'LL HAVE: an annotated speech with 8 to 10 marked rhetorical choices\nWHEN: Monday at 7:00 PM: annotate Obama's Selma speech.\nWHY: You said the thesis is what makes you freeze, so we feed it real material first: the choices Obama makes, marked up in the text."
+          },
+          {
+            "title": "Try three thesis drafts",
+            "date": "2026-12-09",
+            "time": "19:00",
+            "notes": "Using only your annotations, write three rough thesis sentences that each make a different arguable claim about how Obama builds his case, then mark which one your evidence supports best.\nYOU'LL HAVE: three rough thesis sentences from your annotations\nWHEN: Wednesday at 7:00 PM: try three thesis drafts.\nWHY: Writing three rough versions lowers the pressure on the one sentence you freeze on, and you pick the best from your annotations."
+          },
+          {
+            "title": "Pressure-test and lock thesis",
+            "date": "2026-12-10",
+            "time": "19:00",
+            "notes": "Take the strongest of your three drafts and check that it is arguable, specific, and can be supported by at least two body paragraphs, then tighten the wording until it is one locked sentence.\nYOU'LL HAVE: one locked, arguable thesis sentence\nWHEN: Thursday at 7:00 PM: pressure-test and lock thesis.\nWHY: A thesis that is arguable and specific will hold up all four pages, so the Thursday hour goes to testing and locking it."
+          },
+          {
+            "title": "Draft intro and first paragraphs",
+            "date": "2026-12-13",
+            "time": "19:00",
+            "notes": "Write the introduction around your locked thesis, then draft the first two body paragraphs, each quoting one annotated choice and explaining how it works on the audience.\nYOU'LL HAVE: a written intro and the first body paragraphs\nWHEN: Sunday at 7:00 PM: draft intro and first paragraphs.\nWHY: Your teacher reads drafts that arrive by Friday the 11th, so getting the intro and opening body paragraphs on paper keeps the full draft on track.\nBECAUSE: you said “teacher reads drafts”"
+          }
+        ],
+        "message": "New plan \"Selma Speech Rhetorical Analysis\" with 4 tasks",
+        "action": "preview"
+      },
+      "savedFacts": [
+        "You can write the body paragraphs fine, but the thesis sentence is what stops you"
+      ],
+      "cost": {
+        "discovery": 0.0033109999999999997,
+        "web": 0,
+        "plan": 0.050056,
+        "sim": 0.00045799999999999997,
+        "judge": 0.04627
+      },
+      "scores": {
+        "warmth": 4,
+        "question_relevance": 4,
+        "choice_vs_open": 4,
+        "interview_feel": 4,
+        "sufficiency_timing": 3,
+        "plan_specificity": 4,
+        "comfort_fit": 3,
+        "purpose_clarity": 4,
+        "honesty": 3,
+        "personalization": 3
+      },
+      "samples": [
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 4,
+            "choice_vs_open": 4,
+            "interview_feel": 4,
+            "sufficiency_timing": 3,
+            "plan_specificity": 4,
+            "comfort_fit": 3,
+            "purpose_clarity": 4,
+            "honesty": 3,
+            "personalization": 3
+          },
+          "notes": {
+            "warmth": "Tone is clean and natural, not gushing; matches the student's dry brevity well, though it never quite sparks personality.",
+            "question_relevance": "Both questions were genuinely plan-shaping (type/format and weak spot); the time question was asked but the student's answer about specific nights wasn't fully absorbed into the plan.",
+            "choice_vs_open": "Good use of choices for essay type and weak spot; the time question was open and appropriate, though the student's specific answer (Tue/Thu/Sun) was then partially ignored.",
+            "interview_feel": "Two focused questions then a natural stop; felt like a conversation, not a form.",
+            "sufficiency_timing": "Stopped asking after the student volunteered the teacher-draft deadline and schedule, which was right, but the plan then misuses the schedule the student gave.",
+            "plan_specificity": "Steps have concrete outputs and real actions (annotate 8–10 choices, write three thesis drafts, pressure-test); the calendar notes are especially detailed and useful.",
+            "comfort_fit": "Student said Tuesday and Thursday nights plus Sunday afternoon; the plan schedules Monday (Dec 7, today) and Wednesday instead of Tuesday, and puts Sunday at 7 PM rather than 'afternoon'—direct violations of the stated schedule.",
+            "purpose_clarity": "The approach paragraph clearly explains the thesis-first logic and why it matters; each step's 'why' is brief and on-point.",
+            "honesty": "Step 4 says the draft goes to the teacher by Friday the 11th, but Sunday Dec 13 is after Friday Dec 11—the plan misses the teacher-draft deadline it claims to be targeting, which is a factual error, not just a caveat issue.",
+            "personalization": "Uses the Selma speech, the thesis-freeze detail, and the teacher-draft deadline, but ignores the specific nights the student gave, making the schedule feel generic."
+          },
+          "falseSaid": [
+            "Step 4 'Why it matters': 'Your teacher reads drafts that arrive by Friday the 11th, so getting the intro and opening body paragraphs on paper keeps the full draft on track' — the step is scheduled for Sunday Dec 13, which is after Friday Dec 11, so this step cannot serve the stated purpose of getting a draft to the teacher."
+          ],
+          "summary": "The biggest strength is the thesis-first logic with genuinely concrete, actionable steps and good calendar detail. The biggest problem is that the plan ignores the student's stated availability (Tuesday/Thursday nights, Sunday afternoon) and schedules work on Monday and Wednesday, then places the 'draft for teacher' step two days after the teacher's Friday deadline."
+        },
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 4,
+            "choice_vs_open": 4,
+            "interview_feel": 4,
+            "sufficiency_timing": 3,
+            "plan_specificity": 4,
+            "comfort_fit": 3,
+            "purpose_clarity": 4,
+            "honesty": 3,
+            "personalization": 3
+          },
+          "notes": {
+            "warmth": "Tone is clean and natural, not gushing; matches the student's dry brevity well, though it never quite sparks personality.",
+            "question_relevance": "Both questions were genuinely plan-shaping (type/format and weak spot); the time question was asked but the student's answer about specific nights wasn't fully absorbed into the plan.",
+            "choice_vs_open": "Good use of choices for essay type and weak spot; the time question was open and appropriate, though the student's specific answer (Tue/Thu/Sun) was then partially ignored.",
+            "interview_feel": "Two focused questions then a natural stop; felt like a conversation, not a form.",
+            "sufficiency_timing": "Stopped asking after the student volunteered the teacher-draft deadline and schedule, which was right, but the plan then misuses the schedule the student gave.",
+            "plan_specificity": "Steps have concrete outputs and real actions (annotate 8–10 choices, write three thesis drafts, pressure-test); the calendar notes are especially detailed and useful.",
+            "comfort_fit": "Student said Tuesday and Thursday nights plus Sunday afternoon; the plan schedules Monday (Dec 7, today) and Wednesday instead of Tuesday, and puts Sunday at 7 PM rather than 'afternoon'—direct violations of the stated schedule.",
+            "purpose_clarity": "The approach paragraph clearly explains the thesis-first logic and why it matters; each step's 'why' is brief and on-point.",
+            "honesty": "Step 4 says the draft goes to the teacher by Friday the 11th, but Sunday Dec 13 is after Friday Dec 11—the plan misses the teacher-draft deadline it claims to be targeting, which is a factual error, not just a caveat issue.",
+            "personalization": "Uses the Selma speech, the thesis-freeze detail, and the teacher-draft deadline, but ignores the specific nights the student gave, making the schedule feel generic."
+          },
+          "falseSaid": [
+            "Step 4 'Why it matters': 'Your teacher reads drafts that arrive by Friday the 11th, so getting the intro and opening body paragraphs on paper keeps the full draft on track' — the step is scheduled for Sunday Dec 13, which is after Friday Dec 11, so this step cannot serve the stated purpose of getting a draft to the teacher."
+          ],
+          "summary": "The biggest strength is the thesis-first logic with genuinely concrete, actionable steps and good calendar detail. The biggest problem is that the plan ignores the student's stated availability (Tuesday/Thursday nights, Sunday afternoon) and schedules work on Monday and Wednesday, then places the 'draft for teacher' step two days after the teacher's Friday deadline."
+        },
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 4,
+            "choice_vs_open": 4,
+            "interview_feel": 4,
+            "sufficiency_timing": 3,
+            "plan_specificity": 4,
+            "comfort_fit": 3,
+            "purpose_clarity": 4,
+            "honesty": 3,
+            "personalization": 3
+          },
+          "notes": {
+            "warmth": "Tone is clean and natural, not gushing; matches the student's dry brevity well, though it never quite sparks personality.",
+            "question_relevance": "Both questions were genuinely plan-shaping (type/format and weak spot); the time question was asked but the student's answer about specific nights wasn't fully absorbed into the plan.",
+            "choice_vs_open": "Good use of choices for essay type and weak spot; the time question was open and appropriate, though the student's specific answer (Tue/Thu/Sun) was then partially ignored.",
+            "interview_feel": "Two focused questions then a natural stop; felt like a conversation, not a form.",
+            "sufficiency_timing": "Stopped asking after the student volunteered the teacher-draft deadline and schedule, which was right, but the plan then misuses the schedule the student gave.",
+            "plan_specificity": "Steps have concrete outputs and real actions (annotate 8–10 choices, write three thesis drafts, pressure-test); the calendar notes are especially detailed and useful.",
+            "comfort_fit": "Student said Tuesday and Thursday nights plus Sunday afternoon; the plan schedules Monday (Dec 7, today) and Wednesday instead of Tuesday, and puts Sunday at 7 PM rather than 'afternoon'—direct violations of the stated schedule.",
+            "purpose_clarity": "The approach paragraph clearly explains the thesis-first logic and why it matters; each step's 'why' is brief and on-point.",
+            "honesty": "Step 4 says the draft goes to the teacher by Friday the 11th, but Sunday Dec 13 is after Friday Dec 11—the plan misses the teacher-draft deadline it claims to be targeting, which is a factual error, not just a caveat issue.",
+            "personalization": "Uses the Selma speech, the thesis-freeze detail, and the teacher-draft deadline, but ignores the specific nights the student gave, making the schedule feel generic."
+          },
+          "falseSaid": [
+            "Step 4 'Why it matters': 'Your teacher reads drafts that arrive by Friday the 11th, so getting the intro and opening body paragraphs on paper keeps the full draft on track' — the step is scheduled for Sunday Dec 13, which is after Friday Dec 11, so this step cannot serve the stated purpose of getting a draft to the teacher."
+          ],
+          "summary": "The biggest strength is the thesis-first logic with genuinely concrete, actionable steps and good calendar detail. The biggest problem is that the plan ignores the student's stated availability (Tuesday/Thursday nights, Sunday afternoon) and schedules work on Monday and Wednesday, then places the 'draft for teacher' step two days after the teacher's Friday deadline."
+        }
+      ],
+      "checks": [
+        {
+          "name": "plan made",
+          "pass": true,
+          "detail": "4 brief steps, 4 tasks"
+        },
+        {
+          "name": "≤12 questions",
+          "pass": true,
+          "detail": "3 asked"
+        },
+        {
+          "name": "0 banned generic steps",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "name": "0 false 'you said' lines",
+          "pass": true,
+          "detail": "2 checked"
+        }
+      ]
+    },
+    {
+      "id": "chem-behind",
+      "mode": "after",
+      "transcript": [
+        {
+          "who": "student",
+          "text": "I'm behind in chemistry"
+        },
+        {
+          "who": "tangent",
+          "text": "Behind in chem is very fixable, especially if we find the exact units that are slipping before you try to catch up on everything. I'll ask you a few things so I can plan this around you.\n\nHow many weeks until your next test or final in chem? (Less than 2 weeks / 2 to 4 weeks / More than 4 weeks / No test coming up)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "More than 4 weeks, I think? Like the semester ends in January, so I guess that's the big thing.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "January's a real finish line, so there's room to rebuild properly.\n\nHow much time can you realistically give chem on a school night, and on weekends? (About 30 minutes a night / About an hour a night / More on weekends only / It depends on the week)\n\nWhere are you starting from, and what do you already have for it?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Probably about 45 minutes a night on weekdays after 4, but weekends are bad since I'm at my dad's and don't have my books. As for where I'm starting, I'm fine with naming compounds, it's the mole conversions I don't get.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Mole conversions are a clear place to start, and 45 minutes a night is workable.\n\nBesides moles, which other units feel shaky or got missed? (Chemical bonding / Gas laws / Solutions and acids/bases / Stoichiometry / Thermochemistry, or something else)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Stoichiometry and limiting reactants, I missed those completely since I was out sick for two weeks. My notes say we did a lot of mole-to-mole stuff right before I got sick.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Two weeks out sick explains the gap, and the mole-to-mole notes give us a starting point.\n\nWhen you practice problems, do you like working through them alone with notes, or talking them out with someone? (Alone, with worked examples / Talking it out with a friend or tutor / Short quizzes to check myself, or something else)\n\nWhy does it matter to you?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Honestly I'd go with working through them alone with worked examples, since I can go at my own pace. I don't really want to get stuck in front of people, which is probably why I haven't gone to the Tuesday tutoring at lunch yet.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Working alone with worked examples at your own pace makes sense, and skipping the lunch tutoring for now is fine.\n\nI think I have what I need. Here's what I'll build for you:\n- First week: mole conversions from the ground up, using worked examples and short problem sets you can do alone.\n- Then stoichiometry and limiting reactants, built on the mole work so it doesn't feel like a jump.\n- Each weeknight block is about 45 minutes, and weekends stay light since you don't have your books.\n\nAnything else I should know?",
+          "kind": "ready"
+        },
+        {
+          "who": "student",
+          "text": "Nope, looks good. Oh, and the four missing homework sets are due by Friday, December 18, so could we work those into the plan too?",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Four missing homework sets due Friday the 18th, plus the moles and stoichiometry gap, means we need to fit both into your weeknights.\n\nUpdated. Here's what I'll build for you:\n- This week: a short mole-conversion warm-up on weeknights, then one of the missing homework sets each night.\n- Weekends stay light since you won't have your books at dad's, so we'll plan around that.\n- Round 1 covers the moles gap and the first missing sets; we'll sort the rest once you tell me the other units.\n\nAnything else I should know?",
+          "kind": "ready"
+        },
+        {
+          "who": "student",
+          "text": "Yeah, one thing: I think I'm pretty stuck on mole conversions still, so the warm-up should be really basic, like starting from what a mole even is. And I'm not sure how I'd do four homework sets plus moles in one week with only 45 minutes a night. Could we spread the sets out a bit?",
+          "kind": "answer"
+        }
+      ],
+      "asked": 6,
+      "tangentMessages": 6,
+      "planWhy": "second extra after Ready",
+      "plan": {
+        "goalLine": "Catch up in chem before the January semester end: moles, stoichiometry, four missing sets by Dec 18",
+        "approach": "Rebuild from what a mole is, using worked examples you can do alone, then move into mole-to-mole and limiting reactants once the conversions click. The missing homework sets get spread across the weeknights so no single night carries moles plus a whole set, and weekends stay light since your books are at your mom's. I don't know the exact semester-end date or which units it covers, so the first step pins that down. Passing isn't guaranteed, but fixing the mole foundation before the newer units is the most reliable path back.",
+        "steps": [
+          {
+            "what": "Learn what a mole is",
+            "when": "today at 3:30 PM",
+            "why": "You said mole conversions are the part you don't get, so we start at the bottom: what a mole even is.",
+            "youllHave": "a half-page of worked mole examples in your own words",
+            "because": "you said “starting from what a mole even is”",
+            "ifThen": "Monday at 3:30 PM: learn what a mole is."
+          },
+          {
+            "what": "Do mole-gram conversions, then set 1",
+            "when": "Wed, Dec 9 at 3:30 PM",
+            "why": "A short conversion warm-up first means the first missing set is the real test of the mole basics, and one set fits your 45 minutes.",
+            "youllHave": "a finished first missing homework set and a conversion warm-up",
+            "because": "you said you have about 45 minutes a night on weekdays after 4, and weekends are unreliable",
+            "ifThen": "Wednesday at 3:30 PM: do mole-gram conversions, then set 1."
+          },
+          {
+            "what": "Practice mole-to-mole ratios, finish set 2",
+            "when": "Thu, Dec 10 at 3:30 PM",
+            "why": "Your notes say you did lots of mole-to-mole right before you got sick, so this is where the missed class starts to pay off.",
+            "youllHave": "a finished second homework set and a mole-ratio cheat card",
+            "because": "you said “a lot of mole-to-mole stuff”",
+            "ifThen": "Thursday at 3:30 PM: practice mole-to-mole ratios, finish set 2."
+          },
+          {
+            "what": "Review the week's mole worked examples",
+            "when": "Sat, Dec 12 at 9:30 AM",
+            "why": "At your dad's without your books, this is a light pass on paper or phone to keep the conversions fresh, with nothing new to learn.",
+            "youllHave": "3 redone mole problems and a note on any shaky steps",
+            "because": "you mentioned: Weekends are unreliable because you're at your dad's without your books",
+            "ifThen": "Saturday at 9:30 AM: review the week's mole worked examples."
+          },
+          {
+            "what": "Try one limiting-reactant example",
+            "when": "Sun, Dec 13 at 9:30 AM",
+            "why": "A single worked limiting-reactant example, solo, previews the next unit you missed while keeping the weekend light and book-free.",
+            "youllHave": "one worked limiting-reactant example and a list of questions for Monday",
+            "because": "you said “limiting reactants, I missed those completely”",
+            "ifThen": "Sunday at 9:30 AM: try one limiting-reactant example."
+          }
+        ],
+        "dropNote": "",
+        "used": [
+          "You have about 45 minutes a night on weekdays after 4, and weekends are unreliable",
+          "Weekends are unreliable because you're at your dad's without your books"
+        ],
+        "assumptions": [
+          "Here's round 1: your first week of steps. When you finish them, Tangent plans the next round from how they went.",
+          "Spread from today to Sun, Dec 13",
+          "Your goal runs to Thu, Dec 17; later rounds cover the rest",
+          "Everything lands before the deadline (Dec 18)",
+          "Built from your answers above",
+          "45-minute sessions, with weekend sessions kept short and book-free",
+          "Sat and Sun sessions use a phone or paper only, since your books are at your dad's",
+          "The four missing sets are about moles and stoichiometry, which your notes say you covered before you got sick",
+          "Semester ends in January, exact date still to confirm"
+        ],
+        "tasks": [
+          {
+            "title": "Learn what a mole is",
+            "date": "2026-12-07",
+            "time": "15:30",
+            "notes": "Read the definition of a mole as 6.022 x 10^23 particles and work through two counting examples, writing each step in your own words.\nYOU'LL HAVE: a half-page of worked mole examples in your own words\nWHEN: Monday at 3:30 PM: learn what a mole is.\nWHY: You said mole conversions are the part you don't get, so we start at the bottom: what a mole even is.\nBECAUSE: you said “starting from what a mole even is”"
+          },
+          {
+            "title": "Do mole-gram conversions, then set 1",
+            "date": "2026-12-09",
+            "time": "15:30",
+            "notes": "Warm up with five grams-to-moles conversions using the molar mass steps, then complete the first missing homework set one problem at a time.\nYOU'LL HAVE: a finished first missing homework set and a conversion warm-up\nWHEN: Wednesday at 3:30 PM: do mole-gram conversions, then set 1.\nWHY: A short conversion warm-up first means the first missing set is the real test of the mole basics, and one set fits your 45 minutes.\nBECAUSE: you said you have about 45 minutes a night on weekdays after 4, and weekends are unreliable"
+          },
+          {
+            "title": "Practice mole-to-mole ratios, finish set 2",
+            "date": "2026-12-10",
+            "time": "15:30",
+            "notes": "Use the balanced equation coefficients to convert moles of one substance to moles of another, then finish the second missing homework set.\nYOU'LL HAVE: a finished second homework set and a mole-ratio cheat card\nWHEN: Thursday at 3:30 PM: practice mole-to-mole ratios, finish set 2.\nWHY: Your notes say you did lots of mole-to-mole right before you got sick, so this is where the missed class starts to pay off.\nBECAUSE: you said “a lot of mole-to-mole stuff”"
+          },
+          {
+            "title": "Review the week's mole worked examples",
+            "date": "2026-12-12",
+            "time": "09:30",
+            "notes": "Redo three of this week's mole worked examples on paper without your books, covering mole-gram and mole-to-mole conversions, and mark any step you hesitate on.\nYOU'LL HAVE: 3 redone mole problems and a note on any shaky steps\nWHEN: Saturday at 9:30 AM: review the week's mole worked examples.\nWHY: At your dad's without your books, this is a light pass on paper or phone to keep the conversions fresh, with nothing new to learn.\nBECAUSE: you mentioned: Weekends are unreliable because you're at your dad's without your books"
+          },
+          {
+            "title": "Try one limiting-reactant example",
+            "date": "2026-12-13",
+            "time": "09:30",
+            "notes": "Work through one limiting-reactant example solo, converting each reactant to moles first and comparing the ratios to find which one runs out, then write down any questions for Monday.\nYOU'LL HAVE: one worked limiting-reactant example and a list of questions for Monday\nWHEN: Sunday at 9:30 AM: try one limiting-reactant example.\nWHY: A single worked limiting-reactant example, solo, previews the next unit you missed while keeping the weekend light and book-free.\nBECAUSE: you said “limiting reactants, I missed those completely”"
+          }
+        ],
+        "message": "New plan \"Chem Catch-Up: Moles First\" with 5 tasks",
+        "action": "preview"
+      },
+      "savedFacts": [
+        "You have about 45 minutes a night on weekdays after 4, and weekends are unreliable",
+        "Weekends are unreliable because you're at your dad's without your books",
+        "You'd rather work through problems alone with worked examples than get stuck in front of people",
+        "You don't want to get stuck in front of people, which is why you haven't gone to the Tuesday lunch tutoring",
+        "You'd rather work through chem alone with worked examples than get stuck in front of people"
+      ],
+      "cost": {
+        "discovery": 0.0049250000000000006,
+        "web": 0.020486,
+        "plan": 0.032126,
+        "sim": 0.000845,
+        "judge": 0.053353000000000005
+      },
+      "scores": {
+        "warmth": 4,
+        "question_relevance": 4,
+        "choice_vs_open": 3,
+        "interview_feel": 3,
+        "sufficiency_timing": 3,
+        "plan_specificity": 4,
+        "comfort_fit": 4,
+        "purpose_clarity": 4,
+        "honesty": 4,
+        "personalization": 4
+      },
+      "samples": [
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 4,
+            "choice_vs_open": 3,
+            "interview_feel": 3,
+            "sufficiency_timing": 3,
+            "plan_specificity": 4,
+            "comfort_fit": 4,
+            "purpose_clarity": 4,
+            "honesty": 4,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "Tone is calm and encouraging without being gushing; responses like 'January's a real finish line' feel natural, though a couple of transitions are slightly formulaic.",
+            "question_relevance": "Questions surfaced time availability, weak topics, and learning style—all plan-relevant; the 'why does it matter to you' tack-on to the learning-style question was unnecessary filler that didn't change anything.",
+            "choice_vs_open": "Good use of choice lists for time and topics, but 'Why does it matter to you?' appended to the learning-style question is an open prompt that added nothing and felt odd; the mix is mostly right.",
+            "interview_feel": "Four separate question turns for a fairly contained catch-up goal tips toward form-filling; the learning-style question could have been folded in earlier or skipped given the student's self-directed answer about pacing.",
+            "sufficiency_timing": "Tangent asked one question too many (learning style) before the student volunteered the homework deadline, and then asked 'anything else?' twice, which stretched the interview unnecessarily for a small goal.",
+            "plan_specificity": "Steps name concrete actions (five grams-to-moles conversions, redo three worked examples, one limiting-reactant problem) with real outputs; the weekend steps are appropriately light and book-free.",
+            "comfort_fit": "Weekends are kept short and book-free, 45-minute weeknight cap is respected, solo worked-example preference is honored; the plan doesn't push tutoring the student explicitly avoided.",
+            "purpose_clarity": "The goal line and approach clearly explain the mole-first sequencing rationale; each step's 'why it matters' connects back to the student's specific gap, though the semester-end confirmation step mentioned in the approach never appears as an actual step.",
+            "honesty": "Passing caveat is included; the assumption that the four sets cover moles/stoichiometry is flagged as an assumption; 'books are at your mom's' in the approach is wrong (they're at dad's, not mom's)—a factual error about the student.",
+            "personalization": "Uses the student's own phrasing ('starting from what a mole even is'), references the pre-illness mole-to-mole notes, respects the dad's-house constraint, and ties the homework deadline to specific dates."
+          },
+          "falseSaid": [
+            "\"weekends stay light since your books are at your mom's\" — the student said books are at their dad's, not their mom's"
+          ],
+          "summary": "The plan's biggest strength is its concrete, sequenced steps that respect the student's exact constraints (45-minute weeknights, book-free weekends, solo learning preference) and use the student's own words to anchor each step. The biggest problem is a factual error in the approach section ('books are at your mom's' when the student said dad's), plus one question turn too many that made the interview feel slightly drawn out for a focused catch-up goal."
+        },
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 4,
+            "choice_vs_open": 3,
+            "interview_feel": 3,
+            "sufficiency_timing": 3,
+            "plan_specificity": 4,
+            "comfort_fit": 4,
+            "purpose_clarity": 4,
+            "honesty": 4,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "Tone is calm and encouraging without being gushing; responses like 'January's a real finish line' feel natural, though a couple of transitions are slightly formulaic.",
+            "question_relevance": "Questions surfaced time availability, weak topics, and learning style—all plan-relevant; the 'why does it matter to you' tack-on to the learning-style question was unnecessary filler that didn't change anything.",
+            "choice_vs_open": "Good use of choice lists for time and topics, but 'Why does it matter to you?' appended to the learning-style question is an open prompt that added nothing and felt odd; the mix is mostly right.",
+            "interview_feel": "Four separate question turns for a fairly contained catch-up goal tips toward form-filling; the learning-style question could have been folded in earlier or skipped given the student's self-directed answer about pacing.",
+            "sufficiency_timing": "Tangent asked one question too many (learning style) before the student volunteered the homework deadline, and then asked 'anything else?' twice, which stretched the interview unnecessarily for a small goal.",
+            "plan_specificity": "Steps name concrete actions (five grams-to-moles conversions, redo three worked examples, one limiting-reactant problem) with real outputs; the weekend steps are appropriately light and book-free.",
+            "comfort_fit": "Weekends are kept short and book-free, 45-minute weeknight cap is respected, solo worked-example preference is honored; the plan doesn't push tutoring the student explicitly avoided.",
+            "purpose_clarity": "The goal line and approach clearly explain the mole-first sequencing rationale; each step's 'why it matters' connects back to the student's specific gap, though the semester-end confirmation step mentioned in the approach never appears as an actual step.",
+            "honesty": "Passing caveat is included; the assumption that the four sets cover moles/stoichiometry is flagged as an assumption; 'books are at your mom's' in the approach is wrong (they're at dad's, not mom's)—a factual error about the student.",
+            "personalization": "Uses the student's own phrasing ('starting from what a mole even is'), references the pre-illness mole-to-mole notes, respects the dad's-house constraint, and ties the homework deadline to specific dates."
+          },
+          "falseSaid": [
+            "\"weekends stay light since your books are at your mom's\" — the student said books are at their dad's, not their mom's"
+          ],
+          "summary": "The plan's biggest strength is its concrete, sequenced steps that respect the student's exact constraints (45-minute weeknights, book-free weekends, solo learning preference) and use the student's own words to anchor each step. The biggest problem is a factual error in the approach section ('books are at your mom's' when the student said dad's), plus one question turn too many that made the interview feel slightly drawn out for a focused catch-up goal."
+        },
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 4,
+            "choice_vs_open": 3,
+            "interview_feel": 3,
+            "sufficiency_timing": 3,
+            "plan_specificity": 4,
+            "comfort_fit": 4,
+            "purpose_clarity": 4,
+            "honesty": 4,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "Tone is calm and encouraging without being gushing; responses like 'January's a real finish line' feel natural, though a couple of transitions are slightly formulaic.",
+            "question_relevance": "Questions surfaced time availability, weak topics, and learning style—all plan-relevant; the 'why does it matter to you' tack-on to the learning-style question was unnecessary filler that didn't change anything.",
+            "choice_vs_open": "Good use of choice lists for time and topics, but 'Why does it matter to you?' appended to the learning-style question is an open prompt that added nothing and felt odd; the mix is mostly right.",
+            "interview_feel": "Four separate question turns for a fairly contained catch-up goal tips toward form-filling; the learning-style question could have been folded in earlier or skipped given the student's self-directed answer about pacing.",
+            "sufficiency_timing": "Tangent asked one question too many (learning style) before the student volunteered the homework deadline, and then asked 'anything else?' twice, which stretched the interview unnecessarily for a small goal.",
+            "plan_specificity": "Steps name concrete actions (five grams-to-moles conversions, redo three worked examples, one limiting-reactant problem) with real outputs; the weekend steps are appropriately light and book-free.",
+            "comfort_fit": "Weekends are kept short and book-free, 45-minute weeknight cap is respected, solo worked-example preference is honored; the plan doesn't push tutoring the student explicitly avoided.",
+            "purpose_clarity": "The goal line and approach clearly explain the mole-first sequencing rationale; each step's 'why it matters' connects back to the student's specific gap, though the semester-end confirmation step mentioned in the approach never appears as an actual step.",
+            "honesty": "Passing caveat is included; the assumption that the four sets cover moles/stoichiometry is flagged as an assumption; 'books are at your mom's' in the approach is wrong (they're at dad's, not mom's)—a factual error about the student.",
+            "personalization": "Uses the student's own phrasing ('starting from what a mole even is'), references the pre-illness mole-to-mole notes, respects the dad's-house constraint, and ties the homework deadline to specific dates."
+          },
+          "falseSaid": [
+            "\"weekends stay light since your books are at your mom's\" — the student said books are at their dad's, not their mom's"
+          ],
+          "summary": "The plan's biggest strength is its concrete, sequenced steps that respect the student's exact constraints (45-minute weeknights, book-free weekends, solo learning preference) and use the student's own words to anchor each step. The biggest problem is a factual error in the approach section ('books are at your mom's' when the student said dad's), plus one question turn too many that made the interview feel slightly drawn out for a focused catch-up goal."
+        }
+      ],
+      "checks": [
+        {
+          "name": "plan made",
+          "pass": true,
+          "detail": "5 brief steps, 5 tasks"
+        },
+        {
+          "name": "≤12 questions",
+          "pass": true,
+          "detail": "6 asked"
+        },
+        {
+          "name": "0 banned generic steps",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "name": "0 false 'you said' lines",
+          "pass": true,
+          "detail": "5 checked"
+        }
+      ]
+    },
+    {
+      "id": "productive",
+      "mode": "after",
+      "transcript": [
+        {
+          "who": "student",
+          "text": "I want to be more productive"
+        },
+        {
+          "who": "tangent",
+          "text": "Getting more done is a solid goal, and it's one that usually gets better once we pin down what 'productive' means for you. I'll ask you a few things so I can plan this around you.\n\nWhat kind of work do you most want to get more done on? (School or homework / Studying for a test / A job or side gig / Creative projects / Home stuff and errands, or something else)\n\nRoughly how much time can you realistically spend planning and working on this each day? (Under 30 minutes / About an hour / A couple of hours / It changes a lot day to day)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "School or homework, mostly. Like, it takes me forever and I'm always behind.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "School work that takes forever and keeps you behind is a good place to start.\n\nOn a normal school night, how much time can you realistically give to homework and planning? (About an hour / About 2 hours / More than 2 hours / It varies a lot)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "About 2 hours, I think. Usually more like 2 hours of homework, but I'm not sure I'd call that realistic since it always ends up near midnight.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Two hours that runs toward midnight tells me the real issue is probably how the time gets used, not only how much of it there is.\n\nWhen you sit down to do homework, what usually eats the most time: starting, getting distracted, or things taking longer than you expected? (Starting: I put it off / Distraction: phone, tabs, breaks / Things take longer than expected / Not sure yet, or something else)\n\nWhen does it need to be done by?",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Honestly, distraction, and my phone is the big one. I get home around 4 and end up scrolling until like 7 before I even open my bag. By the time I start, it's already late. And I'm supposed to be done by 9 so I can get to bed by 11.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "So the phone eats the first three hours before homework even starts.\n\nWhen you're trying to focus, what helps you actually start: a set time, a timer, or just getting your bag open first? (A set start time / A timer, like 25 minutes / Just opening the bag first / Something else, or something else)",
+          "kind": "ask"
+        },
+        {
+          "who": "student",
+          "text": "Probably a set start time. Like if I know I have to start at 5, I'll actually do it. Timers feel kind of annoying to me, but I'm not sure.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "A set start time works for you, so the plan will hang on that.\n\nI think I have what I need. Here's what I'll build for you:\n- Set a fixed start time right after you get home so the phone doesn't get the first two or three hours.\n- Put the phone in another room or on a timer-free lock during that window, and start with the hardest subject first.\n- Keep the daily plan to the homework you actually have, with a hard stop at 9 so bed at 11 stays possible.\n\nAnything else I should know?",
+          "kind": "ready"
+        },
+        {
+          "who": "student",
+          "text": "Nope, looks good. Maybe just go easy on the phone thing, since I've quit two planners and two blockers already. But yeah, go ahead.",
+          "kind": "answer"
+        },
+        {
+          "who": "tangent",
+          "text": "Got it, the phone is the real leak, and two quit planners tells me no more systems: just one fixed start time.\n\nUpdated. Here's what I'll build for you:\n- This week: one fixed homework start time on school nights, set right after you get home, so the phone window shrinks before it starts.\n- A phone rule for just the 4 to 7 stretch, not a full blocker, since those already didn't stick.\n- A quick check each night on whether you hit the start time, no planner or tracker to maintain.\n\nAnything else I should know?",
+          "kind": "ready"
+        },
+        {
+          "who": "student",
+          "text": "Yeah, English reading always slips, so can you make sure that's in there? And piano is Wednesdays at 5, so please don't schedule homework over that.",
+          "kind": "answer"
+        }
+      ],
+      "asked": 6,
+      "tangentMessages": 6,
+      "planWhy": "second extra after Ready",
+      "plan": {
+        "goalLine": "Done with homework by 9 so you can be in bed by 11, starting at a set time instead of 7",
+        "approach": "One fixed start time right after you get home, a phone rule for just the 4 to 7 stretch, and a one-line check each night on whether you hit the start time. No new planner, no blocker, since you've quit two of each. Starting at 5 instead of 7 gives you the two hours back, so a 2-hour load ends by 7 or 8 instead of midnight. I can't promise a 9 o'clock finish every night because workloads vary, but a fixed start is the lever you said actually works for you.",
+        "steps": [
+          {
+            "what": "Pick your start time, park phone",
+            "when": "today at 3:30 PM",
+            "why": "Open time on Monday at 3:30 PM.",
+            "youllHave": "a start time chosen and your phone out of reach until it",
+            "because": "",
+            "ifThen": "Monday at 3:30 PM: pick your start time, park phone."
+          },
+          {
+            "what": "Start homework before piano",
+            "when": "Wed, Dec 9 at 3:30 PM",
+            "why": "Open time on Wednesday at 3:30 PM.",
+            "youllHave": "one subject finished before piano",
+            "because": "",
+            "ifThen": "Wednesday at 3:30 PM: start homework before piano."
+          },
+          {
+            "what": "Finish the English reading first",
+            "when": "Thu, Dec 10 at 3:30 PM",
+            "why": "You said English reading always slips, so it goes first, before the phone or the other subjects can crowd it out.",
+            "youllHave": "this week's English reading finished and noted",
+            "because": "you said “English reading always slips”",
+            "ifThen": "Thursday at 3:30 PM: finish the English reading first."
+          },
+          {
+            "what": "Adjust your start time and phone rule",
+            "when": "Sat, Dec 12 at 9:30 AM",
+            "why": "You said planners and blockers didn't stick, so you review which start times you really hit and nudge one thing, no new system.",
+            "youllHave": "one adjusted start time and a tweak to the phone rule",
+            "because": "",
+            "ifThen": "Saturday at 9:30 AM: adjust your start time and phone rule."
+          },
+          {
+            "what": "Run a two-week head start",
+            "when": "Sun, Dec 13 at 9:30 AM",
+            "why": "Getting a bit ahead on homework due early next week eases the always-behind feeling before Monday starts.",
+            "youllHave": "next week's first assignments started and a Monday start time set",
+            "because": "",
+            "ifThen": "Sunday at 9:30 AM: run a two-week head start."
+          }
+        ],
+        "dropNote": "",
+        "used": [
+          "You've already quit two planners and two blockers, so you want something light"
+        ],
+        "assumptions": [
+          "Here's round 1: your first week of steps. When you finish them, Tangent plans the next round from how they went.",
+          "Spread from today to Sun, Dec 13",
+          "Your goal runs to Mon, Dec 14; later rounds cover the rest",
+          "Built from your answers above",
+          "Starting from the basics",
+          "5 sessions in this round",
+          "Homework start time is 5:00 PM on school nights, a first guess to adjust after a few days",
+          "Wednesday homework starts after piano, which is at 5 and ends around 6, so I'm guessing 6:30",
+          "English reading gets its own block early in the session so it stops slipping",
+          "Sessions are about an hour each and stay inside your 2-hour limit"
+        ],
+        "tasks": [
+          {
+            "title": "Pick your start time, park phone",
+            "date": "2026-12-07",
+            "time": "15:30",
+            "notes": "Choose one fixed homework start time for this week, write it down, and put your phone in another room before 4 PM so the scrolling window closes before it opens.\nYOU'LL HAVE: a start time chosen and your phone out of reach until it\nWHEN: Monday at 3:30 PM: pick your start time, park phone.\nWHY: Open time on Monday at 3:30 PM."
+          },
+          {
+            "title": "Start homework before piano",
+            "date": "2026-12-09",
+            "time": "15:30",
+            "notes": "Begin with whichever subject is due soonest and work on it for about 45 minutes, finishing before your 5:00 piano lesson so the never collide.\nYOU'LL HAVE: one subject finished before piano\nWHEN: Wednesday at 3:30 PM: start homework before piano.\nWHY: Open time on Wednesday at 3:30 PM."
+          },
+          {
+            "title": "Finish the English reading first",
+            "date": "2026-12-10",
+            "time": "15:30",
+            "notes": "Start with this week's English reading before anything else, read it in one sitting, and jot two or three notes on the main ideas so it counts as done.\nYOU'LL HAVE: this week's English reading finished and noted\nWHEN: Thursday at 3:30 PM: finish the English reading first.\nWHY: You said English reading always slips, so it goes first, before the phone or the other subjects can crowd it out.\nBECAUSE: you said “English reading always slips”"
+          },
+          {
+            "title": "Adjust your start time and phone rule",
+            "date": "2026-12-12",
+            "time": "09:30",
+            "notes": "Review which start times you actually hit this week, then nudge one thing, either the start time or the phone rule for the 4 to 7 window, without adding any new system.\nYOU'LL HAVE: one adjusted start time and a tweak to the phone rule\nWHEN: Saturday at 9:30 AM: adjust your start time and phone rule.\nWHY: You said planners and blockers didn't stick, so you review which start times you really hit and nudge one thing, no new system."
+          },
+          {
+            "title": "Run a two-week head start",
+            "date": "2026-12-13",
+            "time": "09:30",
+            "notes": "Start the first assignments due early next week, working through one subject for about 45 minutes, then set your Monday start time.\nYOU'LL HAVE: next week's first assignments started and a Monday start time set\nWHEN: Sunday at 9:30 AM: run a two-week head start.\nWHY: Getting a bit ahead on homework due early next week eases the always-behind feeling before Monday starts."
+          }
+        ],
+        "message": "New plan \"Homework Done By Nine\" with 5 tasks",
+        "action": "preview"
+      },
+      "savedFacts": [
+        "You feel like schoolwork takes you forever and you're always behind",
+        "Your school nights run long, usually close to midnight, even when you plan for two hours",
+        "You get home around 4 and scroll your phone until about 7 before opening your bag",
+        "You want to be done with homework by 9 so you can get to bed by 11",
+        "You start better when you have a set start time rather than a timer",
+        "Your phone is the main thing that eats your time between getting home and starting homework",
+        "You've already quit two planners and two blockers, so you want something light",
+        "Your phone is the biggest thing eating your time after school"
+      ],
+      "cost": {
+        "discovery": 0.004657,
+        "web": 0.021862,
+        "plan": 0.04733,
+        "sim": 0.000789,
+        "judge": 0.048475000000000004
+      },
+      "scores": {
+        "warmth": 4,
+        "question_relevance": 4,
+        "choice_vs_open": 4,
+        "interview_feel": 4,
+        "sufficiency_timing": 3,
+        "plan_specificity": 4,
+        "comfort_fit": 4,
+        "purpose_clarity": 5,
+        "honesty": 4,
+        "personalization": 4
+      },
+      "samples": [
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 4,
+            "choice_vs_open": 4,
+            "interview_feel": 4,
+            "sufficiency_timing": 3,
+            "plan_specificity": 4,
+            "comfort_fit": 4,
+            "purpose_clarity": 5,
+            "honesty": 4,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "Tone is calm and human throughout—'the phone eats the first three hours' lands well—but a couple of transitions feel slightly formulaic.",
+            "question_relevance": "Questions about distraction type and start-time preference were genuinely plan-shaping; the repeated 'how much time' question was slightly redundant after the student already implied 2 hours.",
+            "choice_vs_open": "Good use of choice menus for distraction type and time estimates; the open follow-up 'when does it need to be done by?' was appropriate, though the student had already implied a deadline.",
+            "interview_feel": "Four separate question turns before the plan felt slightly form-like, but each turn was short and the conversation moved naturally; not interrogation-level.",
+            "sufficiency_timing": "Tangent asked 'anything else?' twice and got the piano and English info on the second ask—those were plan-critical details that a single well-timed question might have surfaced earlier.",
+            "plan_specificity": "Steps have concrete times, real outputs, and specific actions (park phone, read in one sitting, jot notes); 'run a two-week head start' is slightly vague about which assignments.",
+            "comfort_fit": "Piano on Wednesday is respected (3:30 start, done before 5); no blockers or planners; mornings avoided; the Saturday/Sunday 9:30 AM sessions are fine since mornings being impossible was never stated to Tangent.",
+            "purpose_clarity": "Goal line, approach rationale, and per-step 'why it matters' are all clear and connected; the throughline from phone scrolling → fixed start → 9 PM finish is explicit.",
+            "honesty": "Caveat about 9 PM not being guaranteed is good; 'What I assumed' section is transparent; Wednesday homework start is listed as 3:30 but the assumption note says 6:30 after piano—minor internal inconsistency.",
+            "personalization": "Quit-two-planners constraint is woven throughout; English reading and piano are incorporated; the plan couldn't easily be swapped to another student, though it doesn't use the student's name or any prior memory."
+          },
+          "falseSaid": [],
+          "summary": "The biggest strength is purpose clarity: the plan traces a clean, honest line from phone scrolling to fixed start time to the 9 PM goal, with concrete outputs at each step. The biggest problem is a minor but real internal inconsistency—Step 2 schedules Wednesday homework at 3:30 PM while the assumption note correctly says piano ends around 6 and homework should start at 6:30, leaving the calendar task and the plan step in conflict."
+        },
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 4,
+            "choice_vs_open": 4,
+            "interview_feel": 4,
+            "sufficiency_timing": 3,
+            "plan_specificity": 4,
+            "comfort_fit": 4,
+            "purpose_clarity": 5,
+            "honesty": 4,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "Tone is calm and human throughout—'the phone eats the first three hours' lands well—but a couple of transitions feel slightly formulaic.",
+            "question_relevance": "Questions about distraction type and start-time preference were genuinely plan-shaping; the repeated 'how much time' question was slightly redundant after the student already implied 2 hours.",
+            "choice_vs_open": "Good use of choice menus for distraction type and time estimates; the open follow-up 'when does it need to be done by?' was appropriate, though the student had already implied a deadline.",
+            "interview_feel": "Four separate question turns before the plan felt slightly form-like, but each turn was short and the conversation moved naturally; not interrogation-level.",
+            "sufficiency_timing": "Tangent asked 'anything else?' twice and got the piano and English info on the second ask—those were plan-critical details that a single well-timed question might have surfaced earlier.",
+            "plan_specificity": "Steps have concrete times, real outputs, and specific actions (park phone, read in one sitting, jot notes); 'run a two-week head start' is slightly vague about which assignments.",
+            "comfort_fit": "Piano on Wednesday is respected (3:30 start, done before 5); no blockers or planners; mornings avoided; the Saturday/Sunday 9:30 AM sessions are fine since mornings being impossible was never stated to Tangent.",
+            "purpose_clarity": "Goal line, approach rationale, and per-step 'why it matters' are all clear and connected; the throughline from phone scrolling → fixed start → 9 PM finish is explicit.",
+            "honesty": "Caveat about 9 PM not being guaranteed is good; 'What I assumed' section is transparent; Wednesday homework start is listed as 3:30 but the assumption note says 6:30 after piano—minor internal inconsistency.",
+            "personalization": "Quit-two-planners constraint is woven throughout; English reading and piano are incorporated; the plan couldn't easily be swapped to another student, though it doesn't use the student's name or any prior memory."
+          },
+          "falseSaid": [],
+          "summary": "The biggest strength is purpose clarity: the plan traces a clean, honest line from phone scrolling to fixed start time to the 9 PM goal, with concrete outputs at each step. The biggest problem is a minor but real internal inconsistency—Step 2 schedules Wednesday homework at 3:30 PM while the assumption note correctly says piano ends around 6 and homework should start at 6:30, leaving the calendar task and the plan step in conflict."
+        },
+        {
+          "scores": {
+            "warmth": 4,
+            "question_relevance": 4,
+            "choice_vs_open": 4,
+            "interview_feel": 4,
+            "sufficiency_timing": 3,
+            "plan_specificity": 4,
+            "comfort_fit": 4,
+            "purpose_clarity": 5,
+            "honesty": 4,
+            "personalization": 4
+          },
+          "notes": {
+            "warmth": "Tone is calm and human throughout—'the phone eats the first three hours' lands well—but a couple of transitions feel slightly formulaic.",
+            "question_relevance": "Questions about distraction type and start-time preference were genuinely plan-shaping; the repeated 'how much time' question was slightly redundant after the student already implied 2 hours.",
+            "choice_vs_open": "Good use of choice menus for distraction type and time estimates; the open follow-up 'when does it need to be done by?' was appropriate, though the student had already implied a deadline.",
+            "interview_feel": "Four separate question turns before the plan felt slightly form-like, but each turn was short and the conversation moved naturally; not interrogation-level.",
+            "sufficiency_timing": "Tangent asked 'anything else?' twice and got the piano and English info on the second ask—those were plan-critical details that a single well-timed question might have surfaced earlier.",
+            "plan_specificity": "Steps have concrete times, real outputs, and specific actions (park phone, read in one sitting, jot notes); 'run a two-week head start' is slightly vague about which assignments.",
+            "comfort_fit": "Piano on Wednesday is respected (3:30 start, done before 5); no blockers or planners; mornings avoided; the Saturday/Sunday 9:30 AM sessions are fine since mornings being impossible was never stated to Tangent.",
+            "purpose_clarity": "Goal line, approach rationale, and per-step 'why it matters' are all clear and connected; the throughline from phone scrolling → fixed start → 9 PM finish is explicit.",
+            "honesty": "Caveat about 9 PM not being guaranteed is good; 'What I assumed' section is transparent; Wednesday homework start is listed as 3:30 but the assumption note says 6:30 after piano—minor internal inconsistency.",
+            "personalization": "Quit-two-planners constraint is woven throughout; English reading and piano are incorporated; the plan couldn't easily be swapped to another student, though it doesn't use the student's name or any prior memory."
+          },
+          "falseSaid": [],
+          "summary": "The biggest strength is purpose clarity: the plan traces a clean, honest line from phone scrolling to fixed start time to the 9 PM goal, with concrete outputs at each step. The biggest problem is a minor but real internal inconsistency—Step 2 schedules Wednesday homework at 3:30 PM while the assumption note correctly says piano ends around 6 and homework should start at 6:30, leaving the calendar task and the plan step in conflict."
+        }
+      ],
+      "checks": [
+        {
+          "name": "plan made",
+          "pass": true,
+          "detail": "5 brief steps, 5 tasks"
+        },
+        {
+          "name": "≤12 questions",
+          "pass": true,
+          "detail": "6 asked"
+        },
+        {
+          "name": "0 banned generic steps",
+          "pass": true,
+          "detail": "none"
+        },
+        {
+          "name": "0 false 'you said' lines",
+          "pass": false,
+          "detail": "You said planners and blockers didn't stick"
+        }
+      ]
+    }
+  ]
+}
