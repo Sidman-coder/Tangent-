@@ -3,7 +3,10 @@
 Read this first after any restart. Branch: `ai/quality-v3`. Choices: `ROUND8-DECISIONS.md`.
 
 ## Where it is
-Step 1 done. Next: Step 2, apply `docs/tangent/round8/wip-slips.patch` (all 6 slips, with tests), then run tune and held-out.
+- Step 2: all 6 slips are committed (`5f87189`, `ae43753`, `7adf8ce`, plus `e7a0f4f`).
+- Step 3: loop 1 reverted except the "you said" word check (R15). Loop 2 reverted (R19, commit `bbe3b4e` has the code).
+- Next: loop 3 if affordable, then Step 4.
+- Step 4 retry code is only in `docs/tangent/round8/wip-slips.patch` (the `lib/retry-401*` and `AppStateProvider` parts). Keep that file until Step 4 is done.
 
 ## Spend
 | Run | Cost | Total |
@@ -13,6 +16,10 @@ Step 1 done. Next: Step 2, apply `docs/tangent/round8/wip-slips.patch` (all 6 sl
 | main-held-1 | $0.6093 | $0.8904 |
 | main-tune | $1.0100 | $1.9004 |
 | main-held-2 | $0.5705 | $2.4709 |
+| slips-tune | $0.9684 | $3.4393 |
+| slips-held (dropped connection, no scores) | $0.4221 | $3.8614 |
+| l1-tune | $0.9882 | $4.8496 |
+| l2-tune (dropped, then judged again) | $1.1338 | $5.984 |
 
 One full run (tune + held-out) costs about $1.60. Plan: stop at $9, keep $2 for the final proof, so about $4.50 for Steps 2 and 3.
 
@@ -35,9 +42,17 @@ One full run (tune + held-out) costs about $1.60. Plan: stop at $9, keep $2 for 
 
 Hard rules on `main`: one false "you said" line in held-out 1; none in the other two runs. Swap test passes. Product cost per flow: 4.8 to 5.4 cents on average.
 
+## Scores as fixes land (tune set)
+| Run | Average | Hard rules |
+|---|---|---|
+| main-tune | 3.908 | pass |
+| slips-tune | 3.883 (same, inside the noise) | 1 false "you said" (calc-units) |
+| l1-tune | 3.942 (inside the noise: reverted) | pass, but that check was too easy (R16) |
+| l2-tune | 4.083 (bar 4.125: reverted) | pass; 1 re-asked time (context-half) |
+
 ## Steps
 - [x] Step 1 stable eval
-- [ ] Step 2 known slips
+- [x] Step 2 known slips (code in; held-out score still to come)
 - [ ] Step 3 loops (up to 4)
 - [ ] Step 4 sign-in glitch: retry helper is in the patch; `scripts/repro-401.mjs` is written, not run
 - [ ] Prove it

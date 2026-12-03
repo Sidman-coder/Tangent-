@@ -1,6 +1,6 @@
 {
   "capUsd": 9,
-  "totalUsd": 4.8496,
+  "totalUsd": 5.9835,
   "runs": [
     {
       "at": "2026-12-03T14:21:56.884Z",
@@ -49,6 +49,18 @@
       "label": "l1-tune",
       "usd": 0.9882,
       "note": "current; product $0.543, sim $0.005, judge $0.440"
+    },
+    {
+      "at": "2026-12-03T20:27:24.187Z",
+      "label": "l2-tune",
+      "usd": 0.7018,
+      "note": "current; product $0.524, sim $0.006, judge $0.172"
+    },
+    {
+      "at": "2026-12-03T20:36:20.226Z",
+      "label": "l2-tune",
+      "usd": 0.4321,
+      "note": "judge only; product $0.000, sim $0.000, judge $0.432"
     }
   ]
 }
