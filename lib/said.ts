@@ -32,15 +32,20 @@ const CLAIM = /\b(you)\s+(?:said|told me|wrote)\b(?=([^.;!?]*))/gi;
 
 const ANY_CLAIM = /\b(you)\s+(?:said|told me|wrote|mentioned)\s+(?:that\s+)?(?=([^.;,!?]*))/gi;
 
+/** True when most of a claim's words (60%) are words they used. */
+export function isTheirs(claim: string, own: string): boolean {
+  const have = new Set(wordsOf(own));
+  const want = wordsOf(claim);
+  return want.length > 0 && want.filter((w) => have.has(w)).length / want.length >= 0.6;
+}
+
 /** Round 8: a reason that says "you said" about words that aren't mostly theirs
  *  keeps the point and drops the claim ("the longer block you said weekends
  *  allow" becomes "the longer block weekends allow"). Quotes are checked elsewhere. */
 export function groundedSaid(text: string, own: string): string {
-  const have = new Set(wordsOf(own));
   return text.replace(ANY_CLAIM, (whole, you: string, rest: string, at: number) => {
     if (/^[“"]/.test(rest)) return whole;
-    const want = wordsOf(rest);
-    if (want.length === 0 || want.filter((w) => have.has(w)).length / want.length >= 0.6) return whole;
+    if (wordsOf(rest).length === 0 || isTheirs(rest, own)) return whole;
     return you[0] === "Y" || at === 0 ? "\u0001" : "";
   }).replace(/\u0001(.)/g, (_, c: string) => c.toUpperCase());
 }

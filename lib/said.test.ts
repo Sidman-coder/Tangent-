@@ -13,7 +13,15 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
   },
 });
 
-void (import("./said") as Promise<typeof import("./said")>).then(({ honestSaid, groundedSaid, isHedged }) => {
+void (import("./said") as Promise<typeof import("./said")>).then(({ honestSaid, groundedSaid, isHedged, isTheirs }) => {
+  test("round 8: a note about them in words that aren't theirs is a guess", () => {
+    const chat = "I'd rather keep weekends off. Priya's been doing her part, but Marcus hasn't answered. I don't want to get Marcus in trouble.";
+    assert.equal(isTheirs("You're the one tracking this and trying to keep the project on track while Priya is doing her share", chat), false);
+    assert.equal(isTheirs("You don't want to get Marcus in trouble", chat), true);
+    assert.equal(isTheirs("You'd rather keep weekends off", chat), true);
+    assert.equal(isTheirs("", chat), false);
+  });
+
   test("round 8: a reason's 'you said' about words that aren't theirs loses the claim, not the point", () => {
     const words = "like 40 min on weeknights after dinner. weekends are free so i can do more then.";
     assert.equal(groundedSaid("Saturday has the longer block you said weekends allow, and it fits.", words), "Saturday has the longer block weekends allow, and it fits.");

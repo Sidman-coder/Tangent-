@@ -1130,7 +1130,7 @@ async function handleVoiceTextInner(
       if (stepBrief && stepBrief.steps.length > 0 && stepBrief.steps.length < dates.length) {
         dates = stepBrief.kept.map((i) => dates[i]).filter(Boolean);
       }
-      const view = stepBrief && stepBrief.steps.length > 0 ? briefView(stepBrief, facts, weekTasks) : null;
+      const view = stepBrief && stepBrief.steps.length > 0 ? briefView(stepBrief, facts.filter((f) => !f.guess), weekTasks) : null;
       // Round 8 slip 5: "you said" only for what they said outright.
       if (view) honestView(view, own);
       if (view) opts.onProgress?.({ type: "plan_brief", brief: { ...view, steps: oncePerBrief(view.steps) } });

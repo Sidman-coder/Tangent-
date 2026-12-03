@@ -37,7 +37,7 @@ export type StudentContext = {
   /** Prompt-ready text, sections separated by blank lines. */
   text: string;
   /** The facts in `text`, for "Used: …". */
-  factsUsed: { id: string; text: string }[];
+  factsUsed: { id: string; text: string; guess?: boolean }[];
   /** Rough size of `text`. */
   tokens: number;
   /** False until the student has told Tangent their daily capacity. */
@@ -262,7 +262,7 @@ export async function buildStudentContext(opts: ContextPackOptions = {}): Promis
   const fitted = fitBudget(sections, opts.budget ?? BUDGET[purpose] ?? DEFAULT_BUDGET);
   // Round 6: the pack's size per call. Section names only, never student text.
   console.log(packLogLine(purpose, fitted.tokens, sections.map((s) => s.key), fitted.dropped));
-  const factsUsed = fitted.dropped.includes("facts") ? [] : ranked.map((f) => ({ id: f.id, text: f.text }));
+  const factsUsed = fitted.dropped.includes("facts") ? [] : ranked.map((f) => ({ id: f.id, text: f.text, ...(f.unconfirmed || f.factSource === "guessed" ? { guess: true } : {}) }));
   recordUsed(factsUsed);
   return {
     text: fitted.text,

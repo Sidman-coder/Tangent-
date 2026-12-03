@@ -9,7 +9,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { callClaude, messageText } from "@/lib/ai/call";
 import { addContextEntry } from "@/lib/store";
 import { FACT_CATEGORIES, type FactCategory } from "@/lib/student/facts";
-import { honestSaid } from "../said";
+import { honestSaid, isTheirs } from "../said";
 import { VOICE_GUIDE } from "./voice";
 import { DISCOVERY, domainFor, orderedSlots, sizeHint, type GoalSize, type SlotDef } from "./discovery-config";
 import { countAsked, decide, questionsAllowed, SKIPPED, type Decision, type GoalState } from "./state";
@@ -216,7 +216,7 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
     .slice(0, 4);
   // Saved through the fact path (sensitive and vague facts are refused there).
   // Person facts are global; goal facts only on an existing project (D11).
-  if (input.state.answers.length > 0) void saveLearned(learned, input.projectId ?? null);
+  if (input.state.answers.length > 0) void saveLearned(learned, input.projectId ?? null, theirWords);
   // Round 8 slip 5: a hedged answer is "you mentioned", never "you said".
   const reaction = honestSaid(clip(json.lead, 240), theirWords);
   const message = composeMessage(decision, { lead: decision === "ask" ? leadForQuestions(reaction) : reaction, firstTurn: asked === 0, questions: decision === "ask" ? questions : [], summary, updated: input.afterReady, said: input.said });
@@ -236,7 +236,7 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
   };
 }
 
-async function saveLearned(learned: DiscoveryResult["learned"], projectId: string | null): Promise<void> {
+async function saveLearned(learned: DiscoveryResult["learned"], projectId: string | null, theirWords: string): Promise<void> {
   // One at a time (Round 7b FIX 3): saved together, two wordings of one fact
   // each looked before the other was there, and both were kept.
   for (const f of learned) {
@@ -245,7 +245,8 @@ async function saveLearned(learned: DiscoveryResult["learned"], projectId: strin
       category: f.about === "goal" ? "goal" : f.category === "schedule" ? "commitment" : "preference",
       fact: f.fact,
       source: "chat",
-      factSource: "said",
+      // Round 8: Tangent's own conclusion is a guess, so no step can say "you said" about it.
+      factSource: isTheirs(f.fact, theirWords) ? "said" : "guessed",
       factCategory: f.category,
       projectId: f.about === "goal" ? projectId : null,
     }).catch((e) => console.warn("[discovery] fact not saved:", e instanceof Error ? e.message : e));
