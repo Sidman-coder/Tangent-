@@ -265,7 +265,9 @@ export function deadlineFrom(text: string, today: string): Deadline | null {
   const at = s.indexOf(pick.day.toLowerCase(), near ? near.index : far ? far.index : due!.index);
   const around = s.slice(Math.max(0, at - 24), at + pick.day.length + 12);
   const later = new RegExp(`\\b(?:a|one)\\s+week\\s+(?:from|after)\\s+(?:this\\s+|next\\s+)?${pick.day}|\\bnext\\s+week\\s+(?:on\\s+)?${pick.day}|\\b${pick.day}\\s+after\\s+next\\b`, "i").test(around);
-  return { date: later ? addDaysYMD(date, 7) : date, label: labelOfEvent(pick.word) };
+  // "next Friday" said on a Wednesday or Thursday is the one after: nobody says it for tomorrow.
+  const soon = date <= addDaysYMD(today, 2) && new RegExp(`\\bnext\\s+${pick.day}`, "i").test(around);
+  return { date: addDaysYMD(date, (later ? 7 : 0) + (soon ? 7 : 0)), label: labelOfEvent(pick.word) };
 }
 
 // ─── Round 7 Phase 4: days and hours from the student's own words ──────────
@@ -365,7 +367,11 @@ export function hardNever(text: string): number[] {
  *  earliest a step may start, on the days named (every day when none are). */
 export function afterClock(text: string): { days: number[]; start: number }[] {
   const out: { days: number[]; start: number }[] = [];
+  let named: number[] = [];
   for (const clause of clausesOf(text)) {
+    // "practice is Mon/Wed/Fri, so I'm only free after 6 on those days": the days just named.
+    const those = /\b(?:those|these)\s+(?:days|nights)\b/i.test(clause) ? named : [];
+    if (daysIn(clause).length) named = daysIn(clause);
     if (NEG.test(clause) || /\bnothing\b/i.test(clause) || EVENT_RE.test(clause) || fresh(ACTIVITY).test(clause)) continue;
     const m = /\bafter\s+(?:like\s+|about\s+|around\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?(?=\s*$|\s+(?:on|most|every|each|during|works?|is|are|for|usually|weekdays|weekends|if|when|or)\b)/i.exec(clause);
     if (!m) continue;
@@ -374,7 +380,7 @@ export function afterClock(text: string): { days: number[]; start: number }[] {
     const ap = m[3]?.toLowerCase().replace(/\./g, "");
     const start = (ap === "am" ? hour % 12 : hour < 12 ? hour + 12 : hour) * 60 + Number(m[2] ?? 0);
     if (start > 21 * 60) continue;
-    const days = daysIn(clause);
+    const days = daysIn(clause).length ? daysIn(clause) : those;
     out.push({ days: days.length ? days : [0, 1, 2, 3, 4, 5, 6], start });
   }
   // Loop 2: "I've got cross country till 5:30 so it'd be after that".

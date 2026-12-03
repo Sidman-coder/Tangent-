@@ -39,7 +39,7 @@ const R8_CASES: Case[] = [
   },
   {
     id: "hedged",
-    goal: "Help me get ready for my history quiz next Friday",
+    goal: "Help me get ready for my history quiz, it's probably Thursday",
     persona: "A sophomore who is never quite sure about anything. Says probably, maybe and I think a lot.",
     hidden: ["When asked which day or time works or which day you have more time, always answer: Probably Thursday", "You think maybe the causes of WW1 are on it", "You can probably do 30 minutes a night", "You're not sure which part is hardest; maybe the alliances"],
   },

@@ -37,6 +37,21 @@ void Promise.all([
     assert.deepEqual(cons("I have a test Friday and I'm only free on weekends").hardDays, [6, 0]);
   });
 
+  test("live check: 'after 6 on those days' is only for the days just named", () => {
+    const c = cons("School and swim practice are Mon/Wed/Fri until 6, so I'm pretty much only free after 6 on those days. Weekends are mostly open.");
+    assert.deepEqual(c.after, [{ days: [1, 3, 5], start: H(18) }]);
+    assert.deepEqual(cons("I'm free after 6 most days").after, [{ days: [0, 1, 2, 3, 4, 5, 6], start: H(18) }]);
+  });
+
+  test("live check: 'next Friday' said on a Thursday is not tomorrow", () => {
+    const on = (today: string, t: string) => planConstraints(t, today).deadline?.date;
+    assert.equal(on("2026-12-03", "Help me get ready for my history quiz next Friday"), "2026-12-11");
+    assert.equal(on("2026-12-03", "I have a quiz this Friday"), "2026-12-04");
+    assert.equal(on("2026-12-03", "I have a quiz Friday"), "2026-12-04");
+    assert.equal(on("2026-12-03", "my quiz is a week from next Friday"), "2026-12-18");
+    assert.equal(on(MON, "history quiz next Friday"), "2026-12-11");
+  });
+
   test("slip 2: sentences that only sound like day rules are left alone", () => {
     for (const s of ["I only have practice on weekdays", "I only work Saturdays", "my only test is Friday", "I'm free Saturday", "weekends work best for me", "only 20 minutes a day"]) {
       assert.deepEqual(cons(s).hardDays, [], s);
