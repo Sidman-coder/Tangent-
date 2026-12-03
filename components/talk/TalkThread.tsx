@@ -21,6 +21,8 @@ export type TalkLine = {
   planGoal?: string;
   /** The brief's one question before planning (lib/ai/plan-brief-call.ts). */
   planQuestion?: boolean;
+  /** Round 8 slip 6: Ready. "Plan this into my calendar" is the go. */
+  planReady?: boolean;
   /** "Plan this into my calendar" still shows under it. */
   offerPlan?: boolean;
 };
@@ -50,7 +52,7 @@ export default function TalkThread({
           ) : (
             <>
               {l.text ? <Markdown text={l.text} /> : <p className="talk-wait"><span className="add-spinner" aria-hidden="true" /> Thinking…</p>}
-              {l.planQuestion && l.id === last?.id && !busy && onSkipQuestion && (
+              {l.planQuestion && !l.offerPlan && l.id === last?.id && !busy && onSkipQuestion && (
                 <p className="talk-question-hint">
                   Answer in the box, or{" "}
                   <button type="button" className="talk-link" onClick={() => onSkipQuestion(l)}>
