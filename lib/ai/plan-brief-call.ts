@@ -13,6 +13,7 @@ import { dropNote, gateSteps, type GuardConfig, type GuardContext, type WhyRef }
 import type { RecallFact } from "../student/recall";
 import { VOICE_GUIDE } from "../conversation/voice";
 import { studentWords } from "../conversation/state";
+import { keepDetails, type Detail } from "../conversation/plan-details";
 
 export type StepIntent = {
   what: string;
@@ -82,9 +83,18 @@ const BRIEF_SCHEMA = {
     approach: { type: "string" },
     assumptions: { type: "array", items: { type: "string" } },
     question: { type: "string" },
+    details: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { detail: { type: "string" }, kind: { type: "string", enum: ["date", "role", "responsibility"] } },
+        required: ["detail", "kind"],
+        additionalProperties: false,
+      },
+    },
     step_intents: { type: "array", items: STEP_SCHEMA },
   },
-  required: ["goal_line", "approach", "assumptions", "question", "step_intents"],
+  required: ["goal_line", "approach", "assumptions", "question", "details", "step_intents"],
   additionalProperties: false,
 } as const;
 
@@ -111,6 +121,7 @@ Hold to what they told you:
 - A session length they gave ("40 minutes", "an hour") is the cap for every step, including timed sets; never write a longer timer.
 - A tool, resource or material they named (Quizlet, a review packet, their notes, Khan Academy) is used by name in the steps it fits.
 - A day or kind of session they asked for ("full timed tests on Saturdays", "short sessions on weekdays") is kept: those steps sit on those days.
+- Never invent a specific. A count of things ("the six venues"), a person, a place, a price or a score goes in a step only when it is in the request, their week, their facts or the topic notes, or an earlier step makes it; otherwise say it generally ("the venues you like"). How much to do in the step ("list 4 venues", "solve 6 problems") is yours to choose.
 - Numbers match: "4 series" lists four, a "6-problem set" is six.
 - Each item in "What you said you'd build for me" is kept: a step this round does it, or the approach says it comes in the next round. Never promise it and drop it.
 - Never say which part is weak or strong, or where the gap is, unless they said it. When it is unknown, the first step finds it out (sort the misses, a short diagnostic).
@@ -175,6 +186,7 @@ Return:
 - approach: 2 to 4 sentences: the approach, the formula that most reliably works for this kind of goal, fitted to what they told you. When the result isn't fully in their control (followers, views, scores, wins, admissions, a race time), add one honest caveat: what isn't guaranteed and why this is still the most reliable path for them. Example: "Faceless reels with a strong hook in the first 2 seconds, posted 3 times a week, then double down on whatever gets saves. Going viral isn't guaranteed, but this is the most reliable path for a creator who'd rather not be on camera." No caveat for something fully in their control.
 - assumptions: 0 to 4 short lines, each a default you chose because it wasn't known or they skipped it ("45-minute sessions", "Starting from Bronze level"). Include each item the request lists under "For anything I didn't say, assume".
 - question: ${input.noQuestion ? 'always "".' : 'one short question ONLY if the answer would change the plan and nothing above answers it; otherwise "". Never ask what they already told you.'}
+- details: every concrete detail in the student's own words that a plan must not lose: exact dates ("Sat June 13"), their role ("maid of honor"), and each thing they're responsible for ("venue", "bridal shower", "day-of schedule"), each in 1 to 5 of their own words. [] when there are none. Keep the exact date and their role in the goal line or the approach; each responsibility is a step this round or named in the approach as coming next.
 - step_intents: exactly ${n}, in date order, building on each other: round 1 of the approach. Fewer, better steps: each is the real next thing, sized to the time they said they have.
 
 ${STEP_RULES}
@@ -200,6 +212,8 @@ ${VOICE_GUIDE}`;
     dates: input.dates,
     topicText: `${input.request} ${clip(json.goal_line, 240)}`,
     ownText: studentWords(input.request),
+    // Round 7b FIX 2: everything a step's counts and names may come from.
+    knownText: [input.request, input.weekSummary, ...input.facts.map((f) => f.text), clip(json.goal_line, 240)].join("\n"),
   };
   const steps = readSteps(json.step_intents).slice(0, n).map((s, i) => (input.times?.[i] ? { ...s, time: input.times[i] } : s));
   const { slots, rounds } = await gateSteps(steps, ctx, input.guard, (fail) => fixSteps(fail, ctx, input));
@@ -209,9 +223,21 @@ ${VOICE_GUIDE}`;
   if (rounds > 0 || dropped > 0) console.log(`[plan-brief] gate: ${rounds} rewrite round(s), ${dropped} dropped of ${steps.length}`);
   const question = input.noQuestion ? null : clip(json.question, 200) || null;
   const factIds = Array.from(new Set(pass.filter((s) => s.why_ref?.kind === "fact").map((s) => s.why_ref!.ref)));
-  return {
+  const details = (Array.isArray(json.details) ? json.details : [])
+    .map((d) => (d && typeof d === "object" ? (d as Record<string, unknown>) : {}))
+    .map((d) => ({ detail: clip(d.detail, 80), kind: d.kind === "date" || d.kind === "role" ? d.kind : "responsibility" }) as Detail)
+    .filter((d) => d.detail)
+    .slice(0, 12);
+  const { approach } = keepDetails({
     goal_line: clip(json.goal_line, 240),
     approach: clip(json.approach, 600),
+    steps: pass.map((s) => `${s.what}\n${s.youll_have}`),
+    own: ctx.ownText ?? "",
+    items: details,
+  });
+  return {
+    goal_line: clip(json.goal_line, 240),
+    approach,
     assumptions: (Array.isArray(json.assumptions) ? json.assumptions : []).map((a) => clip(a, 120)).filter(Boolean).slice(0, 4),
     question,
     steps: pass,
@@ -227,7 +253,7 @@ async function fixSteps(fail: { step: StepIntent; reason: string }[], ctx: Guard
 ${input.dateContext}
 Valid fact ids: ${ctx.factIds.join(", ") || "(none)"}. Valid dates: ${ctx.dates.join(", ")}.
 A step's "time" is fixed: its why must not put it in another part of the day.
-For filler, name the concrete output. For a comfort clash, keep the purpose but do it their way (camera-shy: faceless or voiceover). For a missing skill, make this slot the small learning or "Try …" step. For a false "since you said", quote only their own words from the request (kind "said") or drop the claim.
+For an invented specific, say it generally ("the venues you like", not "the six venues"). For filler, name the concrete output. For a comfort clash, keep the purpose but do it their way (camera-shy: faceless or voiceover). For a missing skill, make this slot the small learning or "Try …" step. For a false "since you said", quote only their own words from the request (kind "said") or drop the claim.
 WHAT THEY'VE TOLD YOU:
 ${factLines(input.facts)}
 

@@ -6,7 +6,7 @@ import type { GuardConfig, GuardContext } from "./plan-guard";
 
 type Mod = typeof import("./plan-guard");
 
-void (import("./plan-guard.ts" as string) as Promise<Mod>).then(({ checkStep, dropNote, isGenericTitle, timeClash, topicWords, fillerStart, comfortClash, lackedSkills, missingSkill, saidByStudent, gateSteps, MAX_FIXES }) => {
+void (import("./plan-guard.ts" as string) as Promise<Mod>).then(({ checkStep, dropNote, isGenericTitle, timeClash, topicWords, fillerStart, comfortClash, lackedSkills, missingSkill, saidByStudent, gateSteps, MAX_FIXES, inventedSpecific, generalise }) => {
 
 const cfg = JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "..", "config", "plan-guard.json"), "utf8")) as GuardConfig;
 
@@ -167,5 +167,42 @@ test("gate loop: a learning step earlier in the round unlocks the skill step; dr
   const badLearn = { ...learn, why: "short" };
   const gone = await gateSteps([badLearn, edit], ictx, cfg, async (f) => f.map((x) => x.step), 0);
   assert.deepEqual(gone.slots, [null, null], "the skill step can't lean on a dropped learning step");
+});
+
+// ── Round 7b FIX 2: never invent specifics ──────────────────────────────────
+
+const known = "I want to plan a wedding\nSat June 13\nmaid of honor\nvenue, bridal shower and day-of schedule, we have 3 venues in mind\nTopic notes: the 4 main vendors are venue, catering, photo and music";
+const wed = (what: string, youll_have = "a short list", why = "The venue decides the date everything else hangs on.") => ({ what, youll_have, why, why_ref: { kind: "topic" as const, ref: "wedding" } });
+
+test("invented: a count of things nobody mentioned", () => {
+  assert.match(inventedSpecific(wed("Compare the six venues"), known, []) ?? "", /six venues/);
+  assert.match(inventedSpecific(wed("Call venues", "notes", "Your 8 bridesmaids need a date to hold."), known, []) ?? "", /8 bridesmaids/);
+});
+
+test("invented: counts from the conversation, the topic notes, an earlier step or its own work amount are fine", () => {
+  assert.equal(inventedSpecific(wed("Compare the three venues"), known, []), null);
+  assert.equal(inventedSpecific(wed("Price the 4 main vendors"), known, []), null);
+  assert.equal(inventedSpecific(wed("Compare the six caterers"), known, [wed("List 6 caterers to call", "6 caterers with phone numbers")]), null);
+  assert.equal(inventedSpecific(wed("Write 10 shower game ideas", "the 10 ideas in one note"), known, []), null);
+  assert.equal(inventedSpecific(wed("Draft the day-of schedule", "a schedule", "The first 2 hours decide the rest, and the 3 sessions this week cover it."), known, []), null);
+});
+
+test("invented: people, places and amounts nobody mentioned", () => {
+  assert.match(inventedSpecific(wed("Email Rosewood Hall about June"), known, []) ?? "", /Rosewood Hall/);
+  assert.match(inventedSpecific(wed("Ask Mrs. Patel for the list"), known, []) ?? "", /Patel/);
+  assert.match(inventedSpecific(wed("Set the $500 shower budget"), known, []) ?? "", /\$500/);
+  assert.match(inventedSpecific(wed("Seat the 120 guests"), known, []) ?? "", /120 guests/);
+  assert.equal(inventedSpecific(wed("Make a shared list in Google Docs"), known, []), null, "common tools are fine");
+  assert.equal(inventedSpecific(wed("Draft the Bridal Shower invite"), known, []), null, "their own words, capitalised");
+});
+
+test("invented: the gate rejects it, and it is phrased generally when two rewrites don't help", async () => {
+  const ctxW = { factIds: [], dates: ["2026-12-07"], topicText: known, ownText: known, knownText: known };
+  const r = checkStep(wed("Compare the six venues"), ctxW, cfg);
+  assert.equal(!r.ok && r.reason, "invented_specific");
+  assert.equal(generalise(wed("Compare the six venues"), known, []).what, "Compare the venues");
+  const { slots, rounds } = await gateSteps([wed("Compare the six venues")], ctxW, cfg, async (f) => f.map((x) => x.step));
+  assert.equal(rounds, 2);
+  assert.equal(slots[0]?.what, "Compare the venues");
 });
 });

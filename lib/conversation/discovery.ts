@@ -13,6 +13,7 @@ import { VOICE_GUIDE } from "./voice";
 import { DISCOVERY, domainFor, orderedSlots, sizeHint, type GoalSize, type SlotDef } from "./discovery-config";
 import { countAsked, decide, questionsAllowed, type Decision, type GoalState } from "./state";
 import { clip, composeMessage, gateQuestions, type DiscoveryQuestion } from "./compose";
+import { closedSlots, fillQuestions, leadForQuestions, mustLeft } from "./big-goal";
 
 export type { DiscoveryQuestion } from "./compose";
 export type SlotStatus = "known" | "answered" | "skipped" | "assume" | "open";
@@ -128,6 +129,7 @@ Return:
 - size: small (one quiz, one assignment, a few days: ${sizes.small.min}–${sizes.small.max} questions), medium (a test, a skill, an account: ${sizes.medium.min}–${sizes.medium.max}), big (a wedding, a science fair build, SAT prep, starting a club: ${sizes.big.min}–${sizes.big.max}).
 - lead: ${input.afterReady ? "one short sentence acknowledging exactly what they just added and what it changes (e.g. \"Saturdays are out, so the long session moves to Sunday.\"). The summary below is updated with it." : countAsked(input.state.answers) === 0 ? "one warm, specific sentence about their goal (no question, no plan)." : "one short sentence reacting ONLY to the new detail in their last answer (no question). Never restate the goal or an earlier answer, never praise the goal again, and never reuse an opener or praise word from an earlier turn (\"Love that\", \"Smart\", \"Got it\"). Plain is fine: \"Three evenings works.\""}
 - slots: every slot above, each with status: known (already in their context or the goal's words), answered (they told you in this conversation), skipped (they skipped it), assume (fine to default; say the default in value), open (still worth asking). value = what you know or the default.
+  On a big goal never assume a must-have slot: it is open until they answer or skip it. A big goal needs at least ${sizes.big.min} questions over several messages, so keep asking (the must-haves, then what's still open) until then, and don't say you have enough before that.
 - learned: facts from their LATEST answer only, in second person ("You're shy on camera"). about = "person" for how they work, their comfort, personality, schedule or life; "goal" for facts only about this goal. Nothing sensitive (health details, family conflict, money troubles). [] when nothing new.
 - confidence: 0 to 1, how sure you are you could plan this well for them right now.
 - questions: ${allowed === 0 ? "[] (no more questions this turn)." : `the next ${allowed === 1 ? "1 question" : "1 or 2 questions"} for open slots, in asking order. Only ask what would change the plan. Never ask anything known, answered or skipped, or anything in their context.
@@ -177,14 +179,17 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
     .map((s) => (s && typeof s === "object" ? (s as Record<string, unknown>) : {}))
     .map((s) => ({ key: clip(s.key, 32), status: (["known", "answered", "skipped", "assume", "open"].includes(String(s.status)) ? s.status : "open") as SlotStatus, value: clip(s.value, 160) }))
     .filter((s) => s.key);
-  const statusOf = new Map(slots.map((s) => [s.key, s.status]));
-  const closed = new Set(slots.filter((s) => s.status !== "open").map((s) => s.key));
-  // Must-haves come from config: each one known, answered, skipped or assumable.
-  const mustOpen = orderedSlots(domain).filter((d) => d.must && (statusOf.get(d.key) ?? "open") === "open").map((d) => d.key);
+  const slotState = new Map(slots.map((s) => [s.key, { status: s.status as string, value: s.value }]));
+  const defs = orderedSlots(domain);
+  // Must-haves come from config: each one known, answered, skipped or (small and medium goals) assumable.
+  const mustOpen = mustLeft(size, defs, slotState);
   const confidence = typeof json.confidence === "number" ? Math.max(0, Math.min(1, json.confidence)) : 0;
   const sufficient = mustOpen.length === 0 && confidence >= DISCOVERY.minConfidence;
   const askedTexts = input.state.answers.flatMap((a) => a.q.split(" / ")).filter(Boolean);
-  const questions = gateQuestions(json.questions, { asked: askedTexts, closed, allowed: Math.min(allowed, questionsAllowed(asked, budget, DISCOVERY.perMessage)) });
+  const canAsk = Math.min(allowed, questionsAllowed(asked, budget, DISCOVERY.perMessage));
+  const own = gateQuestions(json.questions, { asked: askedTexts, closed: closedSlots(size, slotState, asked < budget.min), allowed: canAsk });
+  // Round 7b FIX 2: a big goal with no model question left gets the config's own.
+  const questions = fillQuestions({ size, defs, slots: slotState, askedTexts, questions: own, allowed: canAsk, asked, min: budget.min });
   const decision = decide({ asked, budget, sufficient, questionsLeft: questions.length, firstTurn: input.firstTurn, afterReady: input.afterReady });
   const summary = (Array.isArray(json.summary) ? json.summary : []).map((l) => clip(l, 160)).filter(Boolean).slice(0, 3);
   const assumptions = (Array.isArray(json.assumptions) ? json.assumptions : []).map((l) => clip(l, 120)).filter(Boolean).slice(0, 4);
@@ -200,7 +205,7 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
   // Saved through the fact path (sensitive and vague facts are refused there).
   // Person facts are global; goal facts only on an existing project (D11).
   if (input.state.answers.length > 0) void saveLearned(learned, input.projectId ?? null);
-  const message = composeMessage(decision, { lead: clip(json.lead, 240), firstTurn: asked === 0, questions: decision === "ask" ? questions : [], summary, updated: input.afterReady });
+  const message = composeMessage(decision, { lead: decision === "ask" ? leadForQuestions(clip(json.lead, 240)) : clip(json.lead, 240), firstTurn: asked === 0, questions: decision === "ask" ? questions : [], summary, updated: input.afterReady });
   return {
     decision,
     size,

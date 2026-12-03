@@ -61,6 +61,9 @@ export type GuardContext = {
   topicText: string;
   /** Round 7: only the student's own words (goal and answers; no Tangent sections). */
   ownText?: string;
+  /** Round 7b: everything a count, name or price in a step may come from (the
+   *  whole request with its topic notes, the week, the facts). Absent: no check. */
+  knownText?: string;
   /** Round 7: the round's earlier steps, so a learning step can come first. */
   prior?: readonly GuardStep[];
 };
@@ -77,7 +80,8 @@ export type GuardReason =
   | "filler"
   | "comfort_clash"
   | "missing_skill"
-  | "false_said";
+  | "false_said"
+  | "invented_specific";
 
 type DayPart = "early" | "morning" | "afternoon" | "evening" | "night";
 
@@ -242,6 +246,104 @@ export function saidByStudent(quote: string, ownText: string): boolean {
   return want.filter((w) => have.has(w)).length / want.length >= 0.8;
 }
 
+// ── Round 7b FIX 2: never invent specifics ──────────────────────────────────
+
+const NUM_WORDS: Record<string, string> = { two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10", eleven: "11", twelve: "12", dozen: "12" };
+const NUM = `\\d+|${Object.keys(NUM_WORDS).join("|")}`;
+const numOf = (s: string): string => NUM_WORDS[s.toLowerCase()] ?? s.replace(/,/g, "");
+// Nouns about the plan's own shape or the clock, never things in the student's life.
+const OWN_NOUNS = new Set(["second", "minute", "min", "hour", "day", "week", "month", "session", "step", "round", "time", "thing", "am", "pm", "evening", "night", "weekend", "weekday", "block"]);
+// A count after one of these claims the things already exist ("the six venues").
+const CLAIMED = new RegExp(`\\b(the|your|all|those|these|both)\\s+(${NUM})\\s+((?:[a-z-]+\\s+)?[a-z][a-z-]+)`, "gi");
+const CLAIMED_VERB = new RegExp(`\\b(compare|narrow|choose between|decide between|choose from|pick from)\\s+(${NUM})\\s+((?:[a-z-]+\\s+)?[a-z][a-z-]+)`, "gi");
+// Amounts that are facts about the goal, not how much to do.
+const AMOUNT = /\$\s?(\d[\d,]*)|\b(\d[\d,]*)\s*(?:%|(?:percent|guests|attendees|followers|subscribers|dollars)\b)/gi;
+
+/** "four main vendors" in `text`: some count of one of `nouns`, same number. */
+function countIn(text: string, num: string, nouns: string[]): boolean {
+  const toks = words(text);
+  const want = new Set(nouns.map(stem));
+  return toks.some((t, i) => numOf(t) === num && toks.slice(i + 1, i + 4).some((w) => want.has(stem(w))));
+}
+
+/** Names anyone may use: common tools, and the words of days and months. */
+const COMMON_NAMES = new Set(
+  "google docs doc sheets slides drive calendar forms meet classroom canva capcut notion quizlet anki khan academy youtube instagram tiktok reels reel stories shorts spotify discord zoom excel word powerpoint pinterest etsy desmos bluebook college board common app ap sat act psat gpa us usa united states english spanish french monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december scratch python java arduino github tinkercad onshape fusion raspberry pi chatgpt gmail facebook snapchat i i'm i'll".split(" ")
+);
+
+/** A run of capitalised words ("Rosewood Hall"), or a titled or addressed person ("Mrs. Patel", "email Dana"). */
+function namedItems(text: string): string[] {
+  const out: string[] = [];
+  for (const m of Array.from(text.matchAll(/\b(?:Mr|Mrs|Ms|Mx|Dr|Coach|Professor|Principal)\.?\s+([A-Z][\w'’-]+)/g))) out.push(m[1]);
+  for (const m of Array.from(text.matchAll(/\b(?:[Ee]mail|[Tt]ext|[Cc]all|[Mm]essage|[Aa]sk|[Tt]ell|[Mm]eet with|with)\s+([A-Z][a-z]{2,})\b(?!['’]?\s+[A-Z])/g))) out.push(m[1]);
+  for (const sentence of text.split(/(?<=[.!?:;])\s+|\n/)) {
+    for (const m of Array.from(sentence.matchAll(/\b[A-Z][a-z][\w'’-]*(?:\s+[A-Z][a-z][\w'’-]*)+/g))) {
+      // The first word of a sentence is capitalised anyway ("Email Rosewood Hall").
+      const run = m.index === 0 ? m[0].split(/\s+/).slice(1) : m[0].split(/\s+/);
+      if (run.length >= 2) out.push(run.join(" "));
+    }
+  }
+  return out;
+}
+
+const knownWord = (name: string, known: Set<string>): boolean =>
+  words(name).every((w) => {
+    const x = w.replace(/'s$/, "");
+    return COMMON_NAMES.has(x) || known.has(stem(x));
+  });
+
+/** The first count, amount or name in a step that nobody gave: not in what is
+ *  known, not made by an earlier step, not the step's own work amount. Null when all is fine. */
+export function inventedSpecific(step: GuardStep, knownText: string, prior: readonly GuardStep[]): string | null {
+  const before = [knownText, ...prior.map(stepText)].join("\n");
+  for (const c of claimedCounts(step, before)) return c.text;
+  const knownNums = new Set(words(knownText.replace(/(\d),(?=\d{3})/g, "$1")).map(numOf));
+  for (const m of Array.from(`${stepText(step)} ${step.why}`.matchAll(AMOUNT))) {
+    if (!knownNums.has((m[1] ?? m[2]).replace(/,/g, ""))) return m[0].trim();
+  }
+  const known = new Set(words(before).map((w) => stem(w.replace(/'s$/, ""))));
+  for (const part of [step.what, step.youll_have ?? "", step.why]) {
+    const hit = namedItems(part).find((n) => !knownWord(n, known));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+type Claimed = { text: string; num: string; nouns: string[] };
+function claimedCounts(step: GuardStep, before: string): Claimed[] {
+  const out: Claimed[] = [];
+  const parts = [step.what, step.youll_have ?? "", step.why];
+  for (const part of parts) {
+    for (const re of [CLAIMED, CLAIMED_VERB]) {
+      for (const m of Array.from(part.matchAll(re))) {
+        const num = numOf(m[2]);
+        const nouns = words(m[3]);
+        const last = nouns[nouns.length - 1];
+        if (nouns.some((w) => OWN_NOUNS.has(stem(w))) || Number(num) < 2) continue;
+        // Compare the noun with or without a word before it ("six venues", "six local venues").
+        if (countIn(before, num, nouns)) continue;
+        // Its own work amount: "Write 10 ideas" → "the 10 ideas in one note".
+        const own = `${step.what}. ${step.youll_have ?? ""}`.replace(CLAIMED, " ").replace(CLAIMED_VERB, " ");
+        if (countIn(own, num, nouns)) continue;
+        out.push({ text: `${m[2]} ${STOP_TAIL.has(last) ? nouns[0] : m[3]}`, num: m[2], nouns });
+      }
+    }
+  }
+  return out;
+}
+const STOP_TAIL = new Set(["need", "needs", "are", "is", "to", "from", "for", "and", "with", "you", "that", "in", "on", "at", "of", "so", "have", "has", "will", "by", "or", "before", "after"]);
+
+/** The step with its made-up counts said generally: "the six venues" → "the venues". */
+export function generalise<T extends GuardStep>(step: T, knownText: string, prior: readonly GuardStep[]): T {
+  const before = [knownText, ...prior.map(stepText)].join("\n");
+  let out: T = step;
+  for (const c of claimedCounts(step, before)) {
+    const fix = (s: string) => s.replace(new RegExp(`\\b(the|your|all|those|these|both|compare|narrow|choose between|decide between|choose from|pick from)\\s+${c.num}\\s+(?=${c.nouns[0]})`, "gi"), (_m, lead: string) => (/^(?:the|your|those|these)$/i.test(lead) ? `${lead} ` : /^(?:all|both)$/i.test(lead) ? "the " : `${lead} the `));
+    out = { ...out, what: fix(out.what), why: fix(out.why), ...(out.youll_have !== undefined ? { youll_have: fix(out.youll_have) } : {}) };
+  }
+  return out;
+}
+
 export function checkStep(step: GuardStep, ctx: GuardContext, cfg: GuardConfig): GuardResult {
   if (isGenericTitle(step.what, cfg)) return { ok: false, reason: "generic_title", detail: step.what };
   const filler = fillerStart(step, cfg);
@@ -256,6 +358,10 @@ export function checkStep(step: GuardStep, ctx: GuardContext, cfg: GuardConfig):
   if (comfort) return { ok: false, reason: "comfort_clash", detail: `clashes with what they said: ${comfort}` };
   const skill = missingSkill(step, own, ctx.prior ?? [], cfg);
   if (skill) return { ok: false, reason: "missing_skill", detail: `needs "${skill}", which they said they don't know yet; add a learning or try-it step first` };
+  if (ctx.knownText !== undefined) {
+    const made = inventedSpecific(step, ctx.knownText, ctx.prior ?? []);
+    if (made) return { ok: false, reason: "invented_specific", detail: `"${made}" isn't in what they said, their week or the topic notes; say it generally` };
+  }
   // Every reason must point at something real: a day, a fact, the topic or their words.
   const ref = step.why_ref;
   if (!ref) return { ok: false, reason: "no_ref", detail: step.why };
@@ -319,6 +425,11 @@ export async function gateSteps<T extends GuardStep>(
     rounds++;
     bad = check();
   }
+  // Round 7b FIX 2: a made-up count the rewrites kept is said generally instead.
+  for (const b of bad) {
+    if (b.reason.startsWith("invented_specific") && ctx.knownText !== undefined) slots[b.i] = generalise(slots[b.i]!, ctx.knownText, kept(b.i));
+  }
+  if (bad.length > 0) bad = check();
   // Dropping a step can leave a later one leaning on it (a learning step): check again.
   while (bad.length > 0) {
     for (const b of bad) slots[b.i] = null;

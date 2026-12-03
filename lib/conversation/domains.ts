@@ -4,7 +4,7 @@
 export type GoalSize = "small" | "medium" | "big";
 export type QuestionKind = "choice" | "open" | "choice+other";
 export type SlotStage = "logistics" | "constraints" | "fit" | "why";
-export type SlotDef = { key: string; stage: SlotStage; must: boolean; ask: string; kind: QuestionKind };
+export type SlotDef = { key: string; stage: SlotStage; must: boolean; ask: string; kind: QuestionKind; /** Round 7b: the question code asks when a big goal's model call has none left. */ q?: string };
 export type DomainDef = { match: string[]; slots: SlotDef[] };
 export type DiscoveryConfig = {
   sizes: Record<GoalSize, { min: number; max: number }>;
@@ -40,7 +40,7 @@ export function domainFor(goal: string, cfg: DiscoveryConfig): string {
 export function sizeHint(goal: string, cfg: DiscoveryConfig): GoalSize | null {
   const text = norm(goal);
   for (const size of ["big", "small", "medium"] as GoalSize[]) {
-    if ((cfg.sizeHints?.[size] ?? []).some((w) => has(text, w))) return size;
+    if ((cfg.sizeHints?.[size] ?? []).some((w) => w.split("+").every((x) => has(text, x)))) return size;
   }
   return null;
 }
