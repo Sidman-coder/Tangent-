@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { fetchRetry401 } from "@/lib/retry-401";
 import type { AppState } from "@/lib/types";
 import { browserTimezone } from "@/lib/time";
 
@@ -28,7 +29,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/api/tasks", { cache: "no-store" });
+      const res = await fetchRetry401("/api/tasks", { cache: "no-store" });
       if (!res.ok) throw new Error(await res.text());
       const data = (await res.json()) as AppState;
       setState(data);
