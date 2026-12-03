@@ -40,6 +40,8 @@ import { PLAN_GUARD } from "@/lib/ai/plan-guard-config";
 import { alignSteps, claimCheck, finalReason, followBrief, generaliseTasks, isGenericTitle, plainWhy, repeatSwaps, whyMismatch, type ClaimFacts } from "@/lib/ai/plan-guard";
 import { datesBetween, weekSummary } from "@/lib/ai/week-summary";
 import { becauseLine } from "@/lib/because";
+import { freshLines, freshText, oncePerBrief } from "@/lib/conversation/repeats";
+import { honestSaid } from "@/lib/said";
 import { resolvePlanTitle } from "@/lib/plan-title";
 import { perfCount, perfSpan, withPerfTrace } from "@/lib/perf";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -716,6 +718,16 @@ export function briefView(
   };
 }
 
+/** Every line of the brief that can quote them, with hedged answers reworded (slip 5). */
+function honestView(view: BriefView, own: string): void {
+  view.goalLine = honestSaid(view.goalLine, own);
+  if (view.approach) view.approach = freshText(honestSaid(view.approach, own), [view.goalLine]);
+  for (const s of view.steps) {
+    s.why = honestSaid(s.why, own);
+    s.because = honestSaid(s.because, own);
+  }
+}
+
 export type VoiceOptions = {
   forcePlan?: boolean;
   /** Pipeline V2 (B1): the student tapped "Just add one task", so the plan
@@ -1119,7 +1131,9 @@ async function handleVoiceTextInner(
         dates = stepBrief.kept.map((i) => dates[i]).filter(Boolean);
       }
       const view = stepBrief && stepBrief.steps.length > 0 ? briefView(stepBrief, facts, weekTasks) : null;
-      if (view) opts.onProgress?.({ type: "plan_brief", brief: view });
+      // Round 8 slip 5: "you said" only for what they said outright.
+      if (view) honestView(view, own);
+      if (view) opts.onProgress?.({ type: "plan_brief", brief: { ...view, steps: oncePerBrief(view.steps) } });
 
       const generated = await perfSpan("plan: generate", () =>
         generatePlan({
@@ -1228,7 +1242,7 @@ async function handleVoiceTextInner(
           : null;
         const kept = checked?.steps ?? placedTasks.map((t, i) => ({ ...t, minutes: undefined as number | undefined, index: i }));
         if (checked && (checked.moved || checked.dropped.length)) console.log("[api/voice] placement check:", checked.moved, "moved,", checked.dropped.length, "dropped");
-        const reasons = kept.map((t, k) => {
+        const checkedReasons = kept.map((t, k) => {
           const i = t.index;
           const facts: ClaimFacts = { date: t.date, time: t.time, minutes: t.minutes, blocks: dayItems(pctx?.tasks ?? weekTasks, t.date, cons.busy), deadline, today };
           const moved = t.date !== placedTasks[i].date || t.time !== placedTasks[i].time;
@@ -1242,8 +1256,10 @@ async function handleVoiceTextInner(
           let because = becauseFor(i);
           const ref = briefStep(i)?.why_ref;
           if (because && ((ref?.kind === "calendar" && (moved || ref.ref !== t.date)) || claimCheck(because, facts))) because = "";
-          return { why, because, when };
+          return { why: honestSaid(why, own), because, when };
         });
+        // Round 8 slip 4: one brief says each fact, and each why, once.
+        const reasons = oncePerBrief(checkedReasons);
         // One insert for every task, with plan_id already set (store.addPlanWithTasks).
         const planTasks = kept.map((t, k) => {
           const { index: _index, minutes: _minutes, ...task } = t;
@@ -1312,7 +1328,7 @@ async function handleVoiceTextInner(
               ops: opts.projectId
                 ? [...draftTasks.map((t) => taskOp(t, { plan_id: opts.projectId })), ...(opts.extraOps ?? [])]
                 : planOps(planTitle, draftTasks, projectNotes),
-              assumptions,
+              assumptions: freshLines(assumptions, []),
             },
             { text, today, route: "plan", extra: finalView ? { brief: finalView } : undefined }
           );

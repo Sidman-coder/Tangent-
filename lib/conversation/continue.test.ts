@@ -18,7 +18,7 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
   },
 });
 
-void Promise.all([import("./continue"), import("./state")]).then(([{ continuedTalk }, { OFFER_LINE, OPENER, READY_LEAD, READY_TAIL, parseGoal }]) => {
+void Promise.all([import("./continue"), import("./state")]).then(([{ continuedTalk }, { OFFER_AGAIN, OFFER_LINE, OPENER, READY_LEAD, READY_TAIL, parseGoal }]) => {
   const u = (content: string) => ({ role: "user", content });
   const a = (content: string) => ({ role: "assistant", content });
   const calc = [u("I have a Calculus BC test"), a(`BC leans on series and parametrics. Start with convergence tests.\n\n${OFFER_LINE}`)];
@@ -47,6 +47,13 @@ void Promise.all([import("./continue"), import("./state")]).then(([{ continuedTa
     assert.equal(c?.kind, "talk");
     assert.equal(c?.planGoal, "I have a Calculus BC test");
     const later = continuedTalk([...calc, u("is an hour a day enough?"), a(`Yes, for most people.\n\n${OFFER_LINE}`), u("ok let's do it")]);
+    assert.equal(later?.kind, "plan");
+    assert.equal(later?.planGoal, "I have a Calculus BC test");
+  });
+
+  test("slip 4: yes works under the second offer too, which is worded differently", () => {
+    assert.ok(!OFFER_AGAIN.includes(OFFER_LINE));
+    const later = continuedTalk([...calc, u("is an hour a day enough?"), a(`Yes, for most people.\n\n${OFFER_AGAIN}`), u("ok let's do it")]);
     assert.equal(later?.kind, "plan");
     assert.equal(later?.planGoal, "I have a Calculus BC test");
   });

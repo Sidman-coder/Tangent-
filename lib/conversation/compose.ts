@@ -2,7 +2,13 @@
 // Pure (lib/conversation/compose.test.ts).
 
 import type { QuestionKind } from "./domains";
-import { OPENER, READY_LEAD, READY_TAIL, READY_UPDATE_LEAD, sameQuestion, type Decision } from "./state";
+import { freshLines, freshText, sameLine } from "./repeats";
+import { OPENER, READY_LEAD, READY_REST, READY_SAME, READY_TAIL, READY_UPDATE_LEAD, sameQuestion, type Decision } from "./state";
+
+/** The last Ready's lines an update keeps unsaid: their promise still holds (slip 4). */
+export function keptLines(summary: readonly string[], shown: readonly string[]): string[] {
+  return summary.filter((l) => shown.some((s) => sameLine(s, l)));
+}
 
 export type DiscoveryQuestion = { slot: string; text: string; kind: QuestionKind; choices: string[] };
 
@@ -43,11 +49,20 @@ export function gateQuestions(raw: unknown, input: { asked: string[]; closed: Se
 }
 
 /** The message for a decision: questions (each its own paragraph) or Ready. */
-export function composeMessage(decision: Decision, parts: { lead: string; firstTurn: boolean; questions: DiscoveryQuestion[]; summary: string[]; updated?: boolean }): string {
-  const lead = noQuestion(parts.lead);
+export function composeMessage(decision: Decision, parts: { lead: string; firstTurn: boolean; questions: DiscoveryQuestion[]; summary: string[]; updated?: boolean; said?: string[] }): string {
+  // Round 8 slip 4: nothing an earlier reply already said is said again.
+  const said = parts.said ?? [];
+  const lead = freshText(noQuestion(parts.lead), said);
   if (decision === "ready") {
-    const lines = parts.summary.length ? parts.summary : ["A first round of steps sized to your week"];
-    return [lead, `${parts.updated ? READY_UPDATE_LEAD : READY_LEAD}\n${lines.map((l) => `- ${l}`).join("\n")}`, READY_TAIL].filter(Boolean).join("\n\n");
+    const all = parts.summary.length ? parts.summary : ["A first round of steps sized to your week"];
+    if (parts.updated) {
+      const fresh = freshLines(all, said);
+      if (fresh.length === 0) return [lead, READY_SAME, READY_TAIL].filter(Boolean).join("\n\n");
+      const rest = fresh.length < all.length ? READY_REST : "";
+      return [lead, `${READY_UPDATE_LEAD}\n${fresh.map((l) => `- ${l}`).join("\n")}`, rest, READY_TAIL].filter(Boolean).join("\n\n");
+    }
+    const lines = freshLines(all, []);
+    return [lead, `${READY_LEAD}\n${lines.map((l) => `- ${l}`).join("\n")}`, READY_TAIL].filter(Boolean).join("\n\n");
   }
   const open = parts.firstTurn ? `${OPENER}.` : "";
   const head = [lead, open].filter(Boolean).join(" ");

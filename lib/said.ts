@@ -1,0 +1,40 @@
+// Round 8 slip 5: "you said" is only for what the student said outright. When
+// their own sentence hedged ("Probably more on Thursday"), the claim becomes
+// "you mentioned". Pure (lib/said.test.ts).
+
+import { topicWords } from "./ai/plan-guard";
+
+const HEDGE =
+  /\b(?:probably|prob|prolly|maybe|perhaps|possibly|i (?:think|guess|suppose)(?! (?:out loud|about|of|in|through|best|better)\b)|i don'?t think|not (?:sure|certain)|(?:it|that|there|i|we|they|he|she|which) (?:might|could)(?! (?:run|not|never|do|play|already)\b)|might be|idk|dunno|kind ?of|kinda|sort ?of|sorta|hopefully|i(?:'m| am) guessing)\b/i;
+
+/** True when a sentence of theirs hedges: "maybe", "I think", "probably". */
+export function isHedged(sentence: string): boolean {
+  return HEDGE.test(sentence.replace(/’/g, "'"));
+}
+
+const root = (w: string) => w.replace(/(?:ing|ed|es|s)$/, "");
+// topicWords drops short words; a number or a day still counts.
+const wordsOf = (s: string): string[] => Array.from(new Set([...topicWords(s).map(root), ...(s.match(/\d+/g) ?? [])]));
+
+/** The sentence of theirs a claim is about: the one sharing the most words. */
+function sourceOf(claim: string, own: string): string | null {
+  const want = wordsOf(claim);
+  let best: { line: string; share: number } | null = null;
+  for (const line of own.split(/\n+|(?<=[.!?;])\s+/)) {
+    const have = new Set(wordsOf(line));
+    const share = want.filter((w) => have.has(w)).length;
+    if (share > 0 && (!best || share > best.share)) best = { line, share };
+  }
+  return best?.line ?? null;
+}
+
+const CLAIM = /\b(you)\s+(?:said|told me|wrote)\b(?=([^.;!?]*))/gi;
+
+/** A text with every "you said" about a hedged sentence reworded to "you mentioned". */
+export function honestSaid(text: string, own: string): string {
+  return text.replace(CLAIM, (whole, you: string, rest: string) => {
+    const claim = rest.split(/,\s/)[0];
+    const source = sourceOf(claim, own);
+    return isHedged(claim) || (source !== null && isHedged(source)) ? `${you} mentioned` : whole;
+  });
+}

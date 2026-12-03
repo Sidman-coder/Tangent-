@@ -9,10 +9,11 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { callClaude, messageText } from "@/lib/ai/call";
 import { addContextEntry } from "@/lib/store";
 import { FACT_CATEGORIES, type FactCategory } from "@/lib/student/facts";
+import { honestSaid } from "../said";
 import { VOICE_GUIDE } from "./voice";
 import { DISCOVERY, domainFor, orderedSlots, sizeHint, type GoalSize, type SlotDef } from "./discovery-config";
 import { countAsked, decide, questionsAllowed, SKIPPED, type Decision, type GoalState } from "./state";
-import { clip, composeMessage, gateQuestions, type DiscoveryQuestion } from "./compose";
+import { clip, composeMessage, gateQuestions, keptLines, type DiscoveryQuestion } from "./compose";
 import { closedSlots, fillQuestions, leadForQuestions, mustLeft } from "./big-goal";
 
 export type { DiscoveryQuestion } from "./compose";
@@ -27,6 +28,8 @@ export type DiscoveryResult = {
   questions: DiscoveryQuestion[];
   /** Ready's 2–3 lines: what Tangent will build. */
   summary: string[];
+  /** The last Ready's lines this update keeps without repeating (slip 4). */
+  kept: string[];
   /** Defaults for what's unknown, carried into the plan request. */
   assumptions: string[];
   confidence: number;
@@ -50,6 +53,10 @@ export type DiscoveryInput = {
   afterReady: boolean;
   /** The goal is already a project: goal facts are saved on it. */
   projectId?: string | null;
+  /** Round 8 slip 4: what Tangent already said in this talk, oldest first. */
+  said?: string[];
+  /** The last Ready's lines, when this turn updates it. */
+  outline?: string[];
 };
 
 const SCHEMA = {
@@ -142,7 +149,7 @@ Return:
   A skip is only about the question they skipped: keep asking the other must-haves.
   Each question asks one thing ("When is it?", not "Which test is it, and when?"). One subject, one question: never ask about the same thing twice in different words (which units are done, then which are ahead). If they're unsure, assume it, say so in value, and move on.
   Put the options that fit THEM in choices; a shy or terse student gets choices, not an open question.`}
-- summary: 2 or 3 short lines of what you'd build for them right now, specific (what each part of round 1 is), using what they said. Round 1 is about one week: promise only what fits in it. Never name a weekday, a date, a deadline or a number of sessions they didn't give you, and never promise later weeks or rounds.
+- summary: 2 or 3 short lines of what you'd build for them right now, specific (what each part of round 1 is), using what they said. Round 1 is about one week: promise only what fits in it. Never name a weekday, a date, a deadline or a number of sessions they didn't give you, and never promise later weeks or rounds.${input.outline?.length ? `\n  You already showed them this outline. Keep a line word for word unless their last message changes it:\n${input.outline.map((l) => `  - ${l}`).join("\n")}` : ""}
 - assumptions: 0–4 short defaults for slots you'd have to assume ("45-minute sessions", "starting from the basics").
 
 WHAT YOU ALREADY KNOW ABOUT THEM (never ask any of this again):
@@ -195,7 +202,8 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
   // Round 7b FIX 2: a big goal with no model question left gets the config's own.
   const questions = fillQuestions({ size, defs, slots: slotState, askedTexts, questions: own, allowed: canAsk, asked, min: budget.min, skips: input.state.answers.filter((a) => a.a === SKIPPED).length });
   const decision = decide({ asked, budget, sufficient, questionsLeft: questions.length, firstTurn: input.firstTurn, afterReady: input.afterReady });
-  const summary = (Array.isArray(json.summary) ? json.summary : []).map((l) => clip(l, 160)).filter(Boolean).slice(0, 3);
+  const theirWords = [goal, ...input.state.answers.map((a) => a.a)].join("\n");
+  const summary = (Array.isArray(json.summary) ? json.summary : []).map((l) => honestSaid(clip(l, 160), theirWords)).filter(Boolean).slice(0, 3);
   const assumptions = (Array.isArray(json.assumptions) ? json.assumptions : []).map((l) => clip(l, 120)).filter(Boolean).slice(0, 4);
   const learned = (Array.isArray(json.learned) ? json.learned : [])
     .map((f) => (f && typeof f === "object" ? (f as Record<string, unknown>) : {}))
@@ -209,7 +217,9 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
   // Saved through the fact path (sensitive and vague facts are refused there).
   // Person facts are global; goal facts only on an existing project (D11).
   if (input.state.answers.length > 0) void saveLearned(learned, input.projectId ?? null);
-  const message = composeMessage(decision, { lead: decision === "ask" ? leadForQuestions(clip(json.lead, 240)) : clip(json.lead, 240), firstTurn: asked === 0, questions: decision === "ask" ? questions : [], summary, updated: input.afterReady });
+  // Round 8 slip 5: a hedged answer is "you mentioned", never "you said".
+  const reaction = honestSaid(clip(json.lead, 240), theirWords);
+  const message = composeMessage(decision, { lead: decision === "ask" ? leadForQuestions(reaction) : reaction, firstTurn: asked === 0, questions: decision === "ask" ? questions : [], summary, updated: input.afterReady, said: input.said });
   return {
     decision,
     size,
@@ -217,6 +227,7 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
     message,
     questions: decision === "ask" ? questions : [],
     summary,
+    kept: input.afterReady ? keptLines(summary, input.outline ?? []) : [],
     assumptions,
     confidence,
     sufficient,
