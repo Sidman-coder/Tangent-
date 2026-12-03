@@ -37,7 +37,7 @@ export function findMonthDates(text: string): { month: number; day: number; posi
     const num = /^\s*(\d{1,2})(?:st|nd|rd|th)?\b/.exec(after) ?? /\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?$/.exec(before);
     const ord = ORDINAL.find(([w]) => new RegExp(`\\b${w}\\b`).test(before + " " + after));
     if (word === "may" && !num && !ord && !/\b(in|by|of|until|till|before|early|mid|late|end of)\s+$/.test(before)) continue;
-    const day = num ? Number(num[1]) : ord ? ord[1] : /\bend\s+of\s+$/.test(before) ? new Date(Date.UTC(2026, MONTH_INDEX[word.slice(0, 3)] + 1, 0)).getUTCDate() : /\bmid[-\s]+$/.test(before) ? 15 : 1;
+    const day = num ? Number(num[1]) : ord ? ord[1] : 1;
     if (day < 1 || day > 31) continue;
     out.push({ month: MONTH_INDEX[word.slice(0, 3)], day, position: at, explicit: Boolean(num || ord) });
   }

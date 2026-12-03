@@ -377,11 +377,6 @@ export function afterClock(text: string): { days: number[]; start: number }[] {
     const days = daysIn(clause);
     out.push({ days: days.length ? days : [0, 1, 2, 3, 4, 5, 6], start });
   }
-  // Loop 2: "I've got cross country till 5:30 so it'd be after that".
-  for (const s of text.split(/[;!?\n]+|\.(?:\s|$)/)) {
-    const m = /\b(?:till|until|til)\s+(?:like\s+|about\s+|around\s+)?([1-9])(?::(\d{2}))?\b[^.]{0,40}\bafter\s+that\b/i.exec(s);
-    if (m && !NEG.test(s.slice(m.index)) && !daysIn(s).length) out.push({ days: [1, 2, 3, 4, 5], start: (Number(m[1]) + 12) * 60 + Number(m[2] ?? 0) });
-  }
   return out;
 }
 

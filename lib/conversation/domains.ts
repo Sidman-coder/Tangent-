@@ -5,7 +5,7 @@ export type GoalSize = "small" | "medium" | "big";
 export type QuestionKind = "choice" | "open" | "choice+other";
 export type SlotStage = "logistics" | "constraints" | "fit" | "why";
 export type SlotDef = { key: string; stage: SlotStage; must: boolean; ask: string; kind: QuestionKind; /** Round 7b: the question code asks when a big goal's model call has none left. */ q?: string };
-export type DomainDef = { match: string[]; /** Round 8: the size goals like this stay once asking has started. */ size?: GoalSize; slots: SlotDef[] };
+export type DomainDef = { match: string[]; slots: SlotDef[] };
 export type DiscoveryConfig = {
   sizes: Record<GoalSize, { min: number; max: number }>;
   perMessage: number;
@@ -43,18 +43,6 @@ export function sizeHint(goal: string, cfg: DiscoveryConfig): GoalSize | null {
     if ((cfg.sizeHints?.[size] ?? []).some((w) => w.split("+").every((x) => has(text, x)))) return size;
   }
   return null;
-}
-
-/** The size this turn is asked at. Round 8: the model sized the same goal again
- *  every turn, and one that shrank to "small" went Ready with must-haves open.
- *  Their words decide first, then the kind of goal; the model only on the first
- *  turn, or for a kind with no size, and never down to "small" after asking. */
-export function turnSize(input: { goal: string; domain: string; asked: number; model: GoalSize }, cfg: DiscoveryConfig): GoalSize {
-  const hinted = sizeHint(input.goal, cfg);
-  if (hinted) return hinted;
-  const own = cfg.domains[input.domain]?.size;
-  if (input.asked === 0) return input.model === "small" ? "small" : own ?? input.model;
-  return own ?? (input.model === "small" ? "medium" : input.model);
 }
 
 /** The domain's slots in asking order: logistics, constraints, fit, why. */
