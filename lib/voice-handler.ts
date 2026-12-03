@@ -41,7 +41,7 @@ import { alignSteps, claimCheck, finalReason, followBrief, generaliseTasks, isGe
 import { datesBetween, weekSummary } from "@/lib/ai/week-summary";
 import { becauseLine } from "@/lib/because";
 import { freshLines, freshText, oncePerBrief } from "@/lib/conversation/repeats";
-import { honestSaid } from "@/lib/said";
+import { groundedSaid, honestSaid } from "@/lib/said";
 import { resolvePlanTitle } from "@/lib/plan-title";
 import { perfCount, perfSpan, withPerfTrace } from "@/lib/perf";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -723,7 +723,7 @@ function honestView(view: BriefView, own: string): void {
   view.goalLine = honestSaid(view.goalLine, own);
   if (view.approach) view.approach = freshText(honestSaid(view.approach, own), [view.goalLine]);
   for (const s of view.steps) {
-    s.why = honestSaid(s.why, own);
+    s.why = groundedSaid(honestSaid(s.why, own), own);
     s.because = honestSaid(s.because, own);
   }
 }
@@ -1256,7 +1256,7 @@ async function handleVoiceTextInner(
           let because = becauseFor(i);
           const ref = briefStep(i)?.why_ref;
           if (because && ((ref?.kind === "calendar" && (moved || ref.ref !== t.date)) || claimCheck(because, facts))) because = "";
-          return { why: honestSaid(why, own), because, when };
+          return { why: groundedSaid(honestSaid(why, own), own), because, when };
         });
         // Round 8 slip 4: one brief says each fact, and each why, once.
         const reasons = oncePerBrief(checkedReasons);

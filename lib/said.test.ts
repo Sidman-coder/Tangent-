@@ -13,7 +13,15 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
   },
 });
 
-void (import("./said") as Promise<typeof import("./said")>).then(({ honestSaid, isHedged }) => {
+void (import("./said") as Promise<typeof import("./said")>).then(({ honestSaid, groundedSaid, isHedged }) => {
+  test("round 8: a reason's 'you said' about words that aren't theirs loses the claim, not the point", () => {
+    const words = "like 40 min on weeknights after dinner. weekends are free so i can do more then.";
+    assert.equal(groundedSaid("Saturday has the longer block you said weekends allow, and it fits.", words), "Saturday has the longer block weekends allow, and it fits.");
+    assert.equal(groundedSaid("You said Priya handles design, so this is first.", words), "Priya handles design, so this is first.");
+    assert.equal(groundedSaid("Since you said weekends are free, this is longer.", words), "Since you said weekends are free, this is longer.");
+    assert.equal(groundedSaid("you said “weekends are free”", words), "you said “weekends are free”");
+  });
+
   const own = "help me study for chem\nProbably more on Thursday.\nI have soccer Tuesdays. I think unit 4 is the hardest.\nmaybe 30 minutes a night\nMy test is Friday.";
 
   test("slip 5: a hedged answer is never 'you said'", () => {
