@@ -377,6 +377,28 @@ export function afterClock(text: string): { days: number[]; start: number }[] {
     const days = daysIn(clause);
     out.push({ days: days.length ? days : [0, 1, 2, 3, 4, 5, 6], start });
   }
+  // Loop 2: "I've got cross country till 5:30 so it'd be after that".
+  for (const s of text.split(/[;!?\n]+|\.(?:\s|$)/)) {
+    const m = /\b(?:till|until|til)\s+(?:like\s+|about\s+|around\s+)?([1-9])(?::(\d{2}))?\b[^.]{0,40}\bafter\s+that\b/i.exec(s);
+    if (m && !NEG.test(s.slice(m.index)) && !daysIn(s).length) out.push({ days: [1, 2, 3, 4, 5], start: (Number(m[1]) + 12) * 60 + Number(m[2] ?? 0) });
+  }
+  return out;
+}
+
+/** Loop 3: "Saturday mornings I can do 2 hours": the rest of that day is out. */
+export function dayParts(text: string): AvoidWindow[] {
+  const out: AvoidWindow[] = [];
+  for (const clause of clausesOf(text)) {
+    if (NEG.test(clause) || EVENT_RE.test(clause) || fresh(ACTIVITY).test(clause)) continue;
+    const m = new RegExp(`\\b(${DAY_WORD}|weekend)s?\\s+(morning|afternoon|evening)s?\\b`, "i").exec(clause);
+    if (!m || !/\b(?:can|free|open|works?|hours?|hrs?|minutes?|min)\b/i.test(clause)) continue;
+    if (Array.from(clause.matchAll(/\b(?:morning|afternoon|evening|night)s?\b/gi)).length > 1) continue;
+    const part = m[2].toLowerCase();
+    for (const weekday of daysIn(m[1])) {
+      if (part !== "morning") out.push({ weekday, start: 0, end: part === "afternoon" ? 11 * 60 + 45 : 16 * 60 + 45 });
+      if (part !== "evening") out.push({ weekday, start: part === "morning" ? 12 * 60 + 15 : 18 * 60, end: 24 * 60 });
+    }
+  }
   return out;
 }
 
@@ -559,6 +581,7 @@ export function planConstraints(text: string, today: string): PlanConstraints {
   for (const w of avoidWindows(text)) {
     if (!avoid.some((a) => a.weekday === w.weekday && a.start === w.start && a.end === w.end)) avoid.push(w);
   }
+  avoid.push(...dayParts(text));
   const latestEnd = latestEndFrom(text);
   if (latestEnd !== null && latestEnd < 24 * 60) {
     for (let weekday = 0; weekday < 7; weekday++) avoid.push({ weekday, start: latestEnd, end: 24 * 60 });

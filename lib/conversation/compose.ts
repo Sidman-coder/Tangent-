@@ -31,7 +31,7 @@ export function renderQuestion(q: DiscoveryQuestion): string {
 }
 
 /** The model's questions, gated: real, new, on open slots, at most `allowed`, 2–5 choices or open. */
-export function gateQuestions(raw: unknown, input: { asked: string[]; closed: Set<string>; allowed: number }): DiscoveryQuestion[] {
+export function gateQuestions(raw: unknown, input: { asked: string[]; closed: Set<string>; allowed: number; /** Questions to drop by their words. */ skip?: (q: { text: string; choices: string[] }) => boolean }): DiscoveryQuestion[] {
   const out: DiscoveryQuestion[] = [];
   for (const r of Array.isArray(raw) ? raw : []) {
     if (out.length >= input.allowed) break;
@@ -43,6 +43,7 @@ export function gateQuestions(raw: unknown, input: { asked: string[]; closed: Se
     let kind: QuestionKind = q.kind === "choice" || q.kind === "choice+other" ? q.kind : "open";
     const choices = Array.from(new Set((Array.isArray(q.choices) ? q.choices : []).map((c) => clip(c, 60)).filter(Boolean))).slice(0, 5);
     if (kind !== "open" && choices.length < 2) kind = "open";
+    if (input.skip?.({ text, choices })) continue;
     out.push({ slot, text, kind, choices: kind === "open" ? [] : choices });
   }
   return out;
