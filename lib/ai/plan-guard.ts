@@ -48,6 +48,8 @@ export type GuardStep = {
   why_ref?: WhyRef | null;
   /** The session's fixed "HH:MM", when known before the reasons are written. */
   time?: string;
+  /** Round 7b FIX 4: the day the step is placed on (YYYY-MM-DD), so a "Saturday is free" why is checked against it. */
+  date?: string;
   /** Round 7: what the student ends up with; a concrete one lets "Brainstorm 10 hooks" pass. */
   youll_have?: string;
 };
@@ -66,6 +68,11 @@ export type GuardContext = {
   knownText?: string;
   /** Round 7: the round's earlier steps, so a learning step can come first. */
   prior?: readonly GuardStep[];
+  /** Round 7b FIX 4: the round's other steps in order, and this one's place among them. */
+  round?: { steps: readonly GuardStep[]; at: number };
+  /** Round 7b FIX 4: the plan's goal line (for a plain fallback why) and today. */
+  goalLine?: string;
+  today?: string;
 };
 
 export type GuardReason =
@@ -81,7 +88,10 @@ export type GuardReason =
   | "comfort_clash"
   | "missing_skill"
   | "false_said"
-  | "invented_specific";
+  | "invented_specific"
+  | "restates_step"
+  | "why_mismatch"
+  | "day_mismatch";
 
 type DayPart = "early" | "morning" | "afternoon" | "evening" | "night";
 
@@ -354,6 +364,100 @@ export function generaliseTasks<T extends { title: string; notes?: string }>(tas
   });
 }
 
+// ── Round 7b FIX 4: every "why" is real ─────────────────────────────────────
+
+const WHY_STOP = new Set(
+  "step session get got give let have has had will would can could you'll you're your you we we'll our it's its this that these those so then than when while what which who how why be is are was were as by from into out up off over under just only also too very more most one first now here there do does done make made end finish start next after before because since all each every some any need want good well about them they their not no put use used using keep matter help".split(" ")
+);
+/** The words of a reason, or of a step, that say something. */
+const whyWords = (text: string): Set<string> => new Set(topicWords(text).map((w) => stem(w.replace(/'\w+$/, ""))).filter((w) => w.length > 1 && !WHY_STOP.has(w)));
+
+/** A why that only says the step again ("This step gets you 5 solved Taylor problems"). */
+export function restatesStep(step: GuardStep): boolean {
+  if (/^\s*(?:this|the) (?:step|session|task)\s+(?:(?:will\s+)?(?:get|give|leave|hand)s?\s+you\b|is (?:to|for|where you)\b)/i.test(step.why)) return true;
+  const why = Array.from(whyWords(step.why));
+  const own = whyWords(stepText(step));
+  return why.length >= 2 && why.filter((w) => own.has(w)).length / why.length >= 0.8;
+}
+
+// A reason that links steps may name the other one ("the short list only works once the budget is set").
+const LINKS = /\b(?:before|after|next|then|so|first|once|until|later|sets? up|builds?|only works?|needs?|with|rest(?:s)? on|comes?|ready for|settled?|already|now that|leads?)\b/i;
+
+const ABOUT_A_DAY = /\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|today|tomorrow|tonight|weekends?|weekdays?|mornings?|afternoons?|evenings?)\b/i;
+
+/** A why about something else: another step's work, or nothing in this plan at all. */
+export function whyMismatch(step: GuardStep, ctx: GuardContext): string | null {
+  const why = Array.from(whyWords(step.why));
+  if (why.length < 3) return null;
+  const own = whyWords(`${stepText(step)} ${step.why_ref?.kind === "topic" || step.why_ref?.kind === "said" ? step.why_ref.ref : ""}`);
+  if (why.some((w) => own.has(w))) return null;
+  const others = (ctx.round?.steps ?? []).filter((_s, i) => i !== ctx.round?.at);
+  if (!LINKS.test(step.why)) {
+    const about = others.find((o) => why.filter((w) => whyWords(stepText(o)).has(w)).length >= Math.max(2, why.length / 2));
+    if (about) return `the why is about another step ("${about.what}"), not "${step.what}"`;
+  }
+  // A fact is checked where it is shown; a reason about the day is checked against its day.
+  if (step.why_ref?.kind === "fact" || step.why_ref?.kind === "calendar" || ABOUT_A_DAY.test(step.why)) return null;
+  const plan = whyWords([ctx.topicText, ctx.knownText ?? "", ctx.goalLine ?? "", ...others.map(stepText)].join("\n"));
+  return why.some((w) => plan.has(w)) ? null : `nothing in the why is about "${step.what}" or the goal`;
+}
+
+const DAY_PREFIX = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const MONTH_PREFIX = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const DAY_NAME = "(?:sun|mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?)(?:day)?s?";
+const FREE_DAY = new RegExp(
+  `\\b(${DAY_NAME}|today|tomorrow)\\b(?:,?\\s+([a-z]{3})[a-z]*\\.?\\s+(\\d{1,2}))?(?:[^.;!?]{0,28}?)(?:\\bis|\\bare|\\blooks?|\\bstays?|['’]s)\\s+(?:(?:your|a|an|the|wide|mostly|pretty|still|fully|completely|totally|quite|one|only)\\s+){0,3}(?:free|open|clear|light|empty|quiet)\\b`,
+  "gi"
+);
+
+/** "Sat, Dec 5 is free" on a Sunday step: the day a reason calls free isn't the step's day. */
+export function freeDayClash(text: string, date: string | undefined, today?: string): string | null {
+  if (!date) return null;
+  const [y, mo, d] = date.split("-").map(Number);
+  const own = DAY_PREFIX[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()];
+  for (const m of Array.from(text.matchAll(FREE_DAY))) {
+    const said = m[1].toLowerCase();
+    if (said === "today" || said === "tomorrow") {
+      if (!today) continue;
+      const day = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8, 10)) + (said === "tomorrow" ? 1 : 0))).toISOString().slice(0, 10);
+      if (day !== date) return `says ${said} is free but the step is on ${date}`;
+      continue;
+    }
+    const month = m[2] ? MONTH_PREFIX.indexOf(m[2].toLowerCase().slice(0, 3)) : -1;
+    if (month >= 0) {
+      // A date far from the step ("is June 13 open at the venue") isn't about their week.
+      const away = Math.abs((month - (mo - 1)) * 30 + Number(m[3]) - d) % 360;
+      if (away > 21 && away < 339) continue;
+      if (month !== mo - 1 || Number(m[3]) !== d) return `says ${m[0].trim()} but the step is on ${date}`;
+      continue;
+    }
+    // "Wednesday and Saturday are free": fine when one of them is the step's day.
+    const named = Array.from(m[0].toLowerCase().matchAll(new RegExp(`\\b${DAY_NAME}\\b`, "g"))).map((x) => x[0].slice(0, 3));
+    if (!named.includes(own)) return `says ${m[1]} is free but the step is on ${date}`;
+  }
+  return null;
+}
+
+function whyDayClash(step: GuardStep, ctx: GuardContext): string | null {
+  const clash = freeDayClash(step.why, step.date, ctx.today);
+  if (clash) return clash;
+  if (step.date && step.why_ref?.kind === "calendar" && step.why_ref.ref !== step.date) return `points at ${step.why_ref.ref} but the step is on ${step.date}`;
+  return null;
+}
+
+/** The plain, honest why when the rewrites didn't find one: what comes next, else the goal. */
+export function plainWhy(step: { what: string; youll_have?: string }, next: { what: string; youll_have?: string } | undefined, goalLine: string): string {
+  if (next) {
+    const mine = whyWords(`${step.what} ${step.youll_have ?? ""}`);
+    if (Array.from(whyWords(next.what)).some((w) => mine.has(w))) return `Comes before “${next.what}”, which uses it.`;
+  }
+  const goal = goalLine.trim().replace(/[.!]+$/, "");
+  const short = goal.length > 110 ? goal.split(/[,;:(]|\s[–—-]\s/)[0].trim().slice(0, 110) : goal;
+  return short ? `One step toward your goal: ${short}.` : "";
+}
+
+const WHY_ONLY = /^(?:restates_step|why_mismatch|day_mismatch)\b/;
+
 export function checkStep(step: GuardStep, ctx: GuardContext, cfg: GuardConfig): GuardResult {
   if (isGenericTitle(step.what, cfg)) return { ok: false, reason: "generic_title", detail: step.what };
   const filler = fillerStart(step, cfg);
@@ -388,6 +492,12 @@ export function checkStep(step: GuardStep, ctx: GuardContext, cfg: GuardConfig):
   if (SAID_CLAIM.test(step.why) && ref.kind !== "fact" && ref.kind !== "said") {
     return { ok: false, reason: "false_said", detail: `the why says they said something but points at the ${ref.kind}` };
   }
+  // Round 7b FIX 4: a real reason, about this step, on this step's day.
+  if (restatesStep(step)) return { ok: false, reason: "restates_step", detail: "the why only says the step again; say why it matters" };
+  const day = whyDayClash(step, ctx);
+  if (day) return { ok: false, reason: "day_mismatch", detail: day };
+  const off = whyMismatch(step, ctx);
+  if (off) return { ok: false, reason: "why_mismatch", detail: off };
   return { ok: true };
 }
 
@@ -411,6 +521,7 @@ export async function gateSteps<T extends GuardStep>(
   maxFixes = MAX_FIXES
 ): Promise<{ slots: (T | null)[]; rounds: number }> {
   const slots: (T | null)[] = [...steps];
+  const plain = new Set<number>();
   const kept = (upTo: number) => slots.slice(0, upTo).filter((x): x is T => !!x);
   const check = (): { i: number; reason: string }[] => {
     const out: { i: number; reason: string }[] = [];
@@ -418,8 +529,10 @@ export async function gateSteps<T extends GuardStep>(
       if (!s) return;
       // Only kept steps count as "before it": a failing learning step can't excuse a later one.
       const prior = kept(i).filter((p) => !out.some((o) => slots[o.i] === p));
-      const r = checkStep(s, { ...ctx, prior }, cfg);
-      if (!r.ok) out.push({ i, reason: `${r.reason}: ${r.detail}` });
+      const round = { steps: kept(slots.length), at: kept(i).length };
+      const r = checkStep(s, { ...ctx, prior, round }, cfg);
+      // A why already replaced by the plain one has nothing left to reject.
+      if (!r.ok && !(plain.has(i) && WHY_ONLY.test(r.reason))) out.push({ i, reason: `${r.reason}: ${r.detail}` });
     });
     return out;
   };
@@ -430,7 +543,7 @@ export async function gateSteps<T extends GuardStep>(
     bad.forEach((b, k) => {
       const f = fixed[k];
       const was = slots[b.i]!;
-      if (f) slots[b.i] = was.time ? { ...f, time: was.time } : f;
+      if (f) slots[b.i] = { ...f, ...(was.time ? { time: was.time } : {}), ...(was.date ? { date: was.date } : {}) };
     });
     rounds++;
     bad = check();
@@ -438,6 +551,14 @@ export async function gateSteps<T extends GuardStep>(
   // Round 7b FIX 2: a made-up count the rewrites kept is said generally instead.
   for (const b of bad) {
     if (b.reason.startsWith("invented_specific") && ctx.knownText !== undefined) slots[b.i] = generalise(slots[b.i]!, ctx.knownText, kept(b.i));
+  }
+  // Round 7b FIX 4: a good step with no real why keeps its place, with a plain honest one.
+  for (const b of bad) {
+    if (!WHY_ONLY.test(b.reason)) continue;
+    const why = plainWhy(slots[b.i]!, slots.slice(b.i + 1).find((x) => !!x) ?? undefined, ctx.goalLine ?? "");
+    if (!why) continue;
+    slots[b.i] = { ...slots[b.i]!, why, why_ref: { kind: "topic", ref: topicWords(ctx.topicText).slice(0, 6).join(" ") } };
+    plain.add(b.i);
   }
   if (bad.length > 0) bad = check();
   // Dropping a step can leave a later one leaning on it (a learning step): check again.
@@ -469,6 +590,8 @@ export type ClaimFacts = {
   minutes?: number;
   blocks: { label: string; start: number; end: number }[];
   deadline?: { date: string; label: string } | null;
+  /** Round 7b FIX 4: for "today is free". */
+  today?: string;
 };
 
 const EXAM_WORD = /^(?:test|exam|final|finals|quiz|midterm|deadline|due date)\b/i;
@@ -590,6 +713,9 @@ export function claimCheck(text: string, f: ClaimFacts): string | null {
     if (new RegExp(`\\b(?:${examAlt}|due|deadline)\\b[^.;]*$`, "i").test(lead)) continue;
     return `says ${said} but the step is on ${day}`;
   }
+  // Round 7b FIX 4: "Sat, Dec 5 is free" on a Sunday step.
+  const free = freeDayClash(text, f.date, f.today);
+  if (free) return free;
   // Bug bash K19: "Moved to Thursday as you asked" on a step still on Wednesday.
   const movedTo = new RegExp(`\\b(?:moved?|moving|shifted|pushed|bumped|put)\\b[^.;]{0,20}?\\b(?:to|on|onto)\\s+(${days})\\b`, "i").exec(text);
   if (movedTo && movedTo[1].toLowerCase() !== day) return `says it moved to ${movedTo[1].toLowerCase()} but the step is on ${day}`;
@@ -625,21 +751,22 @@ export function placementReason(f: ClaimFacts): string {
 
 /** The reason as written when it's true for its slot; otherwise the whole
  *  reason is replaced by a true one from the placement. */
-export function truthfulReason(text: string, f: ClaimFacts, outcome?: string): string {
-  return claimCheck(text, f) ? keepPurpose(text, f, (s) => claimCheck(s, f) !== null, outcome) : text;
+export function truthfulReason(text: string, f: ClaimFacts, plain?: string): string {
+  return claimCheck(text, f) ? keepPurpose(text, f, (s) => claimCheck(s, f) !== null, plain) : text;
 }
 
 /** Round 7 Phase 4 (D58): a replaced reason lost its purpose ("Open time on
  *  Wednesday" for a run that builds on Monday's). Only the sentences that are
  *  false for, or about, the old slot go; what is left keeps the purpose, with
  *  the block it follows when there is one. Nothing left: the slot reason. */
-function keepPurpose(text: string, f: ClaimFacts, bad: (sentence: string) => boolean, outcome?: string): string {
+function keepPurpose(text: string, f: ClaimFacts, bad: (sentence: string) => boolean, plain?: string): string {
   const parts = text.split(/(?<=[.!?;])\s+/).map((s) => s.trim()).filter(Boolean);
   const kept = parts.filter((s) => !bad(s)).map((s) => s.replace(/;$/, ".")).join(" ").trim();
   const slot = placementReason(f);
   // Round 7 loop 3 (D64): "Open time on Thursday at 3:30 PM" explains nothing;
-  // the step's result still says why it is there.
-  const result = outcome?.trim() && !bad(outcome) ? `This step gets you ${outcome.trim().replace(/[.!]+$/, "")}.` : "";
+  // a plain why (plainWhy) still says what it is for. Round 7b FIX 4: it was "This
+  // step gets you <the step's own result>", which only says the step again.
+  const result = plain?.trim() && claimCheck(plain, f) === null ? plain.trim() : "";
   if (!kept || kept.length < 12) return result ? (slot.startsWith("Starts after") ? `${result} ${slot}` : result) : slot;
   const end = /[.!?]$/.test(kept) ? kept : `${kept}.`;
   return slot.startsWith("Starts after") ? `${end} ${slot}` : end;
@@ -656,9 +783,9 @@ const SLOT_TALK = new RegExp(
 /** The reason for a step at its final slot. A step the placement check moved
  *  had its reason written for the old slot, so one that talks about a day, a
  *  time or a block is replaced too, not just one that is provably false. */
-export function finalReason(text: string, f: ClaimFacts, moved: boolean, outcome?: string): string {
-  if (moved && SLOT_TALK.test(text)) return keepPurpose(text, f, (s) => SLOT_TALK.test(s) || claimCheck(s, f) !== null, outcome);
-  return truthfulReason(text, f, outcome);
+export function finalReason(text: string, f: ClaimFacts, moved: boolean, plain?: string): string {
+  if (moved && SLOT_TALK.test(text)) return keepPurpose(text, f, (s) => SLOT_TALK.test(s) || claimCheck(s, f) !== null, plain);
+  return truthfulReason(text, f, plain);
 }
 
 /** Round 7 loop 4 (D65): the calendar tasks and the brief's steps come from two

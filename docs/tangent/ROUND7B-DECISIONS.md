@@ -28,3 +28,10 @@ Choices made in the unattended run. Newest at the bottom of each fix.
 - B19. Discovery saves its facts one at a time. Saved together, two wordings each looked before the other existed, and both were kept.
 - B20. Talk replies get a fact only if it shares the topic, or is about time, energy or comfort (`lib/student/talk-facts.ts`). Stored goals, Paths goals and the old-talk summary are filtered the same way. The list of projects under way stays (needed to spot overlap), with a prompt rule not to tie the answer to another goal.
 - B21. "What are my goals?", "what should I work on?" and the like still see everything.
+
+## FIX 4
+- B22. Three new gate checks: the why only restates the step, the why is about another step or nothing in the plan, or it calls a day free that isn't the step's own day. The check compares with the placed date, again after the calendar moves a step.
+- B23. A step that still fails only because of its why after 2 rewrites keeps its place. It gets a plain why: "Comes before “<next step>”, which uses it." when the two share their subject, else "One step toward your goal: <goal>."
+- B24. "This step gets you …" is gone from the code, not only from the AI's answers: our own fallback wrote it.
+- B25. The "doesn't match" check is careful on purpose. It passes a why about a day, a saved fact or the goal. It only rejects when at least half of the why's words belong to another step, or none of them belong anywhere in the plan.
+- B26. Evidence: run over the 170 real whys in the Round 7 results files, the new checks flagged 9, all of them "This step gets you …" lines. Two good whys were flagged at first, and both checks were narrowed.

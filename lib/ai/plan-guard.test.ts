@@ -6,7 +6,7 @@ import type { GuardConfig, GuardContext } from "./plan-guard";
 
 type Mod = typeof import("./plan-guard");
 
-void (import("./plan-guard.ts" as string) as Promise<Mod>).then(({ checkStep, dropNote, isGenericTitle, timeClash, topicWords, fillerStart, comfortClash, lackedSkills, missingSkill, saidByStudent, gateSteps, MAX_FIXES, inventedSpecific, generalise, generaliseTasks }) => {
+void (import("./plan-guard.ts" as string) as Promise<Mod>).then(({ checkStep, dropNote, isGenericTitle, timeClash, topicWords, fillerStart, comfortClash, lackedSkills, missingSkill, saidByStudent, gateSteps, MAX_FIXES, inventedSpecific, generalise, generaliseTasks, restatesStep, whyMismatch, freeDayClash, plainWhy }) => {
 
 const cfg = JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "..", "config", "plan-guard.json"), "utf8")) as GuardConfig;
 
@@ -222,5 +222,73 @@ test("invented: the gate rejects it, and it is phrased generally when two rewrit
   const { slots, rounds } = await gateSteps([wed("Compare the six venues")], ctxW, cfg, async (f) => f.map((x) => x.step));
   assert.equal(rounds, 2);
   assert.equal(slots[0]?.what, "Compare the venues");
+});
+
+// ── Round 7b FIX 4: every "why" is real ─────────────────────────────────────
+
+const calc = "I have a Calculus BC test Friday Dec 11, Taylor series and polar area are the shaky parts";
+const calcCtx: GuardContext = { factIds: ["f1"], dates: ["2026-12-05", "2026-12-06"], topicText: calc, ownText: calc, knownText: calc, goalLine: "Feel ready for your Calculus BC test", today: "2026-12-03" };
+const taylor = (why: string, date = "2026-12-06", ref: { kind: "topic" | "calendar"; ref: string } = { kind: "topic", ref: "Taylor series" }) => ({ what: "Solve 5 Taylor problems", youll_have: "5 solved Taylor problems and a formula sheet", why, why_ref: ref, date });
+
+test("whys: one that only restates the step fails (Round 7 live)", () => {
+  for (const why of ["This step gets you 5 solved Taylor problems and a short formula sheet.", "You'll have 5 solved Taylor problems and a formula sheet.", "Solving Taylor problems gives you solved Taylor problems."]) {
+    const r = checkStep(taylor(why), calcCtx, cfg);
+    assert.equal(!r.ok && r.reason, "restates_step", why);
+  }
+  for (const why of ["Taylor series is one of the parts you called shaky, so it gets the first long session.", "A formula sheet saves time on the test, so you can spend it on polar area."]) {
+    assert.equal(restatesStep(taylor(why)), false, why);
+    assert.deepEqual(checkStep(taylor(why), calcCtx, cfg), { ok: true }, why);
+  }
+});
+
+test("whys: one that doesn't match its step fails", () => {
+  const other = { what: "Pick sketchbook pages", youll_have: "3 pages photographed in good light", why: "x" };
+  const steps = [taylor("ok"), other];
+  const r = checkStep(taylor("Photographed sketchbook pages look consistent."), { ...calcCtx, round: { steps, at: 0 } }, cfg);
+  assert.equal(!r.ok && r.reason, "why_mismatch");
+  assert.match(whyMismatch(taylor("Dogs make wonderful loyal companions."), calcCtx) ?? "", /nothing in the why/);
+  assert.equal(whyMismatch(taylor("Polar area is the other shaky part, and this clears the way."), calcCtx), null, "about the goal is fine");
+  const strum = { what: "Drill down-up strumming pattern", youll_have: "a steady six-stroke pattern on G", why: "Rhythm is what makes chords sound like music, and Saturday morning is wide open for slow, careful reps.", why_ref: { kind: "topic" as const, ref: "guitar chords" } };
+  const shapes = { what: "Learn the G, C and D chords", youll_have: "three chords shapes, slow and clean", why: "x" };
+  assert.equal(whyMismatch(strum, { ...calcCtx, topicText: "learn guitar chords", round: { steps: [shapes, strum], at: 1 } }), null, "a shared word or two isn't a mismatch");
+  // A reason may name the step it sets up.
+  const budget = { what: "Draft budget and guest range", youll_have: "a one-page budget", why: "The venue short list only works if it fits a head count.", why_ref: { kind: "topic" as const, ref: "wedding" } };
+  const venue = { what: "Build a short list of venues", youll_have: "a ranked list", why: "x" };
+  assert.equal(whyMismatch(budget, { ...calcCtx, topicText: "plan a wedding", round: { steps: [budget, venue], at: 0 } }), null);
+});
+
+test("whys: a day called free must be the step's own day", () => {
+  const sat = "Because Saturday is free, this is the long Taylor session you need.";
+  assert.equal((checkStep(taylor(sat, "2026-12-06"), calcCtx, cfg) as { reason?: string }).reason, "day_mismatch");
+  assert.deepEqual(checkStep(taylor(sat, "2026-12-05"), calcCtx, cfg), { ok: true });
+  const ref = checkStep(taylor("The weekend gives Taylor series a longer block.", "2026-12-06", { kind: "calendar", ref: "2026-12-05" }), calcCtx, cfg);
+  assert.equal(!ref.ok && ref.reason, "day_mismatch", "the day it points at isn't its day");
+  assert.ok(freeDayClash("Sat, Dec 5 is free on your calendar", "2026-12-06"));
+  assert.ok(freeDayClash("Sun, Dec 13 is free on your calendar", "2026-12-06"));
+  assert.ok(freeDayClash("today is your free day before the quiz", "2026-12-06", "2026-12-03"));
+  assert.equal(freeDayClash("today is your free day before the quiz", "2026-12-03", "2026-12-03"), null);
+  assert.equal(freeDayClash("Sunday morning is wide open", "2026-12-06"), null);
+  assert.equal(freeDayClash("Weekends are open for you", "2026-12-09"), null);
+  assert.equal(freeDayClash("Friday's quiz is close", "2026-12-06"), null);
+  assert.equal(freeDayClash("confirming that Saturday June 13 is open cuts the short list", "2026-12-12"), null, "a venue's date, not their week");
+});
+
+test("whys: after two rewrites the step keeps its place with a plain honest why", async () => {
+  const bad = taylor("This step gets you 5 solved Taylor problems and a formula sheet.");
+  let calls = 0;
+  const same = await gateSteps([bad], calcCtx, cfg, async (f) => {
+    calls++;
+    return f.map((x) => x.step);
+  });
+  assert.equal(calls, MAX_FIXES);
+  assert.equal(same.slots[0]?.what, bad.what, "not dropped");
+  assert.equal(same.slots[0]?.why, "One step toward your goal: Feel ready for your Calculus BC test.");
+  const next = { ...taylor("A timed Taylor set shows what to fix before the test."), what: "Take a timed Taylor set" };
+  const two = await gateSteps([bad, next], calcCtx, cfg, async (f) => f.map((x) => x.step));
+  assert.equal(two.slots[0]?.why, "Comes before “Take a timed Taylor set”, which uses it.");
+  const fixed = await gateSteps([bad], calcCtx, cfg, async () => [{ ...taylor("Taylor series is one of your shaky parts, so it goes first.", "") }]);
+  assert.equal(fixed.rounds, 1);
+  assert.equal(fixed.slots[0]?.date, "2026-12-06", "a rewrite keeps its day");
+  assert.equal(plainWhy({ what: "Tune up" }, undefined, ""), "");
 });
 });

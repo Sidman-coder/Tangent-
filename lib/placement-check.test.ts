@@ -258,9 +258,16 @@ void Promise.all([
     assert.deepEqual(guard.alignSteps(wedTasks, wedBrief), [0, 1, null, 3]);
     assert.deepEqual(guard.alignSteps(["Practice", "Review"], [{ what: "Run 10 min" }, { what: "Stretch" }]), [null, null], "no shared words: none borrowed");
     assert.deepEqual(guard.alignSteps(["Learn G chord", "Learn G and C chords"], [{ what: "Learn G chord" }, { what: "Learn G and C chords" }]), [0, 1]);
-    // Round 7 loop 3 (D64): nothing true left but the slot: the step's result says why.
-    const slotOnly = guard.finalReason("Thursday after school is open.", { date: "2026-12-03", time: "19:00", blocks: [], deadline: null }, true, "a sorted error log with your top 3 repeat mistakes");
-    assert.equal(slotOnly, "This step gets you a sorted error log with your top 3 repeat mistakes.");
+    // Round 7 loop 3 (D64): nothing true left but the slot: the plain why stays (Round 7b FIX 4: never the step said again).
+    const slotOnly = guard.finalReason("Thursday after school is open.", { date: "2026-12-03", time: "19:00", blocks: [], deadline: null }, true, "One step toward your goal: a 5 on AP Calculus BC.");
+    assert.equal(slotOnly, "One step toward your goal: a 5 on AP Calculus BC.");
+    // Round 7b FIX 4: the placed day is what counts ("Sat, Dec 5 is free" on a Sunday step, Round 7 live).
+    const sunday = { date: "2026-12-06", time: "09:30", blocks: [], deadline: null };
+    assert.ok(guard.claimCheck("Sat, Dec 5 is free on your calendar", sunday));
+    assert.equal(guard.claimCheck("Sun, Dec 6 is free on your calendar", sunday), null);
+    assert.ok(guard.claimCheck("Because Saturday is wide open, this is the long one.", sunday));
+    assert.ok(guard.claimCheck("Today is free, so start here.", { ...sunday, today: "2026-12-03" }));
+    assert.equal(guard.claimCheck("Saturday and Sunday are free, so this is the long one.", sunday), null);
     const topical = "You said equilibrium and Ksp are your weakest areas, so this targets equilibrium first.";
     assert.equal(guard.finalReason(topical, tue, true), topical);
     assert.equal(

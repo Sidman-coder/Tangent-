@@ -21,6 +21,8 @@ export type StepIntent = {
   why: string;
   why_ref: WhyRef | null;
   youll_have: string;
+  /** Its day (Round 7b FIX 4), so the guard can check a "Saturday is free" why. */
+  date?: string;
   /** The session's fixed "HH:MM" (overnight 2 L2), so the guard can check the why against it. */
   time?: string;
 };
@@ -53,6 +55,8 @@ export type BriefInput = {
   times?: readonly (string | undefined)[];
   /** The student already answered the brief's question: never ask again. */
   noQuestion?: boolean;
+  /** Round 7b FIX 4: today (YYYY-MM-DD), for a why that says "today is free". */
+  today?: string;
   guard: GuardConfig;
 };
 
@@ -115,6 +119,7 @@ The quality gate rejects a step that:
 - is filler: "Research X", "Brainstorm ideas", "Think about…", "Look into…", "Explore…", unless it names a concrete output ("Brainstorm 10 hook lines", you'll have "a list of 10 hooks") and is truly the next step.
 - clashes with a comfort or constraint they stated: camera-shy means no talking-head, on-camera or "show your face" step (use faceless, voiceover, hands-only or text-on-screen); no budget means nothing to buy; hates calls means email or text.
 - needs a skill or thing they said they don't have, without a learning step first ("Watch a 10-minute CapCut basics tutorial" before "Edit your first reel").
+- has a why that only says the step or its result again ("This step gets you 5 solved problems"), is about a different step, or calls a day free that isn't this session's own date.
 - has no real why, or a "since you said" that isn't true or isn't relevant to the step.
 If you're not sure they'll actually do a step (new to them, uncomfortable, or big), make it a small explicit "Try …" step (15 to 20 minutes, low stakes) instead.
 Hold to what they told you:
@@ -214,8 +219,10 @@ ${VOICE_GUIDE}`;
     ownText: studentWords(input.request),
     // Round 7b FIX 2: everything a step's counts and names may come from.
     knownText: [input.request, input.weekSummary, ...input.facts.map((f) => f.text), clip(json.goal_line, 240)].join("\n"),
+    goalLine: clip(json.goal_line, 240),
+    today: input.today,
   };
-  const steps = readSteps(json.step_intents).slice(0, n).map((s, i) => (input.times?.[i] ? { ...s, time: input.times[i] } : s));
+  const steps: StepIntent[] = readSteps(json.step_intents).slice(0, n).map((s, i) => ({ ...s, date: input.dates[i], ...(input.times?.[i] ? { time: input.times[i] } : {}) }));
   const { slots, rounds } = await gateSteps(steps, ctx, input.guard, (fail) => fixSteps(fail, ctx, input));
   const kept = slots.flatMap((s, i) => (s ? [i] : []));
   const pass = slots.filter((s): s is StepIntent => !!s);
@@ -252,8 +259,8 @@ async function fixSteps(fail: { step: StepIntent; reason: string }[], ctx: Guard
   const system = `You fix steps in a student's plan that failed a quality check. Rewrite each one so it passes, keeping its day and purpose.
 ${input.dateContext}
 Valid fact ids: ${ctx.factIds.join(", ") || "(none)"}. Valid dates: ${ctx.dates.join(", ")}.
-A step's "time" is fixed: its why must not put it in another part of the day.
-For an invented specific, say it generally ("the venues you like", not "the six venues"). For filler, name the concrete output. For a comfort clash, keep the purpose but do it their way (camera-shy: faceless or voiceover). For a missing skill, make this slot the small learning or "Try …" step. For a false "since you said", quote only their own words from the request (kind "said") or drop the claim.
+A step's "time" and "date" are fixed: its why must not put it in another part of the day, or call another day free.
+For an invented specific, say it generally ("the venues you like", not "the six venues"). For filler, name the concrete output. For a comfort clash, keep the purpose but do it their way (camera-shy: faceless or voiceover). For a missing skill, make this slot the small learning or "Try …" step. For a false "since you said", quote only their own words from the request (kind "said") or drop the claim. For a why that restates the step, say what the result is for (the next step, the weak spot, the deadline), not the result again. For a day mismatch, use the step's own day or leave the day out. For a why that doesn't match its step, write one about this step.
 WHAT THEY'VE TOLD YOU:
 ${factLines(input.facts)}
 

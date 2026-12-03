@@ -37,7 +37,7 @@ import { buildStudentContext } from "@/lib/ai/student-context";
 import { briefAssumptions, briefNotes, readBrief } from "@/lib/ai/plan-brief";
 import { briefGuidance, buildPlanBrief, type PlanBrief } from "@/lib/ai/plan-brief-call";
 import { PLAN_GUARD } from "@/lib/ai/plan-guard-config";
-import { alignSteps, claimCheck, finalReason, generaliseTasks, isGenericTitle, type ClaimFacts } from "@/lib/ai/plan-guard";
+import { alignSteps, claimCheck, finalReason, generaliseTasks, isGenericTitle, plainWhy, type ClaimFacts } from "@/lib/ai/plan-guard";
 import { datesBetween, weekSummary } from "@/lib/ai/week-summary";
 import { becauseLine } from "@/lib/because";
 import { resolvePlanTitle } from "@/lib/plan-title";
@@ -1080,6 +1080,7 @@ async function handleVoiceTextInner(
           // the brief doesn't know goes in its assumptions, which the student
           // sees and can correct. A question here threw away a finished plan.
           noQuestion: true,
+          today,
           guard: PLAN_GUARD,
         })
       ).catch((e) => {
@@ -1178,17 +1179,20 @@ async function handleVoiceTextInner(
           : null;
         const kept = checked?.steps ?? placedTasks.map((t, i) => ({ ...t, minutes: undefined as number | undefined, index: i }));
         if (checked && (checked.moved || checked.dropped.length)) console.log("[api/voice] placement check:", checked.moved, "moved,", checked.dropped.length, "dropped");
-        const reasons = kept.map((t) => {
+        const reasons = kept.map((t, k) => {
           const i = t.index;
-          const facts: ClaimFacts = { date: t.date, time: t.time, minutes: t.minutes, blocks: dayItems(pctx?.tasks ?? weekTasks, t.date, cons.busy), deadline };
+          const facts: ClaimFacts = { date: t.date, time: t.time, minutes: t.minutes, blocks: dayItems(pctx?.tasks ?? weekTasks, t.date, cons.busy), deadline, today };
           const moved = t.date !== placedTasks[i].date || t.time !== placedTasks[i].time;
           const outcome = briefStep(i)?.youll_have ?? ownOutcome(i);
-          const why = whyFor(i) ? finalReason(whyFor(i), facts, moved, outcome) : view && outcome ? `This step gets you ${outcome.replace(/[.!]+$/, "")}.` : "";
+          // Round 7b FIX 4: a reason that had to go becomes a plain true one, never the step said again.
+          const plain = view ? plainWhy({ what: t.title, youll_have: outcome }, kept[k + 1] ? { what: kept[k + 1].title } : undefined, stepBrief?.goal_line ?? "") : "";
+          const why = whyFor(i) ? finalReason(whyFor(i), facts, moved, plain) : plain;
           // Round 6 (item 4): the if-then line, cued by what really ends just before the slot.
           const when = ifThenLine({ title: t.title, date: t.date, time: t.time, minutes: t.minutes }, facts.blocks);
-          // A calendar reason was about the old day; any reason that's now false goes.
+          // A calendar reason shows only on the day it is about; any reason that's now false goes.
           let because = becauseFor(i);
-          if (because && ((moved && briefStep(i)?.why_ref?.kind === "calendar") || claimCheck(because, facts))) because = "";
+          const ref = briefStep(i)?.why_ref;
+          if (because && ((ref?.kind === "calendar" && (moved || ref.ref !== t.date)) || claimCheck(because, facts))) because = "";
           return { why, because, when };
         });
         // One insert for every task, with plan_id already set (store.addPlanWithTasks).
