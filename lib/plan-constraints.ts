@@ -353,6 +353,10 @@ export function hardNever(text: string): number[] {
       if (/^\s*(?:from\s+|at\s+)?\d/.test(clause.slice((m.index ?? 0) + m[0].length)) || /^\s*(?:morning|afternoon|evening|night|before|after|until)/i.test(clause.slice((m.index ?? 0) + m[0].length))) continue;
       for (const d of daysIn(m[0])) if (!out.includes(d)) out.push(d);
     }
+    // "I'd rather keep weekends off", "weekends off please": a day to leave alone, unlike "I have Friday off".
+    const kept = new RegExp(`\\b(?:keep(?:ing)?|want|like|prefer|rather(?:\\s+(?:keep|have|take))?|leave)\\s+(?:(?:my|the|having|to\\s+(?:keep|have))\\s+)*(?:${DAY_ONLY.source})\\s+(?:off|free|clear)\\b(?!\\s+(?:for|to)\\b)`, "i").exec(clause)
+      ?? new RegExp(`^\\s*(?:${DAY_ONLY.source})\\s+off(?:\\s+(?:please|pls|if possible))?\\s*$`, "i").exec(clause);
+    if (kept) for (const d of daysIn(kept[0])) if (!out.includes(d)) out.push(d);
   }
   return out.length >= 7 ? [] : out;
 }

@@ -51,6 +51,12 @@ void Promise.all([
     }
   });
 
+  test("slip 2: a day kept off or free is a hard no; a day they have off is not", () => {
+    for (const s of ["I'd rather keep weekends off", "weekends off please", "keep my weekends free", "I'd like weekends off"]) assert.deepEqual(cons(s).hardNever, [6, 0], s);
+    assert.deepEqual(cons("I want Sundays off").hardNever, [0]);
+    for (const s of ["I have Friday off so I can work then", "I have weekends off from work", "my weekends are free", "I get Mondays off", "we are off Friday", "I keep weekends free for this project"]) assert.deepEqual(cons(s).hardNever, [], s);
+  });
+
   test("slip 1: clock times the student offers are read", () => {
     assert.deepEqual(cons("I'm only free weekdays after 4").after, [{ days: WEEK, start: H(16) }]);
     assert.deepEqual(cons("anytime after 5:30pm works").after, [{ days: [0, 1, 2, 3, 4, 5, 6], start: H(17, 30) }]);
