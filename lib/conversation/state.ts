@@ -217,7 +217,7 @@ const APPROVE =
 // A clear yes to the plan, not a bare "yes"/"no" that might lead into a change.
 const STRONG = /\b(?:sounds|looks|works|perfect|good|great|awesome|fine|go|plan it|do it|make it|build it|all set|nothing (?:else|more))\b|that'?s (?:it|all)/i;
 // After the approval, these start a change, not a detail.
-const AMEND = /^(?:but|except|though|although|however|only|actually|wait|can(?!['’]?t wait(?!.*(?:but|except|only)))|could|would|should|what|why|how|instead|maybe|change|swap|make|add|remove|drop|less|more|fewer)\b/i;
+const AMEND = /^(?:but|except|though|although|however|only|actually|wait|can(?!['’]?t wait\b(?!.*\b(?:but|except|only)\b))|could|would|should|what|why|how|instead|maybe|change|swap|make|add|remove|drop|less|more|fewer)\b/i;
 
 // Spaces, punctuation and emoji (BMP symbols, or a surrogate pair) between the approval words.
 const SEP = /^(?:[\s,.!;:~\-☀-➿️‍]|[\uD83C-\uD83E][\uDC00-\uDFFF])+/;
