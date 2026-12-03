@@ -22,6 +22,8 @@ const STEP_MIN = 30;
 const WEEKDAY_EARLIEST = 15 * 60 + 30; // 3:30 PM
 const WEEKDAY_LATEST_END = 20 * 60 + 30; // 8:30 PM
 const AFTER_SCHOOL_GAP = 30;
+/** The latest a fallback block may end when the usual hours are full. */
+const LATEST_FALLBACK_END = 22 * 60;
 const WEEKEND_WINDOWS: Array<[number, number]> = [
   [9 * 60 + 30, 12 * 60], // morning
   [14 * 60, 20 * 60], // afternoon and early evening
@@ -179,6 +181,28 @@ export function firstOpenTime(
       .filter(([from, to]) => from < to)
   );
   const start = firstFree(preferred, busy, earliest, size) ?? firstFree(windows, busy, earliest, size);
+  return start === null ? null : hhmm(start);
+}
+
+/** Bug bash K21: a time for a day with no open slot of the usual kind,
+ *  instead of a flat 4:00 PM on top of whatever is there. The first free slot
+ *  that fits: the whole length later in the evening (until 10 PM), then a
+ *  shorter 30-minute block in the usual hours, then later. Null only when the
+ *  day has no free half hour at all. */
+export function fallbackOpenTime(
+  tasks: Task[],
+  date: string,
+  earliest = 0,
+  length = STEP_BLOCK_MIN,
+  rules: { bufferMinutes?: number; avoid?: readonly AvoidWindow[] } = {}
+): string | null {
+  const busy = busyBlocksOn(tasks, date, rules);
+  const { schoolEnd } = dayBusy(tasks, date);
+  const usual = dayWindows(date, schoolEnd);
+  const late: Block[] = [[usual[0][0], LATEST_FALLBACK_END]];
+  const size = Math.min(length, 120);
+  const start =
+    firstFree(late, busy, earliest, size) ?? firstFree(usual, busy, earliest, STEP_MIN) ?? firstFree(late, busy, earliest, STEP_MIN);
   return start === null ? null : hhmm(start);
 }
 

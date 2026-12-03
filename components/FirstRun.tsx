@@ -39,6 +39,7 @@ import {
   SLIP_OPTIONS,
   STARTING_INTENT_MAX,
   STEPS,
+  aboutSubline,
   answersFromDraft,
   canContinue,
   draftFromSaved,
@@ -664,7 +665,7 @@ function AboutStep({
       <StepHeading
         headingRef={headingRef}
         title="Hey, I'm Tangent. Who are you?"
-        sub="A few quick questions so your plans fit your real life. Only your name is required."
+        sub={aboutSubline(askAge)}
       />
       <div className="onb-field">
         <label className="onb-label" htmlFor="onb-name">

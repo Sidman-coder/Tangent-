@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 // Node's native TypeScript runner needs the extension to resolve this module.
 // @ts-expect-error Next's no-emit configuration omits allowImportingTsExtensions.
-import { recentProjectsAndTangents } from "./sidebar-recents.ts";
+import { recentProjectsAndTangents, projectLink } from "./sidebar-recents.ts";
 
 const plan = (id: string, createdAt: string, lastOpenedAt?: string) => ({ id, title: `Plan ${id}`, createdAt, lastOpenedAt });
 const path = (id: string, createdAt: string, lastOpenedAt?: string) => ({ id, title: `Path ${id}`, createdAt, lastOpenedAt });
@@ -70,4 +70,11 @@ test("seven of your usual ones beat a pile of new ones you never opened", () => 
   const fresh = Array.from({ length: 5 }, (_, i) => plan(`f${i}`, `2026-11-0${i + 1}T10:00:00Z`));
   const list = recentProjectsAndTangents([...usual, ...fresh], []);
   assert.ok(list.every((r) => r.id.startsWith("u")));
+});
+
+test("K17: School and Work are areas: School opens the School page, and neither shows a progress ring", () => {
+  assert.deepEqual(projectLink({ id: "s1", kind: "school" }), { href: "/projects/school", ring: false });
+  assert.deepEqual(projectLink({ id: "w1", kind: "work" }), { href: "/projects/w1", ring: false });
+  assert.deepEqual(projectLink({ id: "p1" }), { href: "/projects/p1", ring: true });
+  assert.deepEqual(projectLink({ id: "p 2", kind: null }), { href: "/projects/p%202", ring: true });
 });

@@ -5,7 +5,7 @@ import * as m from "motion/react-m";
 import { Check, Repeat2 } from "lucide-react";
 import { press, spring } from "@/lib/motion";
 import type { Task } from "@/lib/types";
-import { formatTime12, isDueOnly } from "@/lib/dates";
+import { formatTime12, isAllDayTask, isDueOnly } from "@/lib/dates";
 import TaskTitle from "@/components/ui/TaskTitle";
 import { categoryLabel } from "@/lib/task-colors";
 import { outcomeFromNotes } from "@/lib/rounds";
@@ -71,7 +71,7 @@ export default function TaskRow({
             type="button"
             className="ui-task-check"
             onClick={onComplete}
-            aria-label={task.completed ? `Not done: ${task.title}` : `Done: ${task.title}`}
+            aria-label={`Done: ${task.title}`}
             aria-pressed={task.completed}
             {...press}
           >
@@ -106,7 +106,7 @@ export default function TaskRow({
             <time dateTime={`${task.date}T${task.time}`}>
               {showDate ? `${shortDate(task.date)} · ` : ""}
               {/* A due date isn't a time anything happens: "Due", as on the calendar. */}
-              {isDueOnly(task) ? "Due" : formatTime12(task.time)}
+              {isDueOnly(task) ? "Due" : isAllDayTask(task) ? "All day" : formatTime12(task.time)}
             </time>
             {flag}
             {!projectName && categoryLabel(task) && <span className="ui-task-kind-label">{categoryLabel(task)}</span>}

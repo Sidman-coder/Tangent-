@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { withUser } from "@/lib/request-context";
 import { trackEvent } from "@/lib/analytics";
 import { DISTRESS_REPLY, isSensitive, looksDistressed } from "@/lib/student/sensitive";
@@ -9,9 +10,9 @@ import { TANGENT_PIPELINE_V2 } from "@/lib/pipeline/flags";
 import { handleRequest } from "@/lib/pipeline/intake";
 import { routeAnswerReply } from "@/lib/pipeline/understand";
 import { type HomeKind } from "@/lib/pipeline/home-route";
-import { planRequestText, routeMessage, type TalkScope } from "@/lib/pipeline/talk-route";
+import { planRequestText, routeMessage, showsIntentTaps, type TalkScope } from "@/lib/pipeline/talk-route";
 import { extendPlan } from "@/lib/pipeline/extend-plan";
-import { addPendingConfirmation, addTask, addVoiceLog, completeTask, countChatSessions, getAllPlans, getAllTasks, getUserTimezone, recordAction, setCapacity, updateTask } from "@/lib/store";
+import { addPendingConfirmation, addTask, addVoiceLog, clearSchoolDay, completeTask, countChatSessions, getAllPlans, getAllTasks, getPlanAliases, getUserTimezone, recordAction, setCapacity, updateTask } from "@/lib/store";
 import { proposeBulk } from "@/lib/pipeline/bulk-action-run";
 import { isDatedExam, quickCapture, splitCaptureItems, type QuickCapture } from "@/lib/ai/router";
 import { inferCalendarGroup } from "@/lib/calendars";
@@ -23,12 +24,18 @@ import { grillTurn, parseSlotTurn } from "@/lib/context/grill";
 import { matchProject } from "@/lib/project-match";
 import { placeNewTask, reliefSuggestion } from "@/lib/spacing";
 import { addDaysYMD, localNow } from "@/lib/time";
+import { statedNoSchoolDay } from "@/lib/no-school";
+import { formatTaskDay } from "@/lib/task-when";
 import { cleanTitle } from "@/lib/quick-add";
 import { projectContext, taskContext } from "@/lib/chat/server";
 import { getChatSession } from "@/lib/store";
 import { logStepEvent, logStepEvents } from "@/lib/student/step-events";
 import { classifyAsk, toCode } from "@/lib/student/observations";
-import { isRecurringBusyOnly } from "@/lib/busy-offer";
+import { busyOnlyReply } from "@/lib/busy-offer";
+import { hasClock } from "@/lib/pipeline/goal-talk";
+import { conversationTurn } from "@/lib/conversation/turn";
+import { continuedTalk } from "@/lib/conversation/continue";
+import { DRAFT_CHANGE, goalOnly, parseGoal } from "@/lib/conversation/state";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -150,6 +157,16 @@ async function saveQuickCaptures(items: QuickCapture[]): Promise<Record<string, 
 }
 
 type Answer = { id: string; question: string; answer: string };
+
+/** Round 7 3.1: the plan's approach (the formula and its honest caveat)
+ *  rides in the existing note line above the brief (AddFlow's add-grill-note),
+ *  so no component changes: the approach, the goal line, round 1, what was
+ *  assumed, what happens next. */
+function approachNote(r: Record<string, unknown>): { grillNote?: string } {
+  const brief = r.brief as { approach?: unknown } | undefined;
+  const approach = typeof brief?.approach === "string" ? brief.approach.trim() : "";
+  return r.action === "preview" && approach ? { grillNote: approach } : {};
+}
 
 function parseAnswers(raw: unknown): Answer[] {
   if (!Array.isArray(raw)) return [];
@@ -311,11 +328,49 @@ export const POST = withUser(async (req: Request) => {
     // with that button (`planThis`), and never after grill cards.
     let homeKind: HomeKind | null = null;
     const firstTurn = parseAnswers(body.answers).length === 0 && body.slotTurn == null;
-    const planThis = body.planThis === true;
-    if (body.home === true && body.talk !== true && body.route !== "chat" && body.newProject !== true && (firstTurn || planThis)) {
+    // Round 7 (D15): a typed "yes" under the talk reply's plan offer is the
+    // Plan this button: discovery starts on the goal they asked about.
+    // Round 7b FIX 1: so does any other typed reply to the talk or to one of
+    // its questions (lib/conversation/continue.ts), and a new project starts
+    // with those questions too, never the old cards.
+    const continued = body.home === true && body.planThis !== true && body.talk !== true && body.route !== "chat" && firstTurn ? continuedTalk(messages) : null;
+    const newProjectTalk = body.home === true && body.newProject === true && firstTurn && body.scope !== "capture";
+    const planThis = body.planThis === true || continued?.kind === "plan" || (newProjectTalk && !continued);
+    const rawPlanGoal =
+      typeof body.planGoal === "string" && body.planGoal.trim()
+        ? body.planGoal.slice(0, 4000)
+        : continued?.kind === "plan"
+          ? continued.planGoal
+          : newProjectTalk
+            ? userText.slice(0, 2000)
+            : null;
+    // Review 2026-11-28 / bug bash K8: a repeating busy time ("soccer practice
+    // every wednesday 5-7pm") gets the busy-time offer under this reply on
+    // every surface and turn: never a saved task or a drafted plan.
+    const busyOnly = busyOnlyReply({ text: userText, planThis, answering: !firstTurn });
+    if (busyOnly) {
+      console.log("[api/chat] recurring busy time (offer only)");
+      if (body.stream !== true) return NextResponse.json(busyOnly);
+      return new Response(JSON.stringify({ type: "result", ...busyOnly }) + "\n", {
+        headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
+      });
+    }
+    if (body.home === true && body.talk !== true && body.route !== "chat" && (body.newProject !== true || newProjectTalk || body.scope === "capture") && (firstTurn || planThis)) {
       const plans = await getAllPlans().catch(() => []);
       const scope = parseScope(body.scope);
-      const routed = routeMessage(userText, { projects: plans.map((p) => ({ id: p.id, title: p.title })), scoped: projectId || null, planThis, scope });
+      // A discovery answer is routed on the goal, never on the answer's words
+      // (an answer naming another project must not move the plan there).
+      const routeText = planThis && rawPlanGoal ? parseGoal(rawPlanGoal).goal : userText;
+      const routed = routeMessage(routeText, { projects: newProjectTalk ? [] : await withAliases(plans.map((p) => ({ id: p.id, title: p.title }))), scoped: projectId || null, planThis, scope });
+      // A bulk command typed in the middle of the questions is still a command.
+      if (planThis && routed.kind !== "action") {
+        const said = routeMessage(userText, { scope });
+        if (said.kind === "action") Object.assign(routed, said);
+      }
+      // A follow-up question, or "no thanks": still the same talk.
+      if (continued?.kind === "talk") Object.assign(routed, { kind: "answer", action: undefined, schedulable: continued.planGoal !== null });
+      // "new project: …" said on Capture is talk, with the plan offer.
+      if (body.newProject === true && !newProjectTalk && (routed.kind === "add" || routed.kind === "answer")) Object.assign(routed, { kind: "answer", schedulable: true });
       if (routed.kind === "report") {
         const logged = await logProgressReport(userText).catch(() => null);
         if (logged) {
@@ -330,25 +385,33 @@ export const POST = withUser(async (req: Request) => {
       }
       homeKind = routed.kind;
       if (routed.projectId && !projectId) projectId = routed.projectId;
-      // Review 2026-11-28: a repeating busy time ("soccer practice every
-      // wednesday 5-7pm") gets the busy-time offer under this reply, not a
-      // one-step project plan as well.
-      if (routed.kind === "add" && !planThis && isRecurringBusyOnly(userText)) {
-        const reply = { ok: true, action: "chat_reply", message: "That sounds like a regular commitment. Add it as busy time and I'll keep every plan out of it." };
-        console.log("[api/chat] talk route: recurring busy time (offer only)");
-        if (body.stream !== true) return NextResponse.json(reply);
-        return new Response(JSON.stringify({ type: "result", ...reply }) + "\n", {
-          headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
-        });
-      }
       console.log("[api/chat] talk route:", routed.kind, scope, routed.projectId ? "(project)" : "", routed.schedulable ? "schedulable" : "");
       if (routed.kind === "plan" || (routed.kind === "extend" && planThis)) {
         // Explicit: the brief, one question at most, then a draft to confirm
         // (Round 5A Q3: always previewed). Stages stream as they start.
-        const goal = planRequestText(messages, { goal: typeof body.planGoal === "string" ? body.planGoal.slice(0, 2000) : null, answer: parsePlanAnswer(body.planAnswer) });
+        const planAnswer = parsePlanAnswer(body.planAnswer) ?? (continued?.kind === "plan" ? continued.planAnswer : null);
+        let goal: string;
+        if (planAnswer?.question === DRAFT_CHANGE) {
+          // A change to a draft already on screen re-plans straight away.
+          goal = planRequestText(messages, { goal: rawPlanGoal, answer: planAnswer });
+        } else {
+          // Round 7 Phase 1: discovery before the plan. Ask 1–2 at a time,
+          // say Ready, and plan on go, "just plan it" or the skip link.
+          const turn = await conversationTurn({ goalText: planRequestText(messages, { goal: rawPlanGoal }), answer: planAnswer, projectId: projectId || null });
+          if (turn.kind !== "plan") {
+            console.log("[api/chat] discovery:", turn.kind, turn.discovery.domain, turn.discovery.size);
+            const reply = { ok: true, action: "chat_reply", message: turn.message, planQuestion: true, planGoal: turn.planGoal, ...(projectId ? { projectId } : {}) };
+            if (body.stream !== true) return NextResponse.json(reply);
+            return new Response(JSON.stringify({ type: "result", ...reply }) + "\n", {
+              headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
+            });
+          }
+          console.log("[api/chat] discovery: plan,", turn.why);
+          goal = turn.request;
+        }
         const project: CalendarReplyOptions["project"] = projectId ? { projectId } : { forcePlan: true, projectGoal: goal.split("\n")[0].slice(0, 300) };
         const planned = (onProgress?: Parameters<typeof calendarReply>[2]) =>
-          calendarReply(messages, aboutTask ? `${goal}\n\n${aboutTask.brief}` : goal, onProgress, { project, preview: true, source }).then((r) => ({ ...r, planGoal: goal.split("\n\nMy answers")[0] }));
+          calendarReply(messages, aboutTask ? `${goal}\n\n${aboutTask.brief}` : goal, onProgress, { project, preview: true, source }).then((r) => ({ ...r, planGoal: goalOnly(goal), ...approachNote(r) }));
         if (body.stream !== true) return NextResponse.json(await planned());
         return ndjson(async (send) => planned(send));
       }
@@ -379,9 +442,9 @@ export const POST = withUser(async (req: Request) => {
         const answer = async (onText?: (text: string) => void) => ({
           ok: true,
           action: "chat_reply",
-          message: (await talkReply(messages, { projectId: projectId || null, projectNotes: notes, onText })).text,
+          message: await talkReply(messages, { projectId: projectId || null, projectNotes: notes, onText, offer: routed.schedulable }).then((r) => r.text),
           schedulable: routed.schedulable,
-          planGoal: routed.schedulable ? userText.slice(0, 2000) : undefined,
+          planGoal: routed.schedulable ? (continued?.planGoal ?? userText.slice(0, 2000)) : undefined,
           ...(projectId ? { projectId } : {}),
         });
         if (body.stream !== true) return NextResponse.json(await answer());
@@ -399,6 +462,27 @@ export const POST = withUser(async (req: Request) => {
     }
     // A plain task or a change: never grilled. A new goal or "grill me": asked.
     const mayAsk = homeKind === null || homeKind === "plan" || homeKind === "grill";
+
+    // Bug bash K18: "no school Friday" takes that day's School block off, so
+    // the calendar and the planner both treat it as a day without school.
+    if (messages.length === 1 && homeKind !== "plan" && homeKind !== "grill" && homeKind !== "answer") {
+      const tzNow = await getUserTimezone();
+      const offDay = statedNoSchoolDay(userText, tzNow);
+      if (offDay) {
+        const removed = await clearSchoolDay(offDay);
+        const day = formatTaskDay(offDay, new Date(), tzNow);
+        const reply = {
+          ok: true,
+          action: "chat_reply",
+          message: removed ? `No school ${day}. School is off your calendar that day.` : `No school ${day}. There was no School block that day, so nothing changed.`,
+        };
+        await addVoiceLog({ text: userText, response: reply.message, action: "chat_reply", ok: true }).catch(() => {});
+        if (body.stream !== true) return NextResponse.json(reply);
+        return new Response(JSON.stringify({ type: "result", ...reply }) + "\n", {
+          headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
+        });
+      }
+    }
 
     // Instant capture: a plain to-do is saved straight away — no model in the
     // way — and polished a moment later by /api/questions (enrich). Anything
@@ -435,7 +519,7 @@ export const POST = withUser(async (req: Request) => {
       // A request that may belong to an existing project keeps the older
       // "Part of your … project?" question (and so the older path).
       const plans = projectId || body.newProject === true ? [] : await getAllPlans().catch(() => []);
-      const joinsExisting = !projectId && body.newProject !== true && slotTurn === null && matchProject(userText, plans) !== null;
+      const joinsExisting = !projectId && body.newProject !== true && slotTurn === null && matchProject(userText, await withAliases(plans)) !== null;
       if (!joinsExisting) {
         const title = projectId ? (await getAllPlans().catch(() => [])).find((p) => p.id === projectId)?.title : undefined;
         // A project they have tells the grill what it's about and what's done,
@@ -489,7 +573,7 @@ export const POST = withUser(async (req: Request) => {
         ? await clarifyQuestions(userText, picture.text, {
             askCapacity: !picture.capacityKnown,
             chat: messages.slice(0, -1).filter((m) => m.role === "user").map((m) => m.content).join("\n").slice(-2000),
-            projects: projectId ? [] : picture.projects,
+            projects: projectId ? [] : await withAliases(picture.projects ?? []),
             newProject: body.newProject === true,
           }).catch(() => [])
         : [];
@@ -535,6 +619,10 @@ export const POST = withUser(async (req: Request) => {
             source,
             clarify: body.clarify === true,
             openTask: aboutTask ? { title: aboutTask.title, when: aboutTask.when } : null,
+            intentTaps: showsIntentTaps(typeof body.scope === "string" ? body.scope : undefined),
+            // Round 7b FIX 1: the model heard a new plan or project the words
+            // didn't show. On Home it's talked about first, like any goal.
+            goalTalk: body.home === true && homeKind === "add" && !projectId && !aboutTask && !hasClock(userText) ? () => goalTalk(messages, userText, onProgress ? (text) => onProgress({ type: "reply_text", text }) : undefined) : undefined,
           })
         : calendarReply(messages, pipelineText, onProgress, { project, preview: !project || TANGENT_PIPELINE_V2 });
 
@@ -547,11 +635,16 @@ export const POST = withUser(async (req: Request) => {
     // non-streamed reply. Tasks are only saved at the end.
     return ndjson(async (send) => withNote(await reply(send)));
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Unknown error";
-    console.error("[api/chat] Unhandled error:", message);
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    const { status, body } = apiError("api/chat", e);
+    return NextResponse.json(body, { status });
   }
 });
+
+/** A goal talked about first, with the plan offer under it (Round 7b FIX 1). */
+async function goalTalk(messages: Parameters<typeof talkReply>[0], goal: string, onText?: (text: string) => void): Promise<Record<string, unknown>> {
+  const { text } = await talkReply(messages, { onText, offer: true });
+  return { ok: true, action: "chat_reply", message: text, schedulable: true, planGoal: goal.slice(0, 2000) };
+}
 
 /** One JSON object per line: whatever `run` sends, then {type:"result", ...}. */
 function ndjson(run: (send: (line: object) => void) => Promise<Record<string, unknown>>): Response {
@@ -572,9 +665,7 @@ function ndjson(run: (send: (line: object) => void) => Promise<Record<string, un
         const result = await run(send);
         send({ type: "result", ...result });
       } catch (e) {
-        const message = e instanceof Error ? e.message : "Unknown error";
-        console.error("[api/chat] Unhandled error:", message);
-        send({ type: "result", ok: false, error: message });
+        send({ type: "result", ...apiError("api/chat", e).body });
       }
       if (open) controller.close();
     },
@@ -593,5 +684,13 @@ function parsePlanAnswer(raw: unknown): { question: string; answer: string } | n
   if (!raw || typeof raw !== "object") return null;
   const { question, answer } = raw as { question?: unknown; answer?: unknown };
   if (typeof question !== "string" || typeof answer !== "string" || !answer.trim()) return null;
-  return { question: question.slice(0, 300), answer: answer.trim().slice(0, 500) };
+  // Round 7: the question is a whole discovery or Ready message.
+  return { question: question.slice(0, 1500), answer: answer.trim().slice(0, 500) };
+}
+
+/** Bug bash K20: each project with the nicknames the student taught it by
+ *  picking it ("coding" for Python), so Home and the project question match them. */
+async function withAliases<T extends { id: string }>(list: T[]): Promise<(T & { aliases: string[] })[]> {
+  const aliases = list.length ? await getPlanAliases().catch(() => new Map<string, string[]>()) : new Map<string, string[]>();
+  return list.map((p) => ({ ...p, aliases: aliases.get(p.id) ?? [] }));
 }

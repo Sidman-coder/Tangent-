@@ -38,4 +38,19 @@ test("leaves unrelated asks alone", () => {
   assert.equal(matchProject("study for my chem quiz", projects), null);
 });
 
+test("K20: other forms of a project's name match it", () => {
+  const mine = [
+    { id: "d", title: "Dance" },
+    { id: "i", title: "Instagram growth" },
+    { id: "s", title: "SAT" },
+    { id: "p", title: "Python", aliases: ["coding"] },
+  ];
+  assert.equal(matchProject("practice my dances tonight", mine)?.id, "d");
+  assert.equal(matchProject("dancing for an hour", mine)?.id, "d");
+  assert.equal(matchProject("post on insta", mine)?.id, "i");
+  assert.equal(matchProject("sat practice test saturday", mine)?.id, "s");
+  assert.equal(matchProject("coding for 30 minutes", mine)?.id, "p", "a learned alias");
+  assert.equal(matchProject("study for my chem quiz", mine), null);
+});
+
 });

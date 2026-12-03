@@ -377,10 +377,10 @@
   }
   .gtk-send::after,
   .gtk-mic::after {
-    inset: -4px;
+    inset: -5px;
   }
   .gtk-input {
-    gap: 8px;
+    gap: 10px; /* two 44px hit areas side by side don't overlap (B13) */
     min-height: 46px;
     padding-block: 0;
   }

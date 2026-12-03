@@ -357,7 +357,9 @@ export function quickCapture(text: string, tz: string, at: Date = currentInstant
 
 /** Getting ready for an exam: "study for chem test", "review for the AP Bio
  *  exam", "prep for SAT". Its day is the exam's, not a day to study on. */
-const PREP_FOR_EXAM = /^(?:study|studying|prep|prepare|review|revise|cram|practice)\b.*\b(?:for|before)\b.*\b(?:tests?|exams?|quiz(?:zes)?|finals?|midterms?|sat|act|ap\b[\w ]*)\b/i;
+// Bug bash K7: any "study for X" ("study for chem on thursday", "prep for the
+// spanish oral"), not only when X says test or exam.
+const PREP_FOR_EXAM = /^(?:study|studying|prep|prepare|review|revise|cram|practice|get ready)\b.*\b(?:for|before)\s+\S/i;
 
 // ─── Several dated things in one line (overnight C09) ───────────────────────
 // "AP Chem unit exam Friday, Precalc quiz Tuesday" is two to-dos. Split on

@@ -590,7 +590,7 @@ export default function YouMap({
             return mover(
               <button {...common} className={`you-map-pill${n.count ? "" : " is-empty"}${areaKey === n.group ? " is-open" : ""}`} aria-label={`${n.label}, ${!n.count ? "not asked yet" : n.count === 1 ? "1 fact" : `${n.count} facts`}`} aria-expanded={areaKey === n.group}>
                 <span className="you-map-pill-dot" aria-hidden="true" />
-                {n.label}
+                {n.label}{" "}
                 {/* Overnight 2 (F09): the count shows once, on the area's card below.
                     An area with no facts says so in neutral text, never "0" (N11). */}
                 {!n.count && <span className="you-map-pill-none">Not asked yet</span>}
@@ -602,7 +602,7 @@ export default function YouMap({
             return mover(
               <button {...common} className={`you-map-sat${pinned === n.id ? " is-pinned" : ""}`} aria-label={`Project: ${n.label}, linked to ${k === 1 ? "1 fact" : `${k} facts`}`} aria-pressed={pinned === n.id}>
                 <span className="you-map-sat-dot" aria-hidden="true" />
-                <span className="you-map-sat-name">{short(n.label, 22)}</span>
+                <span className="you-map-sat-name">{n.label}</span>
               </button>
             );
           }

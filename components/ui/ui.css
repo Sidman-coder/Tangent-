@@ -82,11 +82,12 @@
   height: 16px;
 }
 
-/* sm stays 36px to the eye and 44px to the finger. */
+/* sm stays 36px to the eye and 44px to the finger. The inset counts from
+   inside the 1px border, so it adds the border back (B13). */
 .ui-button--sm::after {
   content: "";
   position: absolute;
-  inset: -4px 0;
+  inset: -5px -1px;
 }
 
 .ui-button--primary {
@@ -373,12 +374,12 @@ a.ui-chip {
   transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
-/* Interactive chips keep a 44px hit area. */
+/* Interactive chips keep a 44px hit area (insets add back the 1px border, B13). */
 button.ui-chip::after,
 a.ui-chip::after {
   content: "";
   position: absolute;
-  inset: -10px 0;
+  inset: -11px -1px;
 }
 
 .ui-chip--filter {
@@ -387,7 +388,7 @@ a.ui-chip::after {
   font-size: 13px;
 }
 button.ui-chip--filter::after {
-  inset: -6px 0;
+  inset: -7px -1px;
 }
 .ui-chip--filter:hover:not([aria-pressed="true"]):not(:disabled) {
   background: var(--layer-3);
@@ -625,11 +626,11 @@ button.ui-chip--filter::after {
   transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 
-/* 44px hit area around the 22px circle. */
+/* 44px hit area around the 22px circle (inside its 1.5px border, B13). */
 .ui-task-check::after {
   content: "";
   position: absolute;
-  inset: -11px;
+  inset: -12.5px;
   border-radius: 50%;
 }
 
@@ -1589,10 +1590,12 @@ body:has([aria-modal="true"]) .ui-toast-region {
   min-width: 44px;
 }
 @media (max-width: 767px) {
-  /* The title opens the task: 44px tall to tap, same line box to read. */
+  /* The title opens the task: 44px tall to tap, same line box to read.
+     B21: and at least 44px wide, so a short title ("Hw") is still a target. */
   .ui-task-title-button {
     padding-block: 12px;
     margin-block: -12px;
+    min-width: 44px;
   }
 }
 

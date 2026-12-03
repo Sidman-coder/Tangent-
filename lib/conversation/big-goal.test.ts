@@ -1,0 +1,89 @@
+// Run with `npm test`. Round 7b FIX 2: big goals ask enough.
+import * as nodeModule from "node:module";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknown) => unknown) => unknown;
+(nodeModule as unknown as { registerHooks: (h: { resolve: Resolve }) => void }).registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier.startsWith(".") && !/\.[cm]?[jt]s$/.test(specifier)) {
+      try {
+        return next(`${specifier}.ts`, context);
+      } catch {
+        /* fall through */
+      }
+    }
+    return next(specifier, context);
+  },
+});
+
+void (import("./big-goal") as Promise<typeof import("./big-goal")>).then(({ mustLeft, fillQuestions }) => {
+  type Slot = import("./domains").SlotDef;
+  const slot = (key: string, must: boolean, q: string): Slot => ({ key, stage: "logistics", must, ask: key, kind: "open", q });
+  const defs = [slot("date", true, "When is the wedding?"), slot("role", true, "What's your part in it?"), slot("people", true, "Who are you coordinating with?"), slot("budget", false, "Is there a budget you're working with?"), slot("gift", false, "Are you bringing a gift or giving a speech?")];
+  const st = (o: Record<string, string>) => new Map(Object.entries(o).map(([k, s]) => [k, { status: s, value: "x" }]));
+
+  test("a big goal's must-have isn't covered by an assumption", () => {
+    const s = st({ date: "answered", role: "assume", people: "skipped" });
+    assert.deepEqual(mustLeft("big", defs, s), ["role"]);
+    assert.deepEqual(mustLeft("medium", defs, s), []);
+  });
+
+  test("a big goal's must-have with no value isn't known", () => {
+    assert.deepEqual(mustLeft("big", defs, new Map([["date", { status: "known", value: "" }], ["role", { status: "answered", value: "maid of honor" }], ["people", { status: "skipped", value: "" }]])), ["date"]);
+  });
+
+  test("no model questions left: the open must-haves are asked, two at a time", () => {
+    const q = fillQuestions({ size: "big", defs, slots: st({ date: "answered" }), askedTexts: ["When is the wedding?"], questions: [], allowed: 2, asked: 1, min: 6 });
+    assert.deepEqual(q.map((x) => x.slot), ["role", "people"]);
+    assert.match(q[0].text, /\?$/);
+  });
+
+  test("under the minimum, it goes on to the nice-to-haves; at the minimum it stops", () => {
+    const slots = st({ date: "answered", role: "answered", people: "answered", budget: "assume" });
+    const base = { size: "big" as const, defs, slots, askedTexts: [], questions: [], allowed: 2, min: 6 };
+    assert.deepEqual(fillQuestions({ ...base, asked: 4 }).map((x) => x.slot), ["budget", "gift"]);
+    assert.deepEqual(fillQuestions({ ...base, asked: 6 }), []);
+  });
+
+  test("never re-asks, never touches other sizes, keeps the model's own questions first", () => {
+    const own = [{ slot: "role", text: "What's your role?", kind: "open" as const, choices: [] }];
+    const slots = st({});
+    assert.deepEqual(fillQuestions({ size: "medium", defs, slots, askedTexts: [], questions: own, allowed: 2, asked: 0, min: 3 }), own);
+    const q = fillQuestions({ size: "big", defs, slots, askedTexts: ["When is the wedding?"], questions: own, allowed: 2, asked: 1, min: 6 });
+    assert.deepEqual(q.map((x) => x.slot), ["role", "people"]);
+  });
+
+  test("a medium goal under its minimum asks a must-have the model only assumed, unless they keep skipping", () => {
+    const base = { size: "medium" as const, defs, slots: st({ date: "skipped", role: "assume" }), askedTexts: ["When is the wedding?"], questions: [], allowed: 2, asked: 1, min: 3 };
+    assert.deepEqual(fillQuestions({ ...base, skips: 1 }).map((x) => x.slot), ["role", "people"]);
+    assert.deepEqual(fillQuestions({ ...base, skips: 2 }), []);
+    assert.deepEqual(fillQuestions({ ...base, asked: 3, skips: 0 }), []);
+    assert.deepEqual(fillQuestions({ ...base, asked: 0, askedTexts: [], skips: 0 }), [], "a first message that says enough still plans at once");
+    assert.deepEqual(fillQuestions({ ...base, size: "small", skips: 0 }), []);
+  });
+});
+
+void (import("./domains") as Promise<typeof import("./domains")>).then(({ domainFor, sizeHint, orderedSlots }) => {
+  const cfg = JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "..", "config", "discovery.json"), "utf8")) as import("./domains").DiscoveryConfig;
+
+  test("big goals read as big, with their own slots; look-alikes don't", () => {
+    const big: [string, string][] = [
+      ["I want to plan a wedding", "event"],
+      ["I want to start a small business selling stickers", "business"],
+      ["help me with my college applications", "college"],
+      ["start a robotics club at my school", "club"],
+    ];
+    for (const [goal, domain] of big) {
+      assert.equal(sizeHint(goal, cfg), "big", goal);
+      assert.equal(domainFor(goal, cfg), domain, goal);
+    }
+    for (const goal of ["get better at robotics club", "study for my business class test", "act in the spring play"]) assert.notEqual(sizeHint(goal, cfg), "big", goal);
+  });
+
+  test("every domain can ask its own questions", () => {
+    for (const name of Object.keys(cfg.domains)) for (const s of orderedSlots(name, cfg)) assert.match(s.q ?? "", /\?$/, `${name}.${s.key}`);
+  });
+});

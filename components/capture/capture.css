@@ -713,3 +713,26 @@
   font-size: 15px;
   line-height: 1.5;
 }
+
+/* B13: 44px to tap, same look. Each hit area is a centred 44px box. */
+.capture-lens,
+.capture-check,
+.capture-start,
+.capture-open-app {
+  position: relative;
+}
+.capture-lens::after,
+.capture-check::after,
+.capture-start::after,
+.capture-open-app::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(calc(100% + 2px), 44px);
+  height: 44px;
+  translate: -50% -50%;
+}
+.capture-check::after {
+  border-radius: 50%;
+}

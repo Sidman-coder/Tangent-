@@ -9,6 +9,8 @@ import type { CalendarResponse, ParameterValue, VEvent } from "node-ical";
 import { addTask, deleteTasks, getAllTasks, getUserTimezone, updateTask } from "./store";
 import { canvasEventUrl, duplicateCanvasIds, hasBrokenCanvasLink } from "./canvas-repair";
 import { addDaysYMD, getUserToday } from "./time";
+import { singleFlight } from "./single-flight";
+import { getRequestContext } from "./request-context";
 import { CanvasFeedError, fetchCanvasFeedText, parseCanvasFeedUrl, type FetchDeps } from "./canvas-feed-security";
 
 function textValue(value: ParameterValue<string> | undefined): string {
@@ -94,7 +96,13 @@ export type SyncResult = { total: number; added: number; updated: number; skippe
  * semester of history. An event seen before (matched by its feed UID) is moved or renamed in place
  * instead of being added a second time, and the student's completion is left alone.
  */
-export async function syncCanvasFeed(
+export function syncCanvasFeed(icsUrl: string, opts: { icsText?: string; deps?: FetchDeps } = {}): Promise<SyncResult> {
+  // Bug bash K3: one sync per student at a time. Two at once (two tabs, a page
+  // load and the Sync button) each saw the event as new and each added it.
+  return singleFlight(`canvas-sync:${getRequestContext().userId}`, () => runCanvasSync(icsUrl, opts));
+}
+
+async function runCanvasSync(
   icsUrl: string,
   opts: { icsText?: string; deps?: FetchDeps } = {}
 ): Promise<SyncResult> {

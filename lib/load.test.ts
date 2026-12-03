@@ -210,5 +210,18 @@ void (import("./load") as Promise<Load>).then(
       assert.equal(p?.date, TUE);
       assert.ok(p && p.time >= "16:45", `after the event, got ${p?.time}`);
     });
+
+    test("K21: a session on a full day takes the first free slot that fits, not 4:00 PM", () => {
+      const full = [...week, ...busy(MON, 5)];
+      const [s] = spreadSessions(full, [MON], { now, cap, minutes: 60, slack: 0, lastDate: MON });
+      assert.equal(s.date, MON);
+      assert.notEqual(s.time, "16:00", "4:00 PM sits on top of homework");
+      const [h, m] = s.time.split(":").map(Number);
+      const start = h * 60 + m;
+      for (const t of busy(MON, 5)) {
+        const b = Number(t.time!.slice(0, 2)) * 60;
+        assert.ok(start + 60 <= b || b + 45 <= start, `${s.time} overlaps ${t.time}`);
+      }
+    });
   }
 );

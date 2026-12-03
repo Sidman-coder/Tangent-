@@ -20,7 +20,7 @@ import { readSetAside, SET_ASIDE_EVENT } from "@/lib/today-local";
 import { planSeriesColor } from "@/lib/task-colors";
 import { requestHomeIntent, type HomeIntent } from "@/lib/home-intent";
 import { setCanvasSyncFailed } from "@/components/settings/useCanvasStatus";
-import { recentProjectsAndTangents } from "@/lib/sidebar-recents";
+import { projectLink, recentProjectsAndTangents } from "@/lib/sidebar-recents";
 import { useOpenedNow } from "@/lib/opened";
 import { loadTangents, useTangents } from "@/components/tangents/useTangents";
 
@@ -136,11 +136,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         if (r.kind === "tangent") return { kind: r.kind, id: r.id, title: r.title, href: `/tangents/${r.id}` };
         const steps = (tasks ?? []).filter((t) => t.planId === r.id);
         const done = steps.filter((t) => t.completed).length;
+        const link = projectLink(r.item);
         return {
           kind: r.kind,
           id: r.id,
           title: r.title,
-          href: `/projects/${r.id}`,
+          href: link.href,
+          ring: link.ring,
           color: planSeriesColor(r.item),
           done,
           total: steps.length,
@@ -324,7 +326,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                         <span className="app-project-name">{r.title}</span>
                         {r.kind === "tangent" ? (
                           <span className="ui-visually-hidden"> (Tangent)</span>
-                        ) : (
+                        ) : !r.ring ? null : (
                           <span
                             className="app-project-pie"
                             style={{ "--pct": r.pct } as CSSProperties}
@@ -366,7 +368,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             data-tooltip="Account"
             data-tooltip-side="right"
           >
-            <span className="app-user-avatar" aria-hidden="true">{profileInitial}</span>
+            {/* The letter is drawn by CSS so the link's text matches its label (B14). */}
+            <span className="app-user-avatar" aria-hidden="true" data-initial={profileInitial} />
             <span className="app-user-name">{profileName || "Your account"}</span>
           </Link>
         </div>

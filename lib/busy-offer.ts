@@ -88,3 +88,12 @@ export function isRecurringBusyOnly(text: string, existing: readonly Commitment[
   if (!REPEATS.test(text) || WORK_TO_DO.test(text)) return false;
   return busyOffer(text, existing) !== null;
 }
+
+/** Bug bash K8: the reply for a message that is only a repeating busy time,
+ *  wherever it was typed and whatever turn it is: the busy-time offer shows
+ *  under it, and nothing is saved or planned. Null when it should go on as
+ *  usual: they asked for a plan, or it answers one of Tangent's questions. */
+export function busyOnlyReply(input: { text: string; planThis: boolean; answering: boolean }): { ok: true; action: "chat_reply"; message: string } | null {
+  if (input.planThis || input.answering || !isRecurringBusyOnly(input.text)) return null;
+  return { ok: true, action: "chat_reply", message: "That sounds like a regular commitment. Add it as busy time and I'll keep every plan out of it." };
+}

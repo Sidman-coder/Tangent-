@@ -6,13 +6,18 @@
 // still runs. Pure.
 
 import type { Task } from "@/lib/types";
+import { commitmentOf } from "./task-kind";
 
 const CLOCK = /\b\d{1,2}(?::\d{2})?\s*(?:am|pm|a\.m\.|p\.m\.)(?=\s|$|[.,!?])|\b(?:[01]?\d|2[0-3]):[0-5]\d\b|\b(?:noon|midnight)\b/i;
 /** Work with a size and a way to go about it: what questions can sharpen. */
 const WORK = /\b(?:study|studying|essay|paper|project|homework|hw|prep|prepare|review|write|writing|draft|research|practice|read|reading|learn|build|finish|portfolio|application|apply|presentation|slides|lab|report|problem set|pset|test|exam|quiz|final|midterm)\b/i;
 
-export function worthAsking(task: Pick<Task, "title" | "kind" | "source">, request: string): boolean {
+export function worthAsking(task: Task, request: string): boolean {
   if (task.source === "canvas" || task.kind === "commitment" || task.kind === "school") return false;
+  // Bug bash K14: "Soccer practice" or "Driving test" at 10am is something they
+  // show up to, and "Pick up my sister from dance" is an errand, even with a
+  // work word in it. Only a Goal step has a plan for the answers to change.
+  if (commitmentOf(task) !== "flexible") return false;
   const said = `${request} ${task.title}`;
   const work = WORK.test(said);
   // "dentist appointment tuesday at 4:15pm": a time they chose, nothing to plan.

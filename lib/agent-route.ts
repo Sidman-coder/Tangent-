@@ -29,7 +29,9 @@ function emailIsTheTask(text: string): boolean {
  *  "due", "schedule" and "class", which sent ISEF's answered questions into
  *  the tool loop, and its create_plan saved without a preview. */
 export function ownWords(text: string): string {
-  const cut = ["\n\nMy answers to your questions:", "\n\n(This request is inside the student's project"]
+  // Bug bash B27: a step's own chat appends that step's note too.
+  // Round 7: the plan request's promised lines, assumptions and topic brief too.
+  const cut = ["\n\nMy answers to your questions:", "\n\n(This request is inside the student's project", "\n\n(The student is asking about this one task", "\n\nWhat you said you'd build for me:", "\n\nFor anything I didn't say, assume:", "\n\nAbout this topic (Tangent's notes"]
     .map((marker) => text.indexOf(marker))
     .filter((i) => i >= 0);
   return cut.length ? text.slice(0, Math.min(...cut)) : text;
@@ -62,4 +64,11 @@ export function needsAgentTools(fullText: string): boolean {
   }
 
   return group !== null;
+}
+
+/** Which check a request gets. A task (forceTask) or a plan the student asked
+ *  for (forcePlan) needs live data only when it names a source: "class",
+ *  "due" and a "?" in a goal are the goal, not a lookup (bug bash B24). */
+export function agentToolsFor(fullText: string, opts: { forceTask?: boolean; forcePlan?: boolean } = {}): boolean {
+  return opts.forceTask || opts.forcePlan ? needsDataTools(fullText) : needsAgentTools(fullText);
 }

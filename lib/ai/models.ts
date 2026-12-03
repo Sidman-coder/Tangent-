@@ -131,6 +131,15 @@ export const AI_TASKS = {
   classifyCommitment: { feature: "classify", tier: "FAST", maxTokens: 60, temperature: 0, effort: "low" },
   /** Pipeline V2: only the new tasks for an existing plan (lib/pipeline/extend-plan.ts). */
   extendPlan: { feature: "extendPlan", tier: "SMART", maxTokens: 1500, thinking: "disabled" },
+  /** Round 7: one discovery turn (lib/conversation/discovery.ts): the goal's
+   *  size, slot statuses, facts learned and the next 1–2 questions, as JSON. */
+  discover: { feature: "chat", tier: "FAST", maxTokens: 1500, temperature: 0.4, effort: "low" },
+  /** Round 7 Phase 2: a ~300-token domain brief for a goal's topic from model
+   *  knowledge (lib/conversation/domain-brief.ts). Cached per topic. */
+  domainBrief: { feature: "plan", tier: "FAST", maxTokens: 700, temperature: 0.2, effort: "low" },
+  /** Round 7 Phase 2: the same brief checked on the web (server web search,
+   *  max_uses 2, topic only) when the model isn't sure. Planning flow only. */
+  domainSearch: { feature: "plan", tier: "FAST", maxTokens: 900, effort: "low" },
   /** Round 5A 2.1: talk mode. A real, topic-specific answer in markdown,
    *  streamed; chatTier() moves it to SMART for goal talk. */
   talk: { feature: "chat", tier: "FAST", maxTokens: 1200 },
@@ -293,7 +302,12 @@ export type UsageTokens = {
   cache_read_input_tokens?: number | null;
   /** Per-TTL split of cache_creation_input_tokens, when the API reports it. */
   cache_creation?: { ephemeral_5m_input_tokens?: number | null; ephemeral_1h_input_tokens?: number | null } | null;
+  /** Server tools used (Round 7: web search, $10 per 1,000 searches). */
+  server_tool_use?: { web_search_requests?: number | null } | null;
 };
+
+/** USD per web search request (server tool), on top of tokens. */
+export const WEB_SEARCH_USD = 0.01;
 
 /** Estimated USD cost of one response. Cache writes are priced per TTL from the
  *  usage breakdown, else at the task's TTL. */
@@ -310,6 +324,7 @@ export function estimateCostUsd(model: string, usage: UsageTokens, opts: { batch
       writeUnits * rate.input +
       (usage.cache_read_input_tokens ?? 0) * rate.input * (p.cacheRead ?? 0.1) +
       (usage.output_tokens ?? 0) * rate.output) /
-    1_000_000;
+      1_000_000 +
+    (usage.server_tool_use?.web_search_requests ?? 0) * WEB_SEARCH_USD;
   return Math.round((opts.batch ? usd / 2 : usd) * 1e6) / 1e6;
 }

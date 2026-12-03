@@ -346,6 +346,12 @@ export function draftFromSaved(saved: {
   };
 }
 
+/** The first screen's subline. When age is asked on it, age is required too
+ *  (bug bash B12: it said only the name was). */
+export function aboutSubline(askAge: boolean): string {
+  return `A few quick questions so your plans fit your real life. ${askAge ? "Only your name and age are required." : "Only your name is required."}`;
+}
+
 /** Whether a step's answers let the student move on. Only the name is
  *  required; a half-filled commitment has to be finished or removed. */
 export function canContinue(step: StepId, draft: OnboardingDraft): boolean {

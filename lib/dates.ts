@@ -52,14 +52,15 @@ export function isValidTimezone(timeZone: unknown): timeZone is string {
 }
 
 /** A Canvas deadline (or anything due at 11:59 PM) is a due date, not a time. */
-/** An all-day event from an imported calendar file. Task has no all-day
- *  field yet, so the import (components/settings/CalendarImport.tsx) stores
- *  09:00 with an "All day" note; review 2026-11-28 found SAT, MATHCOUNTS and
- *  others showing "9:00 AM". Read the note until a real column exists. */
-export function isAllDayTask(task: { notes?: string | null; time?: string | null }): boolean {
-  // Only while it still has the import's 09:00 placeholder: once the student
-  // gives it a time (TEDx moved to 4 PM, live 2026-11-28), that time shows.
-  return /^All day\b/.test(task.notes ?? "") && (task.time ?? "09:00") === "09:00";
+/** An all-day event from an imported calendar file, stored with a 09:00
+ *  placeholder time. Bug bash K10: the all_day column decides once migration
+ *  20261128010000 has run; before it, the import's "All day" note does
+ *  (review 2026-11-28 found SAT and MATHCOUNTS showing "9:00 AM"). Once the
+ *  student gives it a real time (TEDx moved to 4 PM, live 2026-11-28), that
+ *  time shows. */
+export function isAllDayTask(task: { notes?: string | null; time?: string | null; allDay?: boolean }): boolean {
+  if ((task.time ?? "09:00") !== "09:00") return false;
+  return typeof task.allDay === "boolean" ? task.allDay : /^All day\b/.test(task.notes ?? "");
 }
 
 export function isDueOnly(task: { source?: string | null; time?: string | null }): boolean {

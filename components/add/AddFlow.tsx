@@ -47,12 +47,13 @@ const NO_TURN: SlotTurn = { answers: [], skipped: [], inARow: 0, stopped: false 
 import { useVoiceCapture } from "@/hooks/useVoiceCapture";
 import { routeAsk } from "@/lib/ask-route";
 import { heardSomethingToAdd } from "@/lib/voice-intent";
-import { ASK_EVENT, takeAsk } from "@/lib/ask-handoff";
+import { ASK_EVENT, askOnHome, takeAsk } from "@/lib/ask-handoff";
 import { projectFor } from "@/lib/pipeline/home-route";
+import { routeMessage } from "@/lib/pipeline/talk-route";
 import { putNewPathTitle } from "@/lib/path-handoff";
 import { HOME_INTENT_EVENT, planRequestFor, takeHomeIntent, takeHomePlan, type HomeIntent } from "@/lib/home-intent";
 import { generateQuestions } from "@/lib/questions-client";
-import { takeTalkHandoff } from "@/lib/talk-handoff";
+import { putTalkHandoff, takeTalkHandoff } from "@/lib/talk-handoff";
 import type { ChangeSet } from "@/lib/pipeline/changeset";
 import type { PreviewPayload } from "@/lib/pipeline/draft";
 import HelpPlanBetter from "@/components/grill/HelpPlanBetter";
@@ -312,6 +313,26 @@ export default function AddFlow({
     async (said: string, followUp?: { answers?: ClarifyAnswer[] | null; slotTurn?: SlotTurn }, source: "voice" | "typed" = "typed", ask?: PlanAsk) => {
       const words = said.trim();
       if (!words) return;
+      // Round 7b FIX 1: the sheet has no room for a talk, so a goal or a new
+      // project carries on at Home, in the one conversation there is.
+      if (!hero && !followUp && !ask) {
+        if (dest === "project" && choice?.dest === "project" && targetProject === "new") {
+          putTalkHandoff({ lines: [], goal: words });
+          reset();
+          onClose?.();
+          router.push("/?plan=1");
+          return;
+        }
+        if (!(dest === "project" && choice?.dest === "project")) {
+          const talk = routeMessage(words, { scope: "palette" });
+          if (talk.kind === "answer" && talk.schedulable) {
+            reset();
+            onClose?.();
+            askOnHome(words, router.push);
+            return;
+          }
+        }
+      }
       const inWorkspace = hero && planningRef.current;
       // Round 5A 2.2: a typed reply to the brief's one question plans with it.
       const pending = pendingPlan.current;

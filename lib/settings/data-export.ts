@@ -26,6 +26,12 @@ export const EXPORT_TABLES: readonly string[] = [
   "pen_devices",
   // Round 6: the check-in and Not today codes (nailed / okay / no_time …).
   "step_events",
+  // Bug bash K27: the rest of what a student owns: what they did (events), the
+  // AI calls made for them (ai_usage, also shown in AI activity) and pending
+  // confirmations.
+  "events",
+  "ai_usage",
+  "pending_confirmations",
 ];
 
 const SECRET_COLUMNS: Record<string, readonly string[]> = {

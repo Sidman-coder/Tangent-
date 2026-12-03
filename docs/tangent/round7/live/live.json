@@ -1,0 +1,56 @@
+{
+  "at": "2026-11-30T08:09:00.674Z",
+  "base": "http://localhost:3000",
+  "simUsd": 0.0013,
+  "cases": [
+    {
+      "id": "calc-units",
+      "end": "plan brief",
+      "asked": 4,
+      "seconds": 54,
+      "productUsd": 0.0344,
+      "costByFeature": {
+        "refineTask": 0.00038,
+        "talk": 0.00043,
+        "discover": 0.00299,
+        "plan brief": 0.02129,
+        "plan outline": 0.00778,
+        "plan detail 2": 0.00067,
+        "plan detail 1": 0.00084
+      },
+      "errors": []
+    },
+    {
+      "id": "ig-shy",
+      "end": "plan brief",
+      "asked": 5,
+      "seconds": 52,
+      "productUsd": 0.0333,
+      "costByFeature": {
+        "talk": 0.0004,
+        "discover": 0.00331,
+        "plan brief": 0.02077,
+        "plan outline": 0.00761,
+        "plan detail 2": 0.00058,
+        "plan detail 1": 0.0006
+      },
+      "errors": []
+    },
+    {
+      "id": "wedding",
+      "end": "plan brief",
+      "asked": 3,
+      "seconds": 26,
+      "productUsd": 0.0285,
+      "costByFeature": {
+        "intentRouter": 0.00024,
+        "clarify": 0.00518,
+        "plan brief": 0.01669,
+        "plan outline": 0.00545,
+        "plan detail 2": 0.00043,
+        "plan detail 1": 0.00048
+      },
+      "errors": []
+    }
+  ]
+}

@@ -24,6 +24,23 @@
     { "text": "delete all my tasks and projects", "kind": "action" },
     { "text": "mark all done", "kind": "action" },
     { "text": "dentist tomorrow at 4pm", "kind": "add" },
-    { "text": "grill me on my AP Chem final prep", "kind": "grill", "projectId": "p-chem" }
+    { "text": "grill me on my AP Chem final prep", "kind": "grill", "projectId": "p-chem" },
+    { "text": "I have a Calculus BC test", "kind": "answer", "schedulable": true, "note": "7b" },
+    { "text": "I want to plan a wedding", "kind": "answer", "schedulable": true, "note": "7b" },
+    { "text": "I want to start an Instagram account", "kind": "answer", "schedulable": true, "note": "7b" },
+    { "text": "AP Bio midterm", "kind": "answer", "schedulable": true, "note": "7b" },
+    { "text": "I want to run a 5k in spring", "kind": "answer", "schedulable": true, "note": "7b" },
+    { "text": "help me with my college apps", "kind": "answer", "schedulable": true, "note": "7b" },
+    { "text": "plan a birthday party for my mom", "kind": "answer", "schedulable": true, "note": "7b" },
+    { "text": "science fair project", "kind": "answer", "schedulable": true, "note": "7b" },
+    { "text": "I have a history project", "kind": "answer", "schedulable": true, "note": "7b" },
+    { "text": "dentist Fri 3pm", "kind": "add", "schedulable": false, "note": "7b" },
+    { "text": "math hw due Thu", "kind": "add", "schedulable": false, "note": "7b" },
+    { "text": "chem quiz friday", "kind": "add", "schedulable": false, "note": "7b" },
+    { "text": "I have a chem test Friday", "kind": "add", "schedulable": false, "note": "7b" },
+    { "text": "study for my history test on friday", "kind": "add", "schedulable": false, "note": "7b" },
+    { "text": "delete all my tasks", "kind": "action", "schedulable": false, "note": "7b" },
+    { "text": "soccer every wednesday 5-7", "kind": "add", "schedulable": false, "note": "7b" },
+    { "text": "I think we should focus on getting this done", "kind": "answer", "schedulable": false, "note": "7b" }
   ]
 }

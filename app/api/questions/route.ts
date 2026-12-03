@@ -10,6 +10,7 @@ import { closeQuestions, openQuestionSets, queueQuestions } from "@/lib/task-que
 import { categoryPatch } from "@/lib/capture-category";
 import { promptDateContext } from "@/lib/time";
 import { worthAsking } from "@/lib/ask-gate";
+import { faithfulTitle, keepDueLine } from "@/lib/tidy-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,10 +55,13 @@ export const POST = withUser(async (req: Request) => {
         ? refineTask(task, [], picture.text, promptDateContext(await getUserTimezone())).catch(() => null)
         : Promise.resolve(null),
     ]);
+    // Bug bash K15: the tidy may fix casing and spacing in their words, nothing else.
+    const tidyTitle = tidy ? faithfulTitle(task.title, tidy.title) : task.title;
     if (tidy) {
       await updateTask(task.id, {
-        title: tidy.title.trim() || task.title,
-        notes: tidy.notes.trim() || task.notes,
+        title: tidyTitle,
+        // Bug bash K1: the DUE day the capture was saved with stays as typed.
+        notes: keepDueLine(task.notes, tidy.notes.trim()) || task.notes,
         startAction: tidy.startAction.trim() || task.startAction,
         // Its color and calendar, from what it actually is (not title keywords).
         ...categoryPatch(tidy.category ?? "", task),
@@ -65,7 +69,7 @@ export const POST = withUser(async (req: Request) => {
     }
     if (!ask) return NextResponse.json({ ok: true, set: null, tidied: Boolean(tidy) });
     if (!picture.capacityKnown && questions.length > 0 && questions.length < 3) questions.push(CAPACITY_QUESTION);
-    const set = await queueQuestions({ id: task.id, title: tidy?.title.trim() || task.title }, request, questions);
+    const set = await queueQuestions({ id: task.id, title: tidyTitle }, request, questions);
     return NextResponse.json({ ok: true, set, tidied: Boolean(tidy) });
   }
 

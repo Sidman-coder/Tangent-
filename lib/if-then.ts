@@ -98,6 +98,10 @@ export function ifThenFits(line: string, step: IfThenStep): boolean {
 
 /** The stored line when it still fits the step's slot; otherwise the plain time line for where the step is now. */
 export function ifThenFor(stored: string | undefined, step: IfThenStep): string {
+  // Bug bash K12: steps saved before the review 2026-11-28 wording still
+  // read "At 7:00 PM Saturday, then inventory…". Say them the new way.
+  const old = stored ? /^At (\d{1,2}:\d{2} [AP]M) (\w+day), then (?:(\d+) min: )?(.+)$/.exec(stored) : null;
+  if (old && stored && ifThenFits(stored, step)) return `${old[2]} at ${old[1]}${old[3] ? `, ${old[3]} min` : ""}: ${old[4]}`;
   if (stored && ifThenFits(stored, step)) return stored;
   return ifThenLine(step, []);
 }
@@ -105,16 +109,29 @@ export function ifThenFor(stored: string | undefined, step: IfThenStep): string 
 const TAIL = /\s*(?:\s[—–-]\s|[:,;(]|\s(?:for|with|using|before|after|so|from|in order to)\s).*$/i;
 
 /** Titles stay 2–6 words: a longer one loses a trailing clause ("…, then check answers",
- *  "… for the Friday test"), then its articles ("Complete a full practice final" → "Complete
- *  full practice final"). It's never cut mid-phrase; when no clean cut exists, it stays. */
+ *  "… for the Friday test"). It's never cut mid-phrase and never made telegraphic
+ *  (bug bash K22: dropping "a" and "the" gave "Complete full AP Chem practice
+ *  final"); when no clean cut exists, it stays whole. `stepTitle` keeps the full
+ *  wording in the notes when a cut happens. */
 export function shortTitle(title: string): string {
   const t = title.trim().replace(/\s+/g, " ");
   const count = (s: string) => s.split(" ").filter(Boolean).length;
-  const fits = (s: string) => count(s) >= 2 && count(s) <= 6;
   if (count(t) <= 6) return t;
-  const noArticles = (s: string) => s.replace(/(?<=\S) (?:a|an|the)(?= )/gi, "");
-  for (const cut of [t.replace(TAIL, "").trim(), noArticles(t), noArticles(t.replace(TAIL, "").trim())]) {
-    if (fits(cut)) return cut;
-  }
-  return t;
+  const cut = t.replace(TAIL, "").trim();
+  return count(cut) >= 2 && count(cut) <= 6 ? cut : t;
+}
+
+/** Bug bash K22: a step's short title, with the full wording kept as the
+ *  notes' FOCUS ("What to do") line when the title had to lose a clause. */
+export function stepTitle(title: string, notes: string | undefined): { title: string; notes: string | undefined } {
+  const full = title.trim().replace(/\s+/g, " ");
+  const short = shortTitle(full);
+  if (short === full) return { title: short, notes };
+  const what = full.replace(/[.\s]+$/, "");
+  const body = notes ?? "";
+  if (body.toLowerCase().includes(what.toLowerCase())) return { title: short, notes };
+  const withFocus = /^FOCUS:\s*/m.test(body)
+    ? body.replace(/^FOCUS:\s*/m, `FOCUS: ${what}. `)
+    : [body.trim(), `FOCUS: ${what}.`].filter(Boolean).join("\n");
+  return { title: short, notes: withFocus };
 }

@@ -18,6 +18,7 @@ import { resolvePlanTitle } from "@/lib/plan-title";
 import { perfCount, perfSpan } from "@/lib/perf";
 import { callClaude } from "@/lib/ai/call";
 import { studentFactsText } from "@/lib/ai/student-context";
+import { busyText } from "@/lib/student/busy-lines";
 import { cacheLastMessage, layeredSystem } from "@/lib/ai/cache";
 import type Anthropic from "@anthropic-ai/sdk";
 import { cleanTitle } from "@/lib/quick-add";
@@ -28,7 +29,7 @@ import { AGENT_CUTOFF_REPLY, AGENT_RETRY_MAX_TOKENS, afterAgentTurn, fitToolResu
 
 const MAX_TOOL_TURNS = 8;
 
-export { needsAgentTools, needsDataTools, ownWords } from "@/lib/agent-route";
+export { agentToolsFor, needsAgentTools, needsDataTools, ownWords } from "@/lib/agent-route";
 
 const TOOLS = [
   {
@@ -632,7 +633,11 @@ export async function runVoiceAgentToolLoop(userText: string, requestText = user
   if (!apiKey) throw new Error("Missing ANTHROPIC_API_KEY");
 
   const tz = await getUserTimezone();
-  const userContext = await studentFactsText("voice");
+  // Bug bash K4: the agent plans and moves things, so it sees their week's
+  // commitments up front, not only when a tool happens to list them.
+  const [facts, allTasks] = await Promise.all([studentFactsText("voice"), getAllTasks().catch(() => [] as Task[])]);
+  const today = getUserToday(tz);
+  const userContext = [facts, busyText(allTasks, today, addDaysYMD(today, 6))].filter(Boolean).join("\n\n");
   const messages: AnthropicMessage[] = [{ role: "user", content: userText }];
 
   let finalText = "";

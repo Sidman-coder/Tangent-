@@ -1,0 +1,162 @@
+{
+  "capUsd": 8,
+  "totalUsd": 7.7931,
+  "runs": [
+    {
+      "at": "2026-11-30T00:00:00.000Z",
+      "label": "phases 1-3",
+      "usd": 0.1,
+      "note": "smoke runs before Phase 4 (ROUND7-PROGRESS.md spend table, rounded up)"
+    },
+    {
+      "at": "2026-11-30T05:56:50.278Z",
+      "label": "smoke",
+      "usd": 0.0227,
+      "note": "current (quiz-friday); product $0.011, sim $0.003, judge $0.009"
+    },
+    {
+      "at": "2026-11-30T05:58:07.506Z",
+      "label": "smoke",
+      "usd": 0.0136,
+      "note": "current (quiz-friday); product $0.011, sim $0.003, judge $0.000"
+    },
+    {
+      "at": "2026-11-30T06:01:29.813Z",
+      "label": "smoke",
+      "usd": 0.0642,
+      "note": "current (quiz-friday); product $0.043, sim $0.000, judge $0.021"
+    },
+    {
+      "at": "2026-11-30T06:02:03.247Z",
+      "label": "smoke",
+      "usd": 0.0219,
+      "note": "judge only (quiz-friday); product $0.000, sim $0.000, judge $0.022"
+    },
+    {
+      "at": "2026-11-30T06:07:48.329Z",
+      "label": "before",
+      "usd": 0.1974,
+      "note": "baseline; product $0.197, sim $0.000, judge $0.000"
+    },
+    {
+      "at": "2026-11-30T06:20:58.860Z",
+      "label": "after-0",
+      "usd": 0.8816,
+      "note": "current; product $0.362, sim $0.007, judge $0.512"
+    },
+    {
+      "at": "2026-11-30T06:24:52.395Z",
+      "label": "before",
+      "usd": 0.4563,
+      "note": "judge only; product $0.000, sim $0.000, judge $0.456"
+    },
+    {
+      "at": "2026-11-30T06:40:22.794Z",
+      "label": "after-1",
+      "usd": 0.4442,
+      "note": "current (5k-spring,wedding,sat-march,just-plan-it,calc-units,quiz-friday); product $0.184, sim $0.003, judge $0.258"
+    },
+    {
+      "at": "2026-11-30T06:54:35.310Z",
+      "label": "after-2",
+      "usd": 0.4163,
+      "note": "current (5k-spring,wedding,sat-march,just-plan-it,calc-units,quiz-friday); product $0.187, sim $0.002, judge $0.227"
+    },
+    {
+      "at": "2026-11-30T07:05:30.573Z",
+      "label": "after-3",
+      "usd": 0.4014,
+      "note": "current (5k-spring,wedding,sat-march,just-plan-it,calc-units,quiz-friday); product $0.168, sim $0.002, judge $0.231"
+    },
+    {
+      "at": "2026-11-30T07:15:51.065Z",
+      "label": "after-4",
+      "usd": 0.4059,
+      "note": "current (5k-spring,wedding,sat-march,just-plan-it,calc-units,quiz-friday); product $0.180, sim $0.002, judge $0.224"
+    },
+    {
+      "at": "2026-11-30T07:29:09.659Z",
+      "label": "final",
+      "usd": 0.9226,
+      "note": "current; product $0.402, sim $0.006, judge $0.514"
+    },
+    {
+      "at": "2026-11-30T07:47:38.428Z",
+      "label": "live",
+      "usd": 0.0001,
+      "note": "Phase 5 live UI run: sim only (product calls ran on the signed-in account)"
+    },
+    {
+      "at": "2026-11-30T07:54:15.690Z",
+      "label": "live",
+      "usd": 0.0016,
+      "note": "Phase 5 live UI run: sim only (product calls ran on the signed-in account)"
+    },
+    {
+      "at": "2026-11-30T07:57:57.697Z",
+      "label": "live",
+      "usd": 0.0015,
+      "note": "Phase 5 live UI run: sim only (product calls ran on the signed-in account)"
+    },
+    {
+      "at": "2026-11-30T08:09:00.675Z",
+      "label": "live",
+      "usd": 0.0013,
+      "note": "Phase 5 live UI run: sim only (product calls ran on the signed-in account)"
+    },
+    {
+      "at": "2026-12-03T05:44:13.762Z",
+      "label": "r7b-smoke",
+      "usd": 0.0807,
+      "note": "current (wedding,quiz-friday); product $0.080, sim $0.001, judge $0.000"
+    },
+    {
+      "at": "2026-12-03T06:07:52.154Z",
+      "label": "r7b-1",
+      "usd": 1.0306,
+      "note": "current; product $0.473, sim $0.006, judge $0.552"
+    },
+    {
+      "at": "2026-12-03T06:27:33.653Z",
+      "label": "r7b-2",
+      "usd": 0.9715,
+      "note": "current; product $0.433, sim $0.005, judge $0.534"
+    },
+    {
+      "at": "2026-11-30T06:36:48.157Z",
+      "label": "r7b-3",
+      "usd": 0.4478,
+      "note": "current (calc-units,calc-unsure,ig-camera,ig-shy,quiz-friday,5k-spring); product $0.198, sim $0.002, judge $0.248"
+    },
+    {
+      "at": "2026-11-30T06:43:32.738Z",
+      "label": "r7b-3",
+      "usd": 0.545,
+      "note": "current (wedding,robotics-club,sat-march,first-robot,just-plan-it,context-half); product $0.278, sim $0.003, judge $0.264"
+    },
+    {
+      "at": "2026-11-30T06:50:10.115Z",
+      "label": "r7b-4",
+      "usd": 0.3058,
+      "note": "current (ig-shy,5k-spring,quiz-friday,context-half); product $0.161, sim $0.002, judge $0.143"
+    },
+    {
+      "at": "2026-11-30T06:50:51.916Z",
+      "label": "r7b-4",
+      "usd": 0.0563,
+      "note": "current (just-plan-it); product $0.027, sim $0.000, judge $0.030"
+    },
+    {
+      "at": "2026-12-03T06:58:36.189Z",
+      "label": "r7b-live",
+      "usd": 0.0028,
+      "note": "Live UI run: sim only (product calls ran on the signed-in account)"
+    },
+    {
+      "at": "2026-12-03T06:59:25.742Z",
+      "label": "r7b-live",
+      "usd": 0,
+      "note": "Live UI run: sim only (product calls ran on the signed-in account)"
+    }
+  ]
+}

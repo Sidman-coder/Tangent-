@@ -25,7 +25,9 @@ import { isBusyBlock } from "@/lib/schedule-slots";
 import { studentCapacity, studentNow } from "@/lib/spacing";
 import { addDaysYMD } from "@/lib/time";
 import { formatTime12 } from "@/lib/dates";
-import { busyLines, timeForModel } from "@/lib/student/busy-lines";
+import { busyText, timeForModel } from "@/lib/student/busy-lines";
+import type { FactCategory } from "@/lib/student/facts";
+import { factForTalk, summaryForTalk } from "@/lib/student/talk-facts";
 
 const LOOKAHEAD_DAYS = 14;
 const MAX_DEADLINES = 15;
@@ -53,6 +55,8 @@ export type ContextPackOptions = {
   query?: string;
   /** Token budget for the whole picture. */
   budget?: number;
+  /** Round 7b FIX 3: only facts and goals about this topic, or about how they work (talk replies). */
+  topic?: string;
 };
 
 const BUDGET: Partial<Record<ContextPurpose, number>> = { plan: 3000, extend: 3000, path: 3000, chat: 2000, voice: 1600, brief: 1600 };
@@ -142,9 +146,13 @@ export async function buildStudentContext(opts: ContextPackOptions = {}): Promis
   }
 
   // What Tangent knows about them: the facts that matter for this call.
-  const ranked = rankEntries(memory?.entries ?? [], purpose, [opts.query, project?.title].filter(Boolean).join(" "), opts.projectId ?? null);
+  const topic = opts.topic === undefined ? null : [opts.topic, project?.title].filter(Boolean).join(" ");
+  const onTopic = (text: string, factCategory?: FactCategory) => topic === null || factForTalk({ text, factCategory }, topic);
+  const entries = (memory?.entries ?? []).filter((e) => (e.projectId && e.projectId === opts.projectId) || onTopic(e.fact, e.factCategory));
+  const ranked = rankEntries(entries, purpose, [opts.query, project?.title].filter(Boolean).join(" "), opts.projectId ?? null);
   if (ranked.length) push("facts", 90, `WHAT YOU KNOW ABOUT THEM (most relevant first):\n${ranked.map(factLine).join("\n")}`);
-  if (memory?.compressedSummary) push("summary", 20, `EARLIER (summary of older conversations):\n${memory.compressedSummary.slice(0, 1200)}`);
+  const summary = topic === null ? memory?.compressedSummary : summaryForTalk(memory?.compressedSummary ?? "", topic);
+  if (summary) push("summary", 20, `EARLIER (summary of older conversations):\n${summary.slice(0, 1200)}`);
 
   // How they really work, from what they did with past steps.
   const calibration = [...calibrationLines(events), ...behaviourLines(events)];
@@ -180,7 +188,7 @@ export async function buildStudentContext(opts: ContextPackOptions = {}): Promis
     push(
       "overdue",
       65,
-      `OVERDUE (${overdue.length}):\n${overdue
+      `PAST DUE (${overdue.length}, call these "past due", never "overdue"):\n${overdue
         .slice(0, MAX_LISTED)
         .map((t) => `- ${t.date}: ${clipTitle(t.title)}`)
         .join("\n")}${overdue.length > MAX_LISTED ? `\n- …and ${overdue.length - MAX_LISTED} more` : ""}`,
@@ -203,8 +211,9 @@ export async function buildStudentContext(opts: ContextPackOptions = {}): Promis
   // Their other commitments (practice, work, clubs): busy, not work, and not
   // School (its own line above). Review 2026-11-28: without this, the week
   // answer said "free after 5" over soccer practice 5-7.
-  const busy = busyLines(tasks, now.date, weekEnd);
-  if (busy.length > 0) push("busy", 74, `ALREADY BUSY THIS WEEK (commitments, not work; never plan over these):\n${busy.join("\n")}`);
+  // Bug bash K4: kept at any budget (voice and the brief have the smallest).
+  const busy = busyText(tasks, now.date, weekEnd);
+  if (busy) push("busy", KEEP, busy);
 
   // Deadlines further out; ones already in the week list are not repeated.
   const laterDue = dueNotInWeek(due, week);
@@ -239,11 +248,12 @@ export async function buildStudentContext(opts: ContextPackOptions = {}): Promis
     );
   }
 
-  if (goals.length > 0) {
+  const shownGoals = goals.filter((g) => onTopic(`${g.title}: ${g.target}`, "goals"));
+  if (shownGoals.length > 0) {
     push(
       "goals",
       purpose === "path" ? 92 : 55,
-      `GOALS THEY'RE WORKING TOWARD (Paths):\n${goals
+      `GOALS THEY'RE WORKING TOWARD (Paths):\n${shownGoals
         .map((g) => `- ${g.title}: ${g.target}${g.deadline ? ` (by ${g.deadline})` : ""}${g.hoursPerWeek ? `, ${g.hoursPerWeek} hrs/week` : ""}`)
         .join("\n")}`,
     );

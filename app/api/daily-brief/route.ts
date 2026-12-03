@@ -5,6 +5,7 @@
 // button wants an answer now, not in up to an hour. Both routes publish through the
 // same publishDailyBrief() so the Bell only ever shows one pinned brief per day.
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { getAllTasks, getUserTimezone } from "@/lib/store";
 import { studentFactsText } from "@/lib/ai/student-context";
 import { addDaysYMD, currentInstant, getUserToday } from "@/lib/time";
@@ -88,8 +89,7 @@ The greeting is one sentence referencing something specific about their day. The
 
     return NextResponse.json({ ok: true, brief });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Unknown error";
-    console.error("[api/daily-brief] Error:", message);
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    const { status, body } = apiError("api/daily-brief", e);
+    return NextResponse.json(body, { status });
   }
 });

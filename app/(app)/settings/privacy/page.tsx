@@ -3,6 +3,7 @@
 // Client like the other Settings pages: SettingsPageHeader reads the nav list
 // from a client module, which a server page can't call.
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader";
 import SettingsSection from "@/components/ui/SettingsSection";
 import SettingRow from "@/components/ui/SettingRow";
@@ -13,6 +14,36 @@ import TourRow from "@/components/settings/TourRow";
 // words go, in plain words, then the policies and how to reach a person.
 // Every line matches the code: Anthropic for text (lib/ai), Deepgram for voice
 // with mip_opt_out on every request (lib/deepgram.ts, hooks/useVoiceCapture.ts).
+
+/** Bug bash Phase 2: a problem report by email, with the page the student
+ *  came from and the time. No name, email or content of theirs. */
+function reportHref(page: string, at: Date): string {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const time = `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")} ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")} (${zone})`;
+  const body = `What happened:\n\n\nWhat you expected:\n\n\n---\nPage: ${page}\nTime: ${time}\n`;
+  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Tangent: a problem")}&body=${encodeURIComponent(body)}`;
+}
+
+function ReportProblemRow() {
+  const [href, setHref] = useState(`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Tangent: a problem")}`);
+  useEffect(() => {
+    let page = "/settings/privacy";
+    try {
+      const ref = document.referrer ? new URL(document.referrer) : null;
+      if (ref && ref.origin === window.location.origin) page = ref.pathname;
+    } catch {
+      /* keep this page */
+    }
+    setHref(reportHref(page, new Date()));
+  }, []);
+  return (
+    <SettingRow label="Report a problem" help="Opens an email with the page you were on and the time filled in. Add what happened.">
+      <a href={href} className="ui-button ui-button--secondary ui-button--sm" aria-label="Report a problem by email">
+        Report
+      </a>
+    </SettingRow>
+  );
+}
 
 export default function HelpPrivacySettingsPage() {
   return (
@@ -89,6 +120,7 @@ export default function HelpPrivacySettingsPage() {
 
       <SettingsSection id="help" title="Get help">
         <TourRow />
+        <ReportProblemRow />
         <SettingRow label="Email us" help={`Questions, a bug, or a deletion request: ${CONTACT_EMAIL}. A person replies.`}>
           <a href={`mailto:${CONTACT_EMAIL}`} className="ui-button ui-button--secondary ui-button--sm">
             Email

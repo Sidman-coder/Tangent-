@@ -20,7 +20,7 @@ void Promise.all([
   import("./if-then") as Promise<typeof import("./if-then")>,
   import("./note-parts") as Promise<typeof import("./note-parts")>,
   import("./plan-steps-view") as Promise<typeof import("./plan-steps-view")>,
-]).then(([{ ifThenLine, parseIfThen, ifThenFits, ifThenFor, shortTitle, cueFor }, { noteParts, whenPart }, { stepCards }]) => {
+]).then(([{ ifThenLine, parseIfThen, ifThenFits, ifThenFor, shortTitle, stepTitle, cueFor }, { noteParts, whenPart }, { stepCards }]) => {
   const soccer = { label: "Soccer practice", start: H(15, 30), end: H(17, 30) };
   const school = { label: "School", start: H(8), end: H(15) };
 
@@ -74,13 +74,25 @@ void Promise.all([
 
   test("titles stay 2 to 6 words, never cut mid-phrase", () => {
     assert.equal(shortTitle("Solve log equations"), "Solve log equations");
-    assert.equal(shortTitle("Outline the essay around your strongest story"), "Outline essay around your strongest story");
-    // Round 6 item 7 (targeted eval, Maya): a 7-word title with no trailing clause loses its article.
-    assert.equal(shortTitle("Complete a full AP Chem practice final"), "Complete full AP Chem practice final");
+    // Bug bash K22: never telegraphic. Dropping "a"/"the" read badly; with no clean cut it stays whole.
+    assert.equal(shortTitle("Outline the essay around your strongest story"), "Outline the essay around your strongest story");
+    assert.equal(shortTitle("Complete a full AP Chem practice final"), "Complete a full AP Chem practice final");
     assert.equal(shortTitle("Work equilibrium and Q vs K problems"), "Work equilibrium and Q vs K problems");
     assert.equal(shortTitle("Redo missed problems, then check every answer"), "Redo missed problems");
     assert.equal(shortTitle("Review exponent rules and formulas for the Friday test"), "Review exponent rules and formulas");
     assert.equal(shortTitle("Take a timed mixed AP Chem practice set"), "Take a timed mixed AP Chem practice set");
+  });
+
+  test("K22: a cut title keeps its full wording in the notes", () => {
+    const a = stepTitle("Review exponent rules and formulas for the Friday test", "WHY: The test is Friday.");
+    assert.equal(a.title, "Review exponent rules and formulas");
+    assert.equal(a.notes, "WHY: The test is Friday.\nFOCUS: Review exponent rules and formulas for the Friday test.");
+    const b = stepTitle("Redo missed problems, then check every answer", "FOCUS: Use the answer key.\nTIME: 30 min");
+    assert.equal(b.notes, "FOCUS: Redo missed problems, then check every answer. Use the answer key.\nTIME: 30 min");
+    const c = stepTitle("Solve log equations", "TIME: 30 min");
+    assert.deepEqual(c, { title: "Solve log equations", notes: "TIME: 30 min" });
+    const d = stepTitle("Redo missed problems, then check every answer", undefined);
+    assert.equal(d.notes, "FOCUS: Redo missed problems, then check every answer.");
   });
 
   test("the WHEN: line rides in the notes, shows under the title, never as a part", () => {
@@ -89,10 +101,16 @@ void Promise.all([
     assert.deepEqual(noteParts(notes)?.map((p) => p.label), ["Why", "Because"]);
     assert.equal(noteParts("WHEN: At 4:30 PM Monday, then brainstorm.", true), null);
     const [card] = stepCards([{ op: "add_task", title: "Brainstorm angles", date: "2026-11-23", time: "16:30", notes }]);
-    assert.equal(card.ifThen, "At 4:30 PM Monday, then 45 min: brainstorm angles.");
+    assert.equal(card.ifThen, "Monday at 4:30 PM, 45 min: brainstorm angles.", "K12: stored old wording shows the new way");
     assert.equal(card.why, "Monday is clear after school.");
     // Moved in the draft's edit mode: the card says where it is now.
     const [moved] = stepCards([{ op: "add_task", title: "Brainstorm angles", date: "2026-11-24", time: "18:00", notes }]);
     assert.equal(moved.ifThen, "Tuesday at 6:00 PM: brainstorm angles.");
+  });
+  test("K12: a step saved with the old wording reads the new way", () => {
+    const step = { title: "Inventory your top robotics projects", date: "2026-11-28", time: "19:00" };
+    assert.equal(ifThenFor("At 7:00 PM Saturday, then inventory your top robotics projects.", step), "Saturday at 7:00 PM: inventory your top robotics projects.");
+    assert.equal(ifThenFor("At 7:00 PM Saturday, then 45 min: inventory your top robotics projects.", step), "Saturday at 7:00 PM, 45 min: inventory your top robotics projects.");
+    assert.equal(ifThenFor("Saturday at 7:00 PM: inventory your top robotics projects.", step), "Saturday at 7:00 PM: inventory your top robotics projects.");
   });
 });

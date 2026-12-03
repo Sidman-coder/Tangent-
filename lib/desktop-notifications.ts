@@ -10,6 +10,7 @@
 // Everything here is browser-only (localStorage + the Notification API) and
 // must only be imported from "use client" components.
 
+import { stripCourseTags } from "@/lib/course";
 import type { Notification as TangentNotification } from "@/lib/types";
 
 const SETTING_KEY = "tangent-desktop-notifs-enabled";
@@ -123,8 +124,8 @@ export function notifyNewDesktopNotifications(current: TangentNotification[]): v
   const extra = sorted.length - 1;
 
   try {
-    const native = new Notification(primary.title, {
-      body: extra > 0 ? `${primary.body}\n+${extra} more update${extra === 1 ? "" : "s"}` : primary.body,
+    const native = new Notification(stripCourseTags(primary.title), {
+      body: extra > 0 ? `${stripCourseTags(primary.body)}\n+${extra} more update${extra === 1 ? "" : "s"}` : stripCourseTags(primary.body),
       tag: "tangent-notification",
     });
     native.onclick = () => {

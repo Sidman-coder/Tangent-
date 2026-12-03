@@ -1,7 +1,9 @@
 import "server-only";
 import { getRequestContext, requestMemo, forgetMemo, factsUsedThisRequest } from "./request-context";
+import { isCanvasEventConflict } from "./canvas-repair";
 import { DEFAULT_TIMEZONE, isValidTimezone } from "./dates";
 import { addDaysYMD, expandRecurrence, getUserToday, weekRange } from "./time";
+import { noSchoolDay, schoolBlockOff } from "./holidays";
 import { preferencesFrom } from "./onboarding";
 import type { OnboardingPreferences, OnboardingSubmission, PreferencesPatch, SchoolHours } from "./onboarding";
 import { ONBOARDING_SLOT_PREFIX, onboardingFacts, onboardingSlots } from "./onboarding-facts";
@@ -44,8 +46,9 @@ import type {
 import { commitmentOf } from "./task-kind";
 import { shiftedEndDate } from "./task-span";
 import { createColumnMemo, schemaErrorKind, warnSchemaOnce } from "./schema-compat";
-import { AREA_TITLE, areasFor, missingAreas, type AreaSignals } from "./school-work";
+import { AREA_TITLE, areasFor, missingAreas, schoolToBackfill, type AreaSignals } from "./school-work";
 import { dedupeFacts, factCategoryFor, factKey, factView, isFactCategory, isFactSource, prepareFact, type FactView } from "./student/facts";
+import { sameFact, saysMore } from "./student/same-fact";
 import { isStudentSlot } from "./context/goal-slots";
 import { isGlobalSlotKey } from "./context/slots";
 import { parseNotificationPrefs, type NotificationPrefs } from "./settings/notification-prefs";
@@ -135,6 +138,8 @@ type TaskRow = {
   /** Absent until migration 20261114010000 has run. */
   duration_min?: number | null;
   end_date?: string | null;
+  /** Absent until migration 20261128010000 has run. */
+  all_day?: boolean | null;
 };
 const BASE_TASK_COLUMNS =
   "id, title, date, time, completed, kind, calendar_id, plan_id, notes, recurring, resources, start_action, source, external_id, path_node_id";
@@ -143,7 +148,7 @@ const BASE_TASK_COLUMNS =
 // database doesn't have yet is left out of reads and writes until a re-check
 // finds it, and the app reads the missing value through the same rules
 // (commitmentOf in lib/task-kind.ts).
-const OPTIONAL_TASK_COLUMNS = ["commitment_type", "overdue_dismissed_at", "completed_at", "duration_min", "end_date"] as const;
+const OPTIONAL_TASK_COLUMNS = ["commitment_type", "overdue_dismissed_at", "completed_at", "duration_min", "end_date", "all_day"] as const;
 const missingTaskColumns = createColumnMemo();
 
 function taskColumns(): string {
@@ -198,6 +203,7 @@ function taskFromRow(r: TaskRow): Task {
   if (r.completed_at) t.completedAt = r.completed_at;
   if (typeof r.duration_min === "number") t.durationMin = r.duration_min;
   if (r.end_date && r.end_date > r.date) t.endDate = r.end_date;
+  if (typeof r.all_day === "boolean") t.allDay = r.all_day;
   // Old ids (Personal/Work/Study/custom) become School or No school here, so
   // nothing above the store sees them (lib/calendars.ts).
   t.calendarId = calendarGroupOf({ ...t, calendarId: r.calendar_id ?? undefined });
@@ -233,6 +239,7 @@ function taskPatchToRow(patch: Partial<Omit<Task, "id">>): Record<string, unknow
   if (has("overdueDismissedAt")) row.overdue_dismissed_at = patch.overdueDismissedAt ?? null;
   if (has("durationMin")) row.duration_min = patch.durationMin ?? null;
   if (has("endDate")) row.end_date = patch.endDate ?? null;
+  if (has("allDay")) row.all_day = patch.allDay === true;
   return row;
 }
 
@@ -252,7 +259,9 @@ async function selectTasks(where: string, filter?: (q: any) => any): Promise<Tas
       return q.order("date").order("time").order("created_at").order("id").range(from, to);
     }) as PromiseLike<{ data: TaskRow[] | null; error: { message: string } | null }>
   );
-  return rows.map(taskFromRow);
+  // Bug bash K18: a School block saved before the holiday rule on Thanksgiving
+  // or over winter break isn't school; it never shows and the planner never sees it.
+  return rows.map(taskFromRow).filter((t) => !schoolBlockOff(t));
 }
 
 async function getTask(id: string): Promise<Task | null> {
@@ -398,6 +407,12 @@ export async function addTask(task: Omit<Task, "id">): Promise<Task & { wasDupli
   }
   const row = newTaskRow(userId, task);
   const { data, error } = await taskQuery(() => db.from("tasks").insert(withoutMissingColumns(row)).select(taskColumns()).single());
+  if (error && isCanvasEventConflict(error) && task.externalId) {
+    // Bug bash K3: another sync (another server instance) added this event a
+    // moment ago; the unique index stopped the second copy. Hand back that one.
+    const [existing] = await selectTasks("addTask conflict", (q) => q.eq("external_id", task.externalId).eq("date", task.date));
+    if (existing) return { ...existing, wasDuplicate: true };
+  }
   if (error) fail("addTask", error);
   const created = taskFromRow(data as unknown as TaskRow);
   console.log("[store] addTask:", created.id, created.kind);
@@ -536,7 +551,8 @@ export async function addRecurringTask(
 ): Promise<Task[]> {
   const { db, userId } = ctx();
   const parentId = `rec_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  const dates = expandRecurrence(task.date, recurring);
+  // Bug bash K18: School blocks skip no-school days.
+  const dates = expandRecurrence(task.date, recurring).filter((d) => task.kind !== "school" || !noSchoolDay(d));
   console.log("[store] addRecurringTask start — parentId:", parentId, "| freq:", recurring.frequency, "| from:", task.date, "| instances:", dates.length);
   if (dates.length === 0) return [];
 
@@ -1176,6 +1192,16 @@ export async function getAllPlans(): Promise<Plan[]> {
 }
 
 const missingPlanKind = createColumnMemo();
+
+/** Bug bash K18: the student said there's no school on `date`. Takes that
+ *  day's School blocks off (only repeating School blocks, never a test or an
+ *  assignment) and returns how many. */
+export async function clearSchoolDay(date: string): Promise<number> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return 0;
+  const day = await selectTasks("clearSchoolDay", (q) => q.eq("date", date));
+  const ids = day.filter((t) => t.kind === "school" && !!t.recurring?.parentId).map((t) => t.id);
+  return ids.length ? deleteTaskIds("clearSchoolDay", ids) : 0;
+}
 
 /** Round 5A Phase 3: creates the School and/or Work project the student has
  *  told Tangent about (lib/school-work.ts areasFor), once each. Never throws:
@@ -2370,6 +2396,9 @@ export async function getAppState(): Promise<AppState> {
     getCapacity(),
   ]);
   await attachPathOrigins(tasks);
+  // Bug bash K17: School blocks or Canvas items mean a School project, made
+  // here on load rather than by whichever chat message mentions class first.
+  const madeSchool = schoolToBackfill(tasks, plans) && (await ensureAreaProjects({ canvasConnected: true })).includes("school");
   return {
     tasks,
     calendars,
@@ -2378,7 +2407,7 @@ export async function getAppState(): Promise<AppState> {
     weeklyPlan: [...(profile.weekly_plan ?? [])],
     lastVoiceCommand: profile.last_voice_command,
     lastVoiceResponse: profile.last_voice_response,
-    plans,
+    plans: madeSchool ? await getAllPlans() : plans,
   };
 }
 
@@ -2600,16 +2629,23 @@ export async function addContextEntry(entry: NewContextEntry): Promise<ContextEn
     const projectId = extra.project_id;
     const { data: known, error: sameError } = await db.from("context_entries").select(contextColumns()).eq("user_id", userId).order("created_at").limit(1000);
     if (sameError) noteMissingFactColumns(sameError);
-    const row = ((known ?? []) as unknown as ContextRow[]).find(
-      (r) => factKey(r.display_text || r.fact, r.project_id ?? null) === factKey(prepared.display, projectId),
-    );
+    const rows = (known ?? []) as unknown as ContextRow[];
+    const shown = (r: ContextRow) => r.display_text || r.fact;
+    // Round 7b FIX 3: and so is a near-duplicate ("40 minutes on weeknights after
+    // dinner", reworded): the stored fact is updated, never saved beside itself.
+    const row =
+      rows.find((r) => factKey(shown(r), r.project_id ?? null) === factKey(prepared.display, projectId)) ??
+      rows.find((r) => (r.project_id ?? null) === projectId && sameFact(shown(r), prepared.display));
     if (!sameError && row) {
       if (confirmed) {
+        // The wording that says more is kept; one they typed in Settings is never reworded.
+        const reword = row.source !== "manual" && saysMore(prepared.display, shown(row)) ? { fact: prepared.fact, display_text: prepared.display } : {};
         await db
           .from("context_entries")
-          .update({ last_confirmed_at: now, fact_source: prepared.factSource, confidence: Math.max(row.confidence ?? 0, prepared.confidence) })
+          .update({ ...reword, last_confirmed_at: now, fact_source: prepared.factSource, confidence: Math.max(row.confidence ?? 0, prepared.confidence) })
           .eq("user_id", userId)
           .eq("id", row.id);
+        return contextFromRow({ ...row, ...reword }).entry;
       }
       return contextFromRow(row).entry;
     }

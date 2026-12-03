@@ -73,7 +73,7 @@ export function gradePlanQuality(
   if (!mentions(brief.goal_line, c.topicWords)) failures.push(`goal line doesn't name the topic: "${brief.goal_line}"`);
   const ctx = { factIds: c.facts.map((f) => f.id), dates: c.dates, topicText: `${c.request} ${brief.goal_line}` };
   brief.steps.forEach((s, i) => {
-    const r = checkStep(s, ctx, cfg);
+    const r = checkStep(s, { ...ctx, prior: brief.steps.slice(0, i) }, cfg);
     if (!r.ok) failures.push(`step ${i + 1} fails the guard (${r.reason}: ${r.detail})`);
     const banned = s.youll_have ? bannedPhraseIn(s.youll_have, cfg) : null;
     if (banned) failures.push(`step ${i + 1} result uses "${banned}"`);

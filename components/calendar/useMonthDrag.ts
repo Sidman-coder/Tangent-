@@ -40,6 +40,15 @@ export function useMonthDrag(onMove: (task: Task, ymd: string) => void) {
   const gesture = useRef<Gesture | null>(null);
   /** The click that ends a drag must not also open the task or the day. */
   const suppressClick = useRef(false);
+  /** Skip the click this gesture makes, if any. The browser sends it in the same
+   *  task as the pointerup; a drop that moves the task often sends none, so the
+   *  skip ends with the task rather than waiting for the student's next tap (B23). */
+  const skipThisClick = useCallback(() => {
+    suppressClick.current = true;
+    window.setTimeout(() => {
+      suppressClick.current = false;
+    }, 0);
+  }, []);
   const [drag, setDrag] = useState<MonthDrag | null>(null);
   const onMoveRef = useRef(onMove);
   onMoveRef.current = onMove;
@@ -87,7 +96,7 @@ export function useMonthDrag(onMove: (task: Task, ymd: string) => void) {
         const g = gesture.current;
         if (!g || g.pointerId !== e.pointerId) return;
         if (g.active) {
-          suppressClick.current = true;
+          skipThisClick();
           const to = dayAt(e.clientX, e.clientY);
           if (to && to !== task.date) onMoveRef.current(task, to);
         }
@@ -106,7 +115,8 @@ export function useMonthDrag(onMove: (task: Task, ymd: string) => void) {
     if (!dragging) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      suppressClick.current = true;
+      // The button is still down: skip the click its release makes.
+      window.addEventListener("pointerup", skipThisClick, { once: true });
       end();
     };
     // Once a long press has picked a task up, the finger moves it, not the page.
@@ -119,7 +129,7 @@ export function useMonthDrag(onMove: (task: Task, ymd: string) => void) {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("touchmove", onTouchMove);
     };
-  }, [dragging, end]);
+  }, [dragging, end, skipThisClick]);
 
   /** True once, right after a drag ended: the caller skips its click. */
   const tookClick = () => {

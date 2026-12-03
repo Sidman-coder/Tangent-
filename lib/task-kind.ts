@@ -35,6 +35,8 @@ const REMINDER_ANYWHERE = /\b(call|email|text|turn in|bring|pay|remind|submit|si
 const REMIND_ME = /^remind me\b/i;
 
 const MAX_REMINDER_WORDS = 6;
+/** Canvas items you sit rather than finish. */
+const SAT_IN_CLASS = /\b(exam|test|quiz|midterm|final|presentation)\b/i;
 
 function wordCount(title: string): number {
   const t = title.trim();
@@ -43,7 +45,10 @@ function wordCount(title: string): number {
 
 export function classifyTaskKind(input: ClassifyInput): TaskClassification {
   const title = input.title.trim();
-  if (input.source === "canvas" || input.source === "calendar") return { kind: "fixed", confidence: 0.99 };
+  if (input.source === "calendar") return { kind: "fixed", confidence: 0.99 };
+  // Bug bash K9: a Canvas assignment is work with a due date (Goal step, the
+  // Round 2 eval fixtures); a quiz or exam is something they sit (fixed).
+  if (input.source === "canvas") return { kind: SAT_IN_CLASS.test(title) ? "fixed" : "flexible", confidence: 0.95 };
   if (input.source === "plan" || input.projectId) return { kind: "flexible", confidence: 0.95 };
 
   const timed = input.hasFixedTime || CLOCK_IN_TITLE.test(title);
@@ -60,6 +65,20 @@ export function classifyTaskKind(input: ClassifyInput): TaskClassification {
   if (REMINDER_START.test(title)) return { kind: "flexible", confidence: 0.6 };
   if (timed) return { kind: "fixed", confidence: 0.6 };
   return { kind: "flexible", confidence: 0.55 };
+}
+
+/** The recurring School block (onboarding's or the commitments editor's
+ *  School): the same test as isSchoolBlock in lib/schedule-slots.ts, here so
+ *  this file doesn't import that one (it imports this). */
+function isSchoolHours(task: Task): boolean {
+  if (task.kind !== "school" || task.source === "canvas" || !task.recurring?.parentId) return false;
+  return task.title.trim().toLowerCase() === "school" || /until\s+\d{1,2}:\d{2}\s*[ap]\.?\s*m\b/i.test(task.notes ?? "");
+}
+
+/** A due date from Canvas: the work is a Goal step, but the date never moves
+ *  and it counts as a must-do (urgent, hard past due) like a fixed item. */
+export function isDeadline(task: Pick<Task, "source">): boolean {
+  return task.source === "canvas";
 }
 
 /** Calendar imports carry no source marker, only the note they were saved with
@@ -80,6 +99,10 @@ function sourceOf(task: Task): TaskSource {
  *  task predates it. A guess below the floor reads as flexible: the calm
  *  default, and what the migration's backfill would have written. */
 export function commitmentOf(task: Task): TaskCommitment {
+  // Bug bash K9, read-time corrections for rows saved by the old rules: a
+  // School block was stored as flexible, and every Canvas item as fixed.
+  if (isSchoolHours(task)) return "fixed";
+  if (task.source === "canvas" && task.commitment === "fixed") return classifyTaskKind({ title: task.title, hasFixedTime: true, source: "canvas" }).kind;
   if (task.commitment) return task.commitment;
   if (task.kind === "commitment") return "fixed";
   const { kind, confidence } = classifyTaskKind({

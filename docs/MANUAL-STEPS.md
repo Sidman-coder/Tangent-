@@ -260,3 +260,24 @@ where column_name = 'last_opened_at' and table_name in ('plans', 'paths');
 Before it runs, opening a project is a quiet no-op (`POST /api/opened` answers `{ ok: false }`) and the sidebar sorts by newest-created.
 
 **Check it in the app** (signed in, after the migration): open an older project, reload the page on another device; it's at the top of the sidebar's Projects list. Then run `select title, last_opened_at from plans order by last_opened_at desc nulls last limit 3;`.
+
+## Bug bash (beta-1): migrations
+
+Run in the Supabase SQL Editor, in this order, after everything above. Each is safe to run twice, and the app works the same before it runs (it falls back as described).
+
+5. **`supabase/migrations/20261128000000_task_external_unique.sql`** (K3): removes extra copies of the same Canvas event on the same day (keeps the done copy, else the oldest), then adds the unique index `tasks_user_external_date_uidx` on `tasks (user_id, external_id, date)`. Until it runs, the app runs one sync per student at a time and removes copies at the start of each sync. Preview what step 1 will delete (expect a small number, or 0 if a sync already cleaned up):
+   ```sql
+   select count(*) - count(distinct (user_id, external_id, date)) as extra_copies
+   from tasks where external_id is not null;
+   ```
+   Check it (expect 1 row, then 0):
+   ```sql
+   select indexname from pg_indexes where indexname = 'tasks_user_external_date_uidx';
+   select count(*) - count(distinct (user_id, external_id, date)) from tasks where external_id is not null;
+   ```
+
+6. **`supabase/migrations/20261128010000_task_all_day.sql`** (K10): adds `tasks.all_day` (boolean, default false) and marks the all-day events imported before it existed (an "All day" note on the 09:00 placeholder time). Until it runs, the app reads the "All day" note instead. Check it (expect 1 row, then 0):
+   ```sql
+   select column_name from information_schema.columns where table_name = 'tasks' and column_name = 'all_day';
+   select count(*) from tasks where notes ~ '^All day( |$)' and time = '09:00' and not all_day;
+   ```

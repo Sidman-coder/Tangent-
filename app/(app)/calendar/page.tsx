@@ -44,6 +44,7 @@ import TaskTip from "@/components/calendar/TaskTip";
 import CalendarRail from "@/components/calendar/CalendarRail";
 import TaskTitle from "@/components/ui/TaskTitle";
 import Skeleton from "@/components/ui/Skeleton";
+import LoadError from "@/components/ui/LoadError";
 import Toast, { ToastPortal } from "@/components/ui/Toast";
 
 type CalView = "week" | "month" | "agenda";
@@ -121,7 +122,7 @@ type DayChatMessage = {
 };
 
 export default function CalendarPage() {
-  const { state, refresh } = useAppState();
+  const { state, refresh, error: loadError } = useAppState();
   const now = wallClockNow(useUserTimezone());
   const todayYmd = toYMD(now);
   const firstDay = state?.user.weekStart ?? 0;
@@ -580,6 +581,8 @@ export default function CalendarPage() {
         setAddModalDate(dateParam);
         setAddModalTime(params.get("time") ?? undefined);
         setShowAddModal(true);
+        // As "Add task for this day" does: the day panel's scrim would cover the form (B15).
+        setSelectedDay(null);
       }
       window.history.replaceState(null, "", "/calendar");
     }
@@ -660,7 +663,7 @@ export default function CalendarPage() {
           </div>
         </header>
 
-      {!state && <Skeleton rows={4} label="Loading your calendar" />}
+      {!state && (loadError ? <LoadError onRetry={() => void refresh()} /> : <Skeleton rows={4} label="Loading your calendar" />)}
       {state && view !== "agenda" && onScreen.length === 0 && (
         <p className="cal-empty-line">
           Nothing on the calendar {view === "week" ? "this week" : "this month"}.
@@ -907,7 +910,7 @@ export default function CalendarPage() {
                             type="button"
                             className="ui-task-check"
                             aria-pressed={t.completed}
-                            aria-label={t.completed ? `Not done: ${t.title}` : `Done: ${t.title}`}
+                            aria-label={`Done: ${t.title}`}
                             onClick={() => void toggleTask(t.id)}
                           >
                             {t.completed && <Check size={12} strokeWidth={2.8} aria-hidden="true" />}

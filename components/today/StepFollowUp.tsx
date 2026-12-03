@@ -95,9 +95,18 @@ export default function StepFollowUp({ followUp, onWhyNot, onClose }: Props) {
     ? {}
     : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.22, ease: [0.2, 0.8, 0.2, 1] as const } };
 
+  // B20: Escape skips the card, like its Skip; focus starts inside it, so a keyboard
+  // student isn't held there and the card stops covering the page.
+  const onEscape = (e: React.KeyboardEvent) => {
+    if (e.key !== "Escape") return;
+    e.stopPropagation();
+    if (followUp.kind === "why_not") onWhyNot(followUp.task, null);
+    else onClose();
+  };
+
   if (followUp.kind === "why_not") {
     return (
-      <m.div className="step-follow" role="dialog" aria-label="Why not today?" {...motionProps}>
+      <m.div className="step-follow" role="dialog" aria-label="Why not today?" onKeyDown={onEscape} {...motionProps}>
         <div className="step-follow-head">
           <p>What&apos;s getting in the way of “{followUp.task.title}”?</p>
           <button type="button" className="step-follow-x" onClick={() => onWhyNot(followUp.task, null)} aria-label="Skip">
@@ -118,7 +127,7 @@ export default function StepFollowUp({ followUp, onWhyNot, onClose }: Props) {
 
   if (saved) {
     return (
-      <m.div className="step-follow" role="status" aria-live="polite" {...motionProps}>
+      <m.div className="step-follow" role="status" aria-live="polite" onKeyDown={onEscape} {...motionProps}>
         <div className="step-follow-head">
           <p className="step-follow-saved">
             <CircleCheck size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -135,7 +144,7 @@ export default function StepFollowUp({ followUp, onWhyNot, onClose }: Props) {
   }
 
   return (
-    <m.div className="step-follow" role="dialog" aria-label="How did it go?" {...motionProps}>
+    <m.div className="step-follow" role="dialog" aria-label="How did it go?" onKeyDown={onEscape} {...motionProps}>
       <div className="step-follow-head">
         <p>How did “{followUp.task.title}” go?</p>
         <button type="button" className="step-follow-x" onClick={onClose} aria-label="Skip">

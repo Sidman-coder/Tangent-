@@ -12,6 +12,7 @@
 
 import { CAL_OTHER, CAL_SCHOOL } from "./calendars";
 import { formatTime12 } from "./dates";
+import { noSchoolDay } from "./holidays";
 import type { SchoolHours } from "./onboarding";
 import { schoolEndFromNotes } from "./schedule-slots";
 import { addDaysYMD, weekdayOf } from "./time";
@@ -296,6 +297,8 @@ export function commitmentTasks(list: Commitment[], today: string, stamp: string
       const parentId = seriesIdFor(stamp, index, blockIndex, c);
       const school = c.kind === "school";
       for (const date of blockDates(c.repeat, block, today, endDate)) {
+        // Bug bash K18: no School block on Thanksgiving or over winter break.
+        if (school && noSchoolDay(date)) continue;
         out.push({
           title: c.name,
           date,

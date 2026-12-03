@@ -6,7 +6,7 @@
 // where the date changes). "Not today" only shows for a step that is today.
 
 import { openTask } from "@/components/TaskDetail";
-import { formatTime12 } from "@/lib/dates";
+import { formatTime12, isAllDayTask } from "@/lib/dates";
 import { noteParts } from "@/lib/note-parts";
 import { seriesColor, taskSeries } from "@/lib/task-colors";
 import { formatTaskDay } from "@/lib/task-when";
@@ -31,7 +31,7 @@ export function whyOf(task: Pick<Task, "notes">): string | null {
 
 export default function NextUpCard({ task, plans, now, today, timezone, busy, onDone, onNotToday }: Props) {
   const project = task.planId ? plans.find((p) => p.id === task.planId)?.title ?? null : null;
-  const time = task.time && task.time !== "23:59" ? formatTime12(task.time) : null;
+  const time = isAllDayTask(task) ? "All day" : task.time && task.time !== "23:59" ? formatTime12(task.time) : null;
   const when = [formatTaskDay(task.date, now, timezone), time].filter(Boolean).join(" · ");
   const why = whyOf(task);
   return (

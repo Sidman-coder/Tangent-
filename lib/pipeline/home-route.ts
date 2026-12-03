@@ -25,7 +25,7 @@ export type HomeKind = "answer" | "extend" | "grill" | "plan" | "add" | "action"
 /** `action` carries the parsed bulk action (lib/pipeline/bulk-action.ts). */
 export type HomeRoute = { kind: HomeKind; projectId: string | null; action?: BulkAction };
 
-type Project = { id: string; title: string };
+type Project = { id: string; title: string; aliases?: readonly string[] };
 
 const GRILL = /\b(?:grill me|quiz me|interview me|ask me (?:some |a few |more |any )?questions|question me)\b/i;
 
@@ -43,6 +43,17 @@ const POINTS_AT_PROJECT = /\b(?:my|this|the|that) (?:project|plan|goal|tangent)\
 /** A when: a capture or an edit, not a talk. */
 const WHEN =
   /\b(?:today|tonight|tomorrow|tmrw|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|next week|this week(?:end)?|at \d|\d{1,2}(?::\d\d)?\s*(?:am|pm)|every (?:day|week|mon|tue|wed|thu|fri|sat|sun))\b/i;
+
+/** Bug bash K16: talk, not a thing to do ("I think we should focus on getting
+ *  this done" was saved as a task). An opinion, a feeling or a reply. */
+const CHAT =
+  /^(?:(?:i|we) (?:think|feel|guess|believe|wonder)\b|i'?m (?:not sure|so|really|kinda|kind of|just|feeling|tired|stressed|confused|lost|behind|worried)\b|i am (?:not sure|so|really|tired|stressed|confused|worried)\b|i (?:don'?t|do not) know\b|idk\b|honestly\b|maybe we\b|ok(?:ay)?\b|sounds good\b|that (?:makes sense|works|sounds|is|'s)\b|makes sense\b|thanks?\b|thank you\b|cool\b|nice\b|great\b|got it\b|yeah\b|yep\b|sure\b|no worries\b|lol\b|hmm+\b|let'?s focus\b|we should\b)/i;
+/** A command word or a clock time keeps it a capture: "ok add chem quiz friday". */
+const CAPTURE_SIGNAL = /\b(?:add|schedule|remind me|put|move|book|due)\b|\b\d{1,2}(?::\d\d)?\s*(?:am|pm)\b|\bat \d/i;
+
+export function isChatSentence(s: string): boolean {
+  return CHAT.test(s) && !CAPTURE_SIGNAL.test(s);
+}
 
 function tidy(text: string): string {
   return text.trim().replace(/\s+/g, " ");
@@ -76,6 +87,7 @@ export function homeRoute(text: string, projects: readonly Project[], scoped: st
   const projectId = project?.id ?? null;
 
   if (GRILL.test(s)) return { kind: "grill", projectId };
+  if (isChatSentence(s)) return { kind: "answer", projectId };
 
   const question = isQuestion(s);
   // "Can you add…", "what's due…": commands that read like questions.

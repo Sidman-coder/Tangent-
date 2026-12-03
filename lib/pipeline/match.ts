@@ -15,6 +15,8 @@
 // Decision: "sure" → that plan is the target; "unsure" → ask with tap buttons
 // (the pending question, A1); "none" → a new plan.
 
+import { stemWord } from "../project-match";
+
 /** Every threshold in one place. Scores run 0–1. */
 export const MATCH_THRESHOLDS = {
   /** Sure: the top plan scores at least this… */
@@ -160,6 +162,9 @@ function wordScore(m: string, t: string): { score: number; sound: boolean } {
   if (m === t) return { score: 1, sound: false };
   // Plural or not ("checkpoint" = "checkpoints").
   if (m.length >= T.minFuzzyLength && (m === `${t}s` || t === `${m}s`)) return { score: 1, sound: false };
+  // Bug bash K20: "dancing" and "dances" are "Dance"; "insta" starts "Instagram".
+  if (m.length >= 4 && t.length >= 4 && stemWord(m) === stemWord(t)) return { score: 1, sound: false };
+  if (m.length >= 4 && t.length > m.length && t.startsWith(m)) return { score: 1, sound: false };
   if (m.length < T.minFuzzyLength || t.length < T.minFuzzyLength) return { score: 0, sound: false };
   const jw = jaroWinkler(m, t);
   if (jw >= T.fuzzyWord) return { score: jw, sound: false };

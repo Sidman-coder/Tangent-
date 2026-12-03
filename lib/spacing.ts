@@ -21,8 +21,9 @@ import {
   spreadSessions,
   suggestRelief,
 } from "@/lib/load";
-import { addDaysYMD, localNow } from "@/lib/time";
+import { beforeDeadline, localNow } from "@/lib/time";
 import type { AvoidWindow } from "@/lib/avoid-times";
+import { fallbackOpenTime } from "@/lib/schedule-slots";
 import type { Task } from "@/lib/types";
 import { getContextSlots } from "@/lib/context/store";
 import { preferredWindows } from "@/lib/context/flow";
@@ -94,16 +95,21 @@ export async function placeNewTask(input: {
     const over = dayLoad(tasks, date) + (minutes ?? 45) > capacityOn(date, cap);
     return {
       date,
-      time: placed?.time ?? "16:00",
+      // Bug bash K21: a full day gets its first free slot, not 4:00 PM on top of it.
+      time: placed?.time ?? fallbackOpenTime(tasks, date, date === now.date ? now.minutes + 60 : 0, minutes ?? 45, rules) ?? "16:00",
       note: over ? `Heads up: ${dayName(date)} is now over your usual load.` : undefined,
     };
   }
 
   const deadline = input.deadline && YMD.test(input.deadline) ? input.deadline : null;
-  // Work for something due on a day is done before that day.
-  const latest = deadline && deadline > now.date ? addDaysYMD(deadline, -1) : undefined;
+  // Work for something due on a day is done before that day, even when no
+  // slot fits (bug bash K7: the fallback was tomorrow, the test day itself).
+  const { latest, fallback } = beforeDeadline(now.date, deadline);
   return (
-    placeTask(tasks, { now, cap, minutes, latest, rules }) ?? { date: addDaysYMD(now.date, 1), time: "16:00" }
+    placeTask(tasks, { now, cap, minutes, latest, rules }) ?? {
+      date: fallback,
+      time: fallbackOpenTime(tasks, fallback, fallback === now.date ? now.minutes + 60 : 0, minutes ?? 45, rules) ?? "16:00",
+    }
   );
 }
 
@@ -125,10 +131,12 @@ export async function spreadPlanDates(
   dates: string[],
   projectId?: string | null,
   /** Round 6: typed busy times, and the last day a session may use (before a deadline). */
-  limits: { avoid?: readonly AvoidWindow[]; lastDate?: string } = {}
+  limits: { avoid?: readonly AvoidWindow[]; lastDate?: string; windows?: { start: number; end: number }[] | null } = {}
 ): Promise<{ date: string; time: string; note?: string }[]> {
   const [tasks, { cap }, now, base] = await Promise.all([getAllTasks(), studentCapacity(), studentNow(), studentRules()]);
-  const rules = limits.avoid?.length ? { ...base, avoid: limits.avoid } : base;
+  let rules = limits.avoid?.length ? { ...base, avoid: limits.avoid } : base;
+  // Round 7 Phase 4: the hours the student just said work beat saved or observed ones.
+  if (limits.windows?.length) rules = { ...rules, preferredWindows: limits.windows };
   return spreadSessions(tasks, dates, { now, cap, rules, projectId, lastDate: limits.lastDate });
 }
 

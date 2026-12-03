@@ -120,6 +120,13 @@ void (import("./bulk-action") as Promise<typeof import("./bulk-action")>).then((
     assert.equal(none.kind, "empty");
   });
 
+  test("K9: a Canvas due date stays put in a bulk move, now that its work reads as a Goal step", () => {
+    const tasks = [task("a", TODAY), task("e", TODAY, { source: "canvas", commitment: "flexible", time: "23:59" })];
+    const r = planBulk({ kind: "move", scope: "today", to: { kind: "tomorrow" } }, { tasks, plans: [], chatCount: 0, today: TODAY });
+    assert.ok(r.kind === "confirm");
+    if (r.kind === "confirm") assert.deepEqual(r.moves, [{ taskId: "a", date: "2026-11-14" }]);
+  });
+
   test("1.6 move all: open tasks only, fixed events stay, dates are exact", () => {
     const tasks = [
       task("a", TODAY),

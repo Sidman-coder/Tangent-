@@ -42,3 +42,11 @@ export function stepTitle(text: string, max = 60): string {
   const words = space >= max * 0.6 ? cut.slice(0, space) : cut;
   return `${words.replace(/[\s,;:.–-]+$/, "")}…`;
 }
+
+/** What an activity with no detail says. "It'll ask before suggesting
+ *  anything" only while nothing has been suggested under it (bug bash B31). */
+export function unknownWorkNote(ideaCount: number): string {
+  return ideaCount > 0
+    ? "Tangent doesn't know what this is yet."
+    : "Tangent doesn't know what this is yet. It'll ask before suggesting anything.";
+}

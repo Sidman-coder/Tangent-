@@ -26,15 +26,26 @@ export function busyLines(tasks: readonly Task[], from: string, to: string, max 
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
     .slice(0, max)
     .map((t) => {
-      const end = schoolEndFromNotes(t.notes);
-      const when = isAllDayTask(t) ? "all day" : `${formatTime12(t.time)}${end !== null ? `–${clock(end)}` : ""}`;
-      return `- ${t.date} (${weekday(t.date)}) ${when}: ${t.title}`;
+      return `- ${t.date} (${weekday(t.date)}) ${busyWhen(t)}: ${t.title}`;
     });
+}
+
+/** Bug bash K4: the one busy paragraph every AI prompt gets (the context
+ *  pack, the daily brief, the voice agent), so none plans over practice. */
+export function busyText(tasks: readonly Task[], from: string, to: string): string {
+  const lines = busyLines(tasks, from, to);
+  return lines.length ? ["ALREADY BUSY (commitments, not work; never plan over these):", ...lines].join("\n") : "";
+}
+
+/** "5:00 PM–7:00 PM", or "all day": when a busy block holds the student. */
+export function busyWhen(t: Task): string {
+  const end = schoolEndFromNotes(t.notes);
+  return isAllDayTask(t) ? "all day" : `${formatTime12(t.time)}${end !== null ? `–${clock(end)}` : ""}`;
 }
 
 /** How a task's time reads to the model: all-day events aren't at 9:00, and
  *  11:59 PM is a due time, not a time anything happens. */
-export function timeForModel(t: Pick<Task, "time" | "notes">): string {
+export function timeForModel(t: Pick<Task, "time" | "notes" | "allDay">): string {
   if (isAllDayTask(t)) return " (all day)";
   return t.time && t.time !== "23:59" ? ` ${t.time}` : "";
 }

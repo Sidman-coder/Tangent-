@@ -62,7 +62,10 @@ export const POST = withUser(async (req: Request) => {
     },
     { format: { type: "json_schema", schema: SCHEMA } }
   );
-  if (!result.ok) return NextResponse.json({ ok: false, error: "Couldn't shorten titles" }, { status: 502 });
+  // B34: labels are a background nicety the student never asked for, so a
+  // failure answers 200 with none (the page keeps the full titles), not a 502
+  // that logs a console error on every Calendar visit.
+  if (!result.ok) return NextResponse.json({ ok: false, error: "Couldn't shorten titles", labels: {} });
 
   const labels: Record<string, string> = {};
   try {
@@ -73,7 +76,7 @@ export const POST = withUser(async (req: Request) => {
       if (known.has(l.id) && label && label.length <= 30) labels[l.id] = label;
     }
   } catch {
-    return NextResponse.json({ ok: false, error: "Couldn't read the labels" }, { status: 502 });
+    return NextResponse.json({ ok: false, error: "Couldn't read the labels", labels: {} });
   }
   return NextResponse.json({ ok: true, labels });
 });

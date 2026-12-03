@@ -18,11 +18,17 @@
 // wherever they're typed.
 
 import { GOAL_CUE, HOWTO_DO } from "../ask-route";
+import { isGoalMessage } from "./goal-talk";
 import { homeRoute, projectFor, type HomeRoute } from "./home-route";
 import { isPlanningRequest } from "./planning-intent";
 import { isProgressReport } from "../progress-report";
 
 export type TalkScope = "home" | "capture" | "task" | "project" | "rail" | "palette";
+/** Bug bash B28: "What did you mean?" needs its three taps; a step's and the
+ *  calendar's ask box (components/chat/InlineAsk.tsx) can't show them. */
+export function showsIntentTaps(scope: string | undefined): boolean {
+  return scope !== "task" && scope !== "rail";
+}
 export type TalkKind = "action" | "add" | "answer" | "extend" | "grill" | "plan" | "report";
 
 export type TalkRoute = {
@@ -47,6 +53,9 @@ export type TalkOptions = {
 /** Words that ask for a plan or a schedule outright. */
 export const EXPLICIT_PLAN =
   /\b(?:plan (?:it|this|that)(?: (?:out|for me|into my (?:calendar|week)))?|plan (?:out )?my\b|(?:put|add|get) (?:it|this|that|these|them) (?:on|in|into|to) my (?:calendar|schedule|week)|(?:make|build|create|give|draw up|write)(?: me)? (?:a |an |my )?(?:study )?(?:schedule|plan|timetable|calendar)\b|schedule (?:it|this|that|them|these)\b|map (?:it |this |that )?out\b|map out\b|turn (?:it|this|that) into (?:a )?(?:plan|schedule|steps))/i;
+
+/** "Plan: <goal>": what "Start this" on a Tangent sends (lib/tangent-start.ts). */
+const PLAN_LABEL = /^plan\s*:\s*\S/i;
 
 /** "Plan the next round of…", "add more steps to…": explicit for a project. */
 const EXTEND_EXPLICIT =
@@ -96,13 +105,18 @@ export function routeMessage(text: string, opts: TalkOptions = {}): TalkRoute {
 
   if (opts.planThis) return { kind: projectId ? "extend" : "plan", projectId, schedulable: false };
 
-  if (EXPLICIT_PLAN.test(s)) return { kind: projectId ? "extend" : "plan", projectId, schedulable: false };
+  if (EXPLICIT_PLAN.test(s) || PLAN_LABEL.test(s)) return { kind: projectId ? "extend" : "plan", projectId, schedulable: false };
 
   // Overnight 2 (Jordan sim): a report on a step is never new work.
   if (isProgressReport(s)) return { kind: "report", projectId, schedulable: false };
 
   const schedulable = isPlanningRequest(s) || GOAL_CUE.test(s) || GOAL_TALK.test(s) || HOWTO_DO.test(s);
   if (base.kind === "add" && GOAL_TALK.test(s)) return { kind: "answer", projectId, schedulable: true };
+  // Round 7b FIX 1: a goal, a project or a test with no day talks first, with
+  // the plan offer. "I have a Calculus BC test" was saved for today.
+  if ((base.kind === "add" || base.kind === "answer") && isGoalMessage(s)) {
+    return { kind: "answer", projectId, schedulable: true };
+  }
   switch (base.kind) {
     case "plan":
       // A goal, not yet a request to plan it: talk first.

@@ -236,7 +236,38 @@ void Promise.all([
     const tue = { date: "2026-11-24", time: "15:30", blocks: [{ label: "school", start: H(8), end: H(15) }] };
     const stale = "A concrete scene beats a list; this fits inside your Wed 4-9pm shift as a short pre-planning session.";
     assert.ok(guard.claimCheck(stale, tue));
-    assert.equal(guard.finalReason(stale, tue, true), "Starts after school ends (3:00 PM).");
+    // Round 7 Phase 4 (D58): only the stale clause goes; the purpose stays.
+    assert.equal(guard.finalReason(stale, tue, true), "A concrete scene beats a list. Starts after school ends (3:00 PM).");
+    assert.equal(
+      guard.placementReason({ date: "2026-12-02", time: "19:00", blocks: [], deadline: { date: "2027-04-18", label: "your 5k" } }),
+      "Open time on Wednesday at 7:00 PM.",
+      "a far deadline's day count says nothing"
+    );
+    // Round 7 loop 4 (D65): the planner swapped the brief's steps 4 and 5 (calc,
+    // after-3), and wrote a step the brief never had (wedding, after-3).
+    const calcBrief = ["Build a convergence test decision chart", "Drill 10 series: pick the test", "Solve 6 mixed convergence problems", "Review Taylor and polar problems", "Redo missed series from your log"].map((what) => ({ what }));
+    const calcTasks = ["Build convergence test decision chart", "Drill 10 series by choosing tests", "Solve 6 mixed convergence problems", "Solve 10 mixed series problems", "Retry Taylor and polar problems"];
+    assert.deepEqual(guard.alignSteps(calcTasks, calcBrief), [0, 1, 2, 4, 3]);
+    const wedBrief = [
+      { what: "List 8 outdoor venues within an hour", youll_have: "a list of 8 park and garden venues with distances" },
+      { what: "Email 5 venues about June 13", youll_have: "5 inquiries sent asking date, price and capacity" },
+      { what: "Agree must-do list with Maya and Mom", youll_have: "a shared list of tasks with your three names on them" },
+      { what: "Pick the bridal shower format", youll_have: "a chosen shower style" },
+    ];
+    const wedTasks = ["List eight outdoor venues nearby", "Email five venues about June 13", "Compare venue replies and pick favorites", "Choose the bridal shower format"];
+    assert.deepEqual(guard.alignSteps(wedTasks, wedBrief), [0, 1, null, 3]);
+    assert.deepEqual(guard.alignSteps(["Practice", "Review"], [{ what: "Run 10 min" }, { what: "Stretch" }]), [null, null], "no shared words: none borrowed");
+    assert.deepEqual(guard.alignSteps(["Learn G chord", "Learn G and C chords"], [{ what: "Learn G chord" }, { what: "Learn G and C chords" }]), [0, 1]);
+    // Round 7 loop 3 (D64): nothing true left but the slot: the plain why stays (Round 7b FIX 4: never the step said again).
+    const slotOnly = guard.finalReason("Thursday after school is open.", { date: "2026-12-03", time: "19:00", blocks: [], deadline: null }, true, "One step toward your goal: a 5 on AP Calculus BC.");
+    assert.equal(slotOnly, "One step toward your goal: a 5 on AP Calculus BC.");
+    // Round 7b FIX 4: the placed day is what counts ("Sat, Dec 5 is free" on a Sunday step, Round 7 live).
+    const sunday = { date: "2026-12-06", time: "09:30", blocks: [], deadline: null };
+    assert.ok(guard.claimCheck("Sat, Dec 5 is free on your calendar", sunday));
+    assert.equal(guard.claimCheck("Sun, Dec 6 is free on your calendar", sunday), null);
+    assert.ok(guard.claimCheck("Because Saturday is wide open, this is the long one.", sunday));
+    assert.ok(guard.claimCheck("Today is free, so start here.", { ...sunday, today: "2026-12-03" }));
+    assert.equal(guard.claimCheck("Saturday and Sunday are free, so this is the long one.", sunday), null);
     const topical = "You said equilibrium and Ksp are your weakest areas, so this targets equilibrium first.";
     assert.equal(guard.finalReason(topical, tue, true), topical);
     assert.equal(

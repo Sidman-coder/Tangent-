@@ -1,0 +1,726 @@
+{
+  "$comment": "Round 7 discovery (lib/conversation/discovery.ts). Question budgets by goal size and, per domain, the slots that must be known (filled, skipped or assumable) before planning. Slot order is the asking order: what and logistics, then constraints, then personal fit, then why and success. Round 7b: q is the question code asks for a slot when a big goal's model call has none left (lib/conversation/big-goal.ts); a hint with + needs all its words (\"start+club\").",
+  "sizes": {
+    "small": {
+      "min": 0,
+      "max": 2
+    },
+    "medium": {
+      "min": 3,
+      "max": 6
+    },
+    "big": {
+      "min": 6,
+      "max": 12
+    }
+  },
+  "perMessage": 2,
+  "minConfidence": 0.7,
+  "sizeHints": {
+    "big": [
+      "wedding",
+      "science fair",
+      "sat",
+      "marathon",
+      "college application",
+      "common app",
+      "quinceañera",
+      "quinceanera",
+      "act prep",
+      "act test",
+      "the act",
+      "start+club",
+      "starting+club",
+      "found+club",
+      "start+business",
+      "starting+business",
+      "own business",
+      "small business",
+      "business idea",
+      "startup",
+      "college app",
+      "college apps",
+      "college applications",
+      "applying to college",
+      "apply to college",
+      "applying to colleges",
+      "apply to colleges"
+    ],
+    "small": [
+      "quiz",
+      "worksheet",
+      "homework",
+      "quick",
+      "tonight",
+      "tomorrow",
+      "one assignment",
+      "short essay"
+    ]
+  },
+  "brief": {
+    "$comment": "Phase 2 domain briefs (lib/conversation/domain-brief.ts). Web search only in the planning flow, at most maxSearches per goal, topic only, skipped when the student's spend today is over skipSearchAboveUsd.",
+    "searchEnabled": true,
+    "maxSearches": 2,
+    "skipSearchAboveUsd": 0.3,
+    "ttlHours": {
+      "knowledge": 168,
+      "web": 24
+    }
+  },
+  "domains": {
+    "exam": {
+      "match": [
+        "test",
+        "exam",
+        "quiz",
+        "final",
+        "midterm",
+        "sat",
+        "act",
+        "ap ",
+        "calc",
+        "chem",
+        "bio",
+        "physics",
+        "history",
+        "essay",
+        "study"
+      ],
+      "slots": [
+        {
+          "key": "date",
+          "stage": "logistics",
+          "must": true,
+          "ask": "when the test is",
+          "kind": "open",
+          "q": "When is the test?"
+        },
+        {
+          "key": "scope",
+          "stage": "logistics",
+          "must": true,
+          "ask": "which units or topics it covers",
+          "kind": "choice+other",
+          "q": "Which units or topics does it cover?"
+        },
+        {
+          "key": "level",
+          "stage": "constraints",
+          "must": true,
+          "ask": "where they stand now, and which part feels weakest (a unit, a section, a question type)",
+          "kind": "choice",
+          "q": "Which part feels weakest right now?"
+        },
+        {
+          "key": "time",
+          "stage": "constraints",
+          "must": true,
+          "ask": "how much time a day they can give, and which days are already taken (practice, work, clubs)",
+          "kind": "open",
+          "q": "How much time a day can you give it, and which days are already taken?"
+        },
+        {
+          "key": "materials",
+          "stage": "constraints",
+          "must": false,
+          "ask": "what they have to study from (review packet, book, notes, Quizlet, past tests)",
+          "kind": "choice+other",
+          "q": "What do you have to study from?"
+        },
+        {
+          "key": "style",
+          "stage": "fit",
+          "must": false,
+          "ask": "how they study best (practice problems, videos, flashcards, explaining it)",
+          "kind": "choice+other",
+          "q": "How do you study best?"
+        },
+        {
+          "key": "target",
+          "stage": "why",
+          "must": false,
+          "ask": "what score or result they want",
+          "kind": "choice+other",
+          "q": "What score would you be happy with?"
+        }
+      ]
+    },
+    "creator": {
+      "match": [
+        "instagram",
+        "tiktok",
+        "youtube",
+        "channel",
+        "followers",
+        "content",
+        "posts",
+        "podcast",
+        "blog",
+        "brand"
+      ],
+      "slots": [
+        {
+          "key": "niche",
+          "stage": "logistics",
+          "must": true,
+          "ask": "what the account is about",
+          "kind": "open",
+          "q": "What's the account about?"
+        },
+        {
+          "key": "start",
+          "stage": "logistics",
+          "must": false,
+          "ask": "where the account is now (new, a few posts, some followers)",
+          "kind": "choice",
+          "q": "Where is the account now?"
+        },
+        {
+          "key": "time",
+          "stage": "constraints",
+          "must": true,
+          "ask": "how much time a week they have",
+          "kind": "choice",
+          "q": "How much time a week do you have for it?"
+        },
+        {
+          "key": "camera",
+          "stage": "fit",
+          "must": true,
+          "ask": "how they feel about being on camera",
+          "kind": "choice",
+          "q": "How do you feel about being on camera?"
+        },
+        {
+          "key": "why",
+          "stage": "why",
+          "must": true,
+          "ask": "what they want the account to do for them (an audience, commissions, a portfolio, just fun)",
+          "kind": "choice+other",
+          "q": "What do you want the account to do for you?"
+        }
+      ]
+    },
+    "event": {
+      "match": [
+        "wedding",
+        "party",
+        "birthday",
+        "trip",
+        "event",
+        "prom",
+        "quinceañera",
+        "quinceanera",
+        "reunion",
+        "fundraiser",
+        "sleepover",
+        "celebration"
+      ],
+      "slots": [
+        {
+          "key": "date",
+          "stage": "logistics",
+          "must": true,
+          "ask": "the date",
+          "kind": "open",
+          "q": "What's the date?"
+        },
+        {
+          "key": "role",
+          "stage": "logistics",
+          "must": true,
+          "ask": "their role in it (guest, helping, in charge)",
+          "kind": "choice",
+          "q": "What's your part in it?"
+        },
+        {
+          "key": "venue",
+          "stage": "logistics",
+          "must": false,
+          "ask": "where it is and how they get there",
+          "kind": "open",
+          "q": "Where is it, or is that still open?"
+        },
+        {
+          "key": "tasks",
+          "stage": "logistics",
+          "must": true,
+          "ask": "what they're responsible for",
+          "kind": "choice+other",
+          "q": "What are you responsible for?"
+        },
+        {
+          "key": "budget",
+          "stage": "constraints",
+          "must": false,
+          "ask": "the budget for what they're buying",
+          "kind": "choice",
+          "q": "Is there a budget for what you're buying?"
+        },
+        {
+          "key": "week",
+          "stage": "constraints",
+          "must": true,
+          "ask": "which days each week are already taken (practice, work, clubs) and when they're usually free",
+          "kind": "open",
+          "q": "Which days each week are already taken, and when are you usually free?"
+        },
+        {
+          "key": "people",
+          "stage": "fit",
+          "must": true,
+          "ask": "who they're doing it with or for, and who they need to coordinate with",
+          "kind": "open",
+          "q": "Who are you doing this with, and who do you need to check with?"
+        },
+        {
+          "key": "gift",
+          "stage": "fit",
+          "must": false,
+          "ask": "a gift, speech or anything personal they want to bring",
+          "kind": "choice+other",
+          "q": "Is there a gift, speech or anything personal you want to bring?"
+        },
+        {
+          "key": "why",
+          "stage": "why",
+          "must": false,
+          "ask": "what would make it feel like it went well",
+          "kind": "open",
+          "q": "What would make the day feel like it went well?"
+        }
+      ]
+    },
+    "business": {
+      "match": [
+        "business",
+        "startup",
+        "start a business",
+        "start up",
+        "side hustle",
+        "etsy",
+        "sell",
+        "selling",
+        "shop"
+      ],
+      "slots": [
+        {
+          "key": "what",
+          "stage": "logistics",
+          "must": true,
+          "ask": "what they want to sell or offer",
+          "kind": "open",
+          "q": "What do you want to sell or offer?"
+        },
+        {
+          "key": "who",
+          "stage": "logistics",
+          "must": true,
+          "ask": "who would buy it",
+          "kind": "open",
+          "q": "Who would buy it?"
+        },
+        {
+          "key": "stage",
+          "stage": "logistics",
+          "must": true,
+          "ask": "where it is now (an idea, a first version, some sales)",
+          "kind": "choice",
+          "q": "Where is it now: an idea, a first version, or some sales?"
+        },
+        {
+          "key": "date",
+          "stage": "logistics",
+          "must": false,
+          "ask": "when they want to be open or make a first sale",
+          "kind": "open",
+          "q": "When do you want to make your first sale?"
+        },
+        {
+          "key": "money",
+          "stage": "constraints",
+          "must": true,
+          "ask": "what they can spend to start",
+          "kind": "choice",
+          "q": "How much can you spend to get started?"
+        },
+        {
+          "key": "time",
+          "stage": "constraints",
+          "must": true,
+          "ask": "how much time a week they have, and which days are taken",
+          "kind": "open",
+          "q": "How much time a week do you have, and which days are taken?"
+        },
+        {
+          "key": "people",
+          "stage": "fit",
+          "must": false,
+          "ask": "whether anyone is doing it with them or a parent is helping",
+          "kind": "open",
+          "q": "Is anyone doing this with you?"
+        },
+        {
+          "key": "fit",
+          "stage": "fit",
+          "must": false,
+          "ask": "how they feel about selling and talking to customers",
+          "kind": "choice",
+          "q": "How do you feel about selling and talking to customers?"
+        },
+        {
+          "key": "why",
+          "stage": "why",
+          "must": false,
+          "ask": "what they want it to do for them",
+          "kind": "open",
+          "q": "What do you want it to do for you?"
+        }
+      ]
+    },
+    "college": {
+      "match": [
+        "college",
+        "colleges",
+        "college app",
+        "college apps",
+        "college application",
+        "college applications",
+        "common app",
+        "personal statement",
+        "applying to college",
+        "supplements"
+      ],
+      "slots": [
+        {
+          "key": "schools",
+          "stage": "logistics",
+          "must": true,
+          "ask": "which schools are on their list, or how far along the list is",
+          "kind": "open",
+          "q": "Which schools are on your list so far?"
+        },
+        {
+          "key": "date",
+          "stage": "logistics",
+          "must": true,
+          "ask": "the first deadline (early or regular)",
+          "kind": "open",
+          "q": "When is your first deadline?"
+        },
+        {
+          "key": "done",
+          "stage": "logistics",
+          "must": true,
+          "ask": "what's already done (essays, recommendations, forms)",
+          "kind": "choice+other",
+          "q": "What's already done, and what's left?"
+        },
+        {
+          "key": "time",
+          "stage": "constraints",
+          "must": true,
+          "ask": "how much time a week they have, and which days are taken",
+          "kind": "open",
+          "q": "How much time a week do you have, and which days are taken?"
+        },
+        {
+          "key": "people",
+          "stage": "constraints",
+          "must": false,
+          "ask": "who is writing recommendations or reading drafts",
+          "kind": "open",
+          "q": "Who's writing your recommendations or reading your drafts?"
+        },
+        {
+          "key": "aid",
+          "stage": "constraints",
+          "must": false,
+          "ask": "whether financial aid or scholarships matter",
+          "kind": "choice",
+          "q": "Do you also need financial aid or scholarship forms?"
+        },
+        {
+          "key": "fit",
+          "stage": "fit",
+          "must": false,
+          "ask": "which part they dread most",
+          "kind": "choice+other",
+          "q": "Which part do you dread most?"
+        },
+        {
+          "key": "why",
+          "stage": "why",
+          "must": false,
+          "ask": "what they want schools to see in them",
+          "kind": "open",
+          "q": "What do you want schools to see in you?"
+        }
+      ]
+    },
+    "club": {
+      "match": [
+        "club",
+        "team",
+        "robotics",
+        "debate",
+        "model un",
+        "mun",
+        "student council",
+        "start a",
+        "president",
+        "captain"
+      ],
+      "slots": [
+        {
+          "key": "stage",
+          "stage": "logistics",
+          "must": true,
+          "ask": "whether they're starting it, joining it or running it",
+          "kind": "choice",
+          "q": "Are you starting it, joining it or running it?"
+        },
+        {
+          "key": "rules",
+          "stage": "logistics",
+          "must": false,
+          "ask": "what the school needs (advisor, form, members)",
+          "kind": "choice+other",
+          "q": "What does your school need before it's official?"
+        },
+        {
+          "key": "people",
+          "stage": "constraints",
+          "must": true,
+          "ask": "who's in it with them so far",
+          "kind": "open",
+          "q": "Who's in it with you so far?"
+        },
+        {
+          "key": "time",
+          "stage": "constraints",
+          "must": false,
+          "ask": "how much time a week they have",
+          "kind": "choice",
+          "q": "How much time a week do you have for it?"
+        },
+        {
+          "key": "money",
+          "stage": "constraints",
+          "must": false,
+          "ask": "whether it needs money or a room, and where that comes from",
+          "kind": "open",
+          "q": "Does it need money or a room, and where would that come from?"
+        },
+        {
+          "key": "fit",
+          "stage": "fit",
+          "must": false,
+          "ask": "how they feel about recruiting and leading",
+          "kind": "choice",
+          "q": "How do you feel about recruiting and leading?"
+        },
+        {
+          "key": "why",
+          "stage": "why",
+          "must": false,
+          "ask": "what success looks like by the end of the year",
+          "kind": "open",
+          "q": "What would success look like by the end of the year?"
+        }
+      ]
+    },
+    "build": {
+      "match": [
+        "robot",
+        "build",
+        "science fair",
+        "app",
+        "website",
+        "game",
+        "project",
+        "make a",
+        "code",
+        "arduino",
+        "raspberry"
+      ],
+      "slots": [
+        {
+          "key": "what",
+          "stage": "logistics",
+          "must": true,
+          "ask": "what they want to build",
+          "kind": "open",
+          "q": "What do you want to build?"
+        },
+        {
+          "key": "date",
+          "stage": "logistics",
+          "must": true,
+          "ask": "the deadline",
+          "kind": "open",
+          "q": "When is it due?"
+        },
+        {
+          "key": "skills",
+          "stage": "constraints",
+          "must": true,
+          "ask": "what they've built or coded before",
+          "kind": "choice",
+          "q": "What have you built or coded before?"
+        },
+        {
+          "key": "kit",
+          "stage": "constraints",
+          "must": false,
+          "ask": "what parts, tools or budget they have",
+          "kind": "choice+other",
+          "q": "What parts, tools or budget do you have?"
+        },
+        {
+          "key": "time",
+          "stage": "constraints",
+          "must": false,
+          "ask": "how much time a week they have, and which days are taken",
+          "kind": "open",
+          "q": "How much time a week do you have, and which days are taken?"
+        },
+        {
+          "key": "help",
+          "stage": "fit",
+          "must": false,
+          "ask": "whether someone can help (a parent, teacher, club)",
+          "kind": "choice",
+          "q": "Is there anyone who can help you?"
+        },
+        {
+          "key": "why",
+          "stage": "why",
+          "must": false,
+          "ask": "what a win at the fair looks like for them",
+          "kind": "choice+other",
+          "q": "What would a win look like for you?"
+        }
+      ]
+    },
+    "fitness": {
+      "match": [
+        "5k",
+        "10k",
+        "run",
+        "marathon",
+        "gym",
+        "fitness",
+        "workout",
+        "lift",
+        "swim",
+        "tryouts",
+        "sport",
+        "in shape"
+      ],
+      "slots": [
+        {
+          "key": "date",
+          "stage": "logistics",
+          "must": true,
+          "ask": "the race or goal date",
+          "kind": "open",
+          "q": "When is the race, or when do you want to be ready?"
+        },
+        {
+          "key": "level",
+          "stage": "constraints",
+          "must": true,
+          "ask": "what they can do now",
+          "kind": "choice",
+          "q": "What can you do now?"
+        },
+        {
+          "key": "days",
+          "stage": "constraints",
+          "must": false,
+          "ask": "which days they can train",
+          "kind": "choice",
+          "q": "Which days can you train?"
+        },
+        {
+          "key": "health",
+          "stage": "constraints",
+          "must": false,
+          "ask": "any injury or thing to be careful with",
+          "kind": "open",
+          "q": "Any injury or thing to be careful with?"
+        },
+        {
+          "key": "style",
+          "stage": "fit",
+          "must": false,
+          "ask": "whether they like training alone or with someone",
+          "kind": "choice",
+          "q": "Do you like training alone or with someone?"
+        },
+        {
+          "key": "target",
+          "stage": "why",
+          "must": false,
+          "ask": "the goal (finish it, a time, beat someone)",
+          "kind": "choice+other",
+          "q": "What's the goal: finish it, hit a time, or something else?"
+        }
+      ]
+    },
+    "general": {
+      "match": [],
+      "slots": [
+        {
+          "key": "what",
+          "stage": "logistics",
+          "must": true,
+          "ask": "what exactly they want to get done",
+          "kind": "open",
+          "q": "What exactly do you want to get done?"
+        },
+        {
+          "key": "time",
+          "stage": "logistics",
+          "must": true,
+          "ask": "how much time a day or week they have, and when",
+          "kind": "choice",
+          "q": "How much time a day or week do you have for it?"
+        },
+        {
+          "key": "date",
+          "stage": "logistics",
+          "must": false,
+          "ask": "when it needs to be done by, only if there is a real deadline",
+          "kind": "open",
+          "q": "When does it need to be done by?"
+        },
+        {
+          "key": "level",
+          "stage": "constraints",
+          "must": true,
+          "ask": "where they're starting from, and what they already have for it (gear, materials)",
+          "kind": "choice",
+          "q": "Where are you starting from, and what do you already have for it?"
+        },
+        {
+          "key": "fit",
+          "stage": "fit",
+          "must": false,
+          "ask": "how they like to work on things like this",
+          "kind": "choice+other",
+          "q": "How do you like to work on things like this?"
+        },
+        {
+          "key": "why",
+          "stage": "why",
+          "must": false,
+          "ask": "why it matters to them",
+          "kind": "open",
+          "q": "Why does it matter to you?"
+        }
+      ]
+    }
+  }
+}

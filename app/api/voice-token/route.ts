@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logServerError } from "@/lib/server-log";
 import { withUser } from "@/lib/request-context";
 
 export const runtime = "nodejs";
@@ -22,7 +23,12 @@ export const POST = withUser(async () => {
       body: JSON.stringify({ ttl_seconds: 30 }),
     });
     if (!res.ok) {
-      return NextResponse.json({ ok: false, error: `Deepgram grant failed: ${res.status}` }, { status: 502 });
+      // Bug bash K26: a 403 here means the key may transcribe but not grant
+      // tokens (a key permission; docs/bugbash/NEEDS-SID.md). Live words are
+      // an extra, so this is a normal "no live" answer (200, no console error
+      // in the browser); the recording is uploaded instead.
+      console.error("[api/voice-token] Deepgram grant failed:", res.status);
+      return NextResponse.json({ ok: false, live: false, error: "Live words aren't available; your recording is uploaded instead." });
     }
     const data = (await res.json()) as { access_token?: string };
     if (!data.access_token) {
@@ -30,7 +36,9 @@ export const POST = withUser(async () => {
     }
     return NextResponse.json({ ok: true, token: data.access_token });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Unknown error";
-    return NextResponse.json({ ok: false, error: message }, { status: 502 });
+    // B3: Deepgram unreachable is the same as a refused grant (K26): the
+    // recording is uploaded instead; the reason stays in the server log.
+    logServerError("api/voice-token", e);
+    return NextResponse.json({ ok: false, live: false, error: "Live words aren't available; your recording is uploaded instead." });
   }
 });

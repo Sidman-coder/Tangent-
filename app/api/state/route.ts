@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { z } from "zod";
 import { getState, replaceState } from "@/lib/store";
 import type { AppState } from "@/lib/types";
@@ -66,7 +67,7 @@ export const PUT = withUser(async (req: Request) => {
     await replaceState(parsed.data as unknown as AppState);
     return NextResponse.json({ ok: true, state: await getState() });
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Couldn't save state";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    const { status, body } = apiError("api/state", e);
+    return NextResponse.json(body, { status });
   }
 });

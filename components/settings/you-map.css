@@ -370,7 +370,7 @@
   font-weight: 550;
   white-space: nowrap;
 }
-.you-map-pill-none { color: color-mix(in srgb, var(--map-ink) 70%, transparent); font-size: 12px; font-weight: 500; }
+.you-map-pill-none { color: color-mix(in srgb, var(--map-ink) 80%, transparent); font-size: 12px; font-weight: 500; }
 .you-map-pill b {
   color: color-mix(in srgb, var(--map-ink) 78%, transparent);
   font-weight: 550;
@@ -410,7 +410,8 @@
   border-radius: 50%;
   background: var(--map-bg);
 }
-.you-map-sat-name { color: color-mix(in srgb, var(--map-ink) 78%, transparent); }
+/* Cut by CSS, not in the text, so the name read aloud matches what shows (B14). */
+.you-map-sat-name { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; color: color-mix(in srgb, var(--map-ink) 78%, transparent); }
 .you-map-sat:hover .you-map-sat-name,
 .you-map-sat.is-pinned .you-map-sat-name { color: var(--map-ink); text-decoration: underline; text-underline-offset: 3px; }
 .you-map-sat.is-pinned .you-map-sat-dot { background: var(--map-ink); }
@@ -636,11 +637,12 @@
   }
   .you-fact-btn {
     position: relative;
+    min-width: 44px;
   }
   .you-fact-btn::after {
     content: "";
     position: absolute;
-    inset: -12px -4px;
+    inset: -12px 0;
   }
 }
 
@@ -829,8 +831,9 @@
 .knows-tell-pill textarea {
   flex: 1;
   min-width: 0;
-  min-height: 24px;
-  padding: 0 4px;
+  /* 44px to tap (B13); the 64px pill already holds it. */
+  min-height: 44px;
+  padding: 10px 4px;
   border: 0;
   background: transparent;
   color: var(--map-ink, var(--text));
@@ -934,3 +937,20 @@
 /* "Is this right?": every guess in one card, first, in the accent. */
 .you-card.is-guesses { --c: var(--accent); grid-column: 1 / -1; }
 .you-map > .knows-tell { margin: 4px 0 16px; }
+
+/* B13: map points get a 44px hit area at full size (they shrink with depth;
+   every point is also a row in the list below). */
+.you-map-light::after,
+.you-map-pill::after,
+.you-map-sat::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(calc(100% + 2px), 44px);
+  height: 44px;
+  translate: -50% -50%;
+}
+.you-map-light::after {
+  border-radius: 50%;
+}

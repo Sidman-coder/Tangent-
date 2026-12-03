@@ -1,4 +1,5 @@
-// Round 4 §3.4: plans come in rounds. Round 1 is 3 to 7 steps over about a
+// Round 4 §3.4: plans come in rounds. Round 1 is 3 to 6 steps (Round 7 3.3:
+// fewer, better; was 7) over about a
 // week; when the student finishes them (or the week ends), Tangent reviews how
 // they went and proposes the next round. Pure, so the planner, the project
 // page and the tests all agree.
@@ -13,28 +14,79 @@ import { addDaysYMD, daysBetweenYMD } from "./time";
 /** About a week per round. */
 export const ROUND_DAYS = 7;
 export const ROUND_MIN_STEPS = 3;
-export const ROUND_MAX_STEPS = 7;
+export const ROUND_MAX_STEPS = 6;
 /** The review card shows once this share of the round is done, or the round's
  *  last day has passed. */
 export const REVIEW_AT = 0.7;
 
 export const ROUND_ONE_COPY = "Here's round 1: your first week of steps. When you finish them, Tangent plans the next round from how they went.";
 
-/** How many steps a round gets: about one every other day for long steps,
- *  more for short ones; never under 3 or over 7, and never more than days. */
-export function roundStepCount(days: number, stepMinutes: number | null = null): number {
+/** How many steps a round gets: the days a week they said they have, else
+ *  about one every other day for long steps, more for short ones; never under
+ *  3 or over 6, and never more than days. */
+export function roundStepCount(days: number, stepMinutes: number | null = null, statedPerWeek: number | null = null): number {
   const span = Math.max(1, Math.min(ROUND_DAYS, Math.round(days)));
-  const perWeek = stepMinutes === null ? 5 : stepMinutes <= 25 ? 7 : stepMinutes <= 45 ? 5 : stepMinutes <= 75 ? 4 : 3;
+  const perWeek = statedPerWeek ?? (stepMinutes === null ? 5 : stepMinutes <= 25 ? 7 : stepMinutes <= 45 ? 5 : stepMinutes <= 75 ? 4 : 3);
   const n = Math.round((perWeek * span) / ROUND_DAYS);
   return Math.max(Math.min(ROUND_MIN_STEPS, span), Math.min(ROUND_MAX_STEPS, span, n));
 }
 
+const COUNT_WORDS: Record<string, number> = { one: 1, once: 1, two: 2, twice: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };
+const countOf = (w: string): number | null => (/^\d+$/.test(w) ? Number(w) : COUNT_WORDS[w.toLowerCase()] ?? null);
+
+/** Round 7 3.3: the capacity a student stated. "3 days a week", "twice a
+ *  week", "every day", "weekends" → steps per week; "30 minutes a day",
+ *  "an hour each time" → minutes per step. Null for what they didn't say. */
+export function statedCapacity(text: string): { perWeek: number | null; minutes: number | null } {
+  const t = text.toLowerCase();
+  let perWeek: number | null = null;
+  const range = /\b(\d|one|two|three|four|five|six|seven)\s*(?:-|–|to|or)\s*(\d|two|three|four|five|six|seven)\s*(?:days?|times?|x|sessions?|nights?|evenings?|afternoons?|mornings?)\s*(?:a|per|each|every|\/)\s*(?:week|wk)\b/.exec(t);
+  const one = /\b(\d|one|two|three|four|five|six|seven)\s*(?:days?|times?|x|sessions?|nights?|evenings?|afternoons?|mornings?)\s*(?:a|per|each|every|\/)\s*(?:week|wk)\b|\b(once|twice)\s*(?:a|per|each|every)\s*week\b/.exec(t);
+  if (range) {
+    const a = countOf(range[1]);
+    const b = countOf(range[2]);
+    if (a && b) perWeek = Math.round((a + b) / 2);
+  } else if (one) {
+    perWeek = countOf(one[1] ?? one[2]);
+  } else if (/\b(?:every ?day|daily|each day|7 days)\b/.test(t)) {
+    perWeek = 7;
+  } else if (/\b(?:weekends? only|only (?:on )?(?:the )?weekends?|just weekends?)\b/.test(t)) {
+    perWeek = 2;
+  } else if (/\bweekdays? only\b|\bonly (?:on )?weekdays\b/.test(t)) {
+    perWeek = 5;
+  }
+  if (perWeek !== null && (perWeek < 1 || perWeek > 7)) perWeek = null;
+  let minutes: number | null = null;
+  // Round 7 Phase 4: "40 minutes on weeknights" is a session length too.
+  const per = "(?:(?:a|per|each|every)\\s*(?:day|night|session|time|sitting)|on (?:weeknights|weekdays|school nights|week nights|weekends))";
+  // Only a per-session amount: "a 20 minute quiz" is not their capacity.
+  const mins = new RegExp(`\\b(\\d{1,3})\\s*(?:-|–|to)?\\s*(?:\\d{1,3})?\\s*[- ]?(?:min|mins|minutes?)\\b\\s*(?:${per}|sessions?|blocks?|chunks?|at a time|max)`).exec(t);
+  const hours = new RegExp(`\\b(an?|one|1|1\\.5|2|two|half an?)\\s*(?:hours?|hrs?)\\b\\s*${per}`).exec(t);
+  if (hours) {
+    const h = hours[1];
+    minutes = /^half/.test(h) ? 30 : h === "1.5" ? 90 : h === "2" || h === "two" ? 120 : 60;
+  } else if (mins) {
+    const m = Number(mins[1]);
+    if (m >= 10 && m <= 180) minutes = m;
+  }
+  return { perWeek, minutes };
+}
+
+/** Round 7 Phase 4 (D60): the session length they gave is a cap. A step's
+ *  "TIME: 45 mins" or "set a timer for 45 minutes" over it comes down to it. */
+export function capMinutes(text: string, max: number | null): string {
+  if (!max || !text) return text;
+  return text
+    .replace(/(TIME:\s*)(\d{1,3})(\s*(?:mins?|minutes?)\b)/gi, (all, a: string, n: string, b: string) => (Number(n) > max ? `${a}${max}${b}` : all))
+    .replace(/\b(\d{1,3})([- ]min(?:ute)?s?\b)/gi, (all, n: string, b: string) => (Number(n) > max && Number(n) <= 180 ? `${max}${b}` : all));
+}
+
 /** The round's step dates: spread evenly over at most a week from `start`,
  *  never past `end` (the goal's own end, when it's sooner). */
-export function roundDates(start: string, end: string, stepMinutes: number | null = null): string[] {
+export function roundDates(start: string, end: string, stepMinutes: number | null = null, statedPerWeek: number | null = null): string[] {
   const last = end < start ? start : end;
   const days = Math.min(ROUND_DAYS, daysBetweenYMD(start, last) + 1);
-  const n = roundStepCount(days, stepMinutes);
+  const n = roundStepCount(days, stepMinutes, statedPerWeek);
   if (n <= 1) return [start];
   const out: string[] = [];
   for (let i = 0; i < n; i++) {

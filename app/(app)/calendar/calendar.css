@@ -707,6 +707,9 @@
   display: flex;
   gap: 6px;
   min-width: 0;
+  /* Room inside the scroller for the chips' 44px hit areas (B13). */
+  padding-block: 7px;
+  margin-block: -7px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -1022,6 +1025,11 @@
 
 /* Phones: no room for titles, so each task is a short bar in its colour. */
 @media (max-width: 720px) {
+  /* The bars are as wide as their row, so the row spans the cell; centred, it
+     shrank to its contents and a day with one or two tasks showed none (B22). */
+  .calendar-page .cal-events {
+    align-self: stretch;
+  }
   .calendar-page .cal-event {
     width: 100%;
     height: 5px;

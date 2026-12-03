@@ -25,7 +25,7 @@ export type BulkAction =
   | { kind: "done"; scope: BulkScope };
 
 /** The slice of a task a bulk action reads. */
-export type BulkTask = { id: string; title: string; date: string; time: string; completed: boolean; planId?: string | null; commitment?: string | null };
+export type BulkTask = { id: string; title: string; date: string; time: string; completed: boolean; planId?: string | null; commitment?: string | null; source?: string | null };
 export type BulkPlan = { id: string; title: string };
 
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -198,7 +198,7 @@ function list(parts: string[]): string {
   return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
 
-const SCOPE_WORDS: Record<BulkScope, string> = { all: "", today: " from today", overdue: " that are overdue", week: " from this week" };
+const SCOPE_WORDS: Record<BulkScope, string> = { all: "", today: " from today", overdue: " that are past due", week: " from this week" };
 
 export type BulkPlanResult =
   | { kind: "empty"; message: string }
@@ -262,7 +262,8 @@ export function planBulk(action: BulkAction, input: BulkInput): BulkPlanResult {
     if (open.length === 0) return { kind: "empty", message: `There's nothing to mark done${SCOPE_WORDS[action.scope]}.` };
     return { kind: "confirm", message: `Mark ${n(open.length, "task")}${SCOPE_WORDS[action.scope]} as done? You can undo this.`, ...none, taskIds: open.map((t) => t.id), undoable: true };
   }
-  const movable = open.filter((t) => t.commitment !== "fixed");
+  // A Canvas due date is never moved (bug bash K9: its work is a Goal step now).
+  const movable = open.filter((t) => t.commitment !== "fixed" && t.source !== "canvas");
   const fixed = open.length - movable.length;
   const moves = movable.map((t) => ({ taskId: t.id, date: destDate(action.to, t.date, today) })).filter((m, i) => m.date !== movable[i].date);
   if (moves.length === 0) return { kind: "empty", message: `There's nothing to move${SCOPE_WORDS[action.scope]}.` };

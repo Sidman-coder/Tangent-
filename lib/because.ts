@@ -47,7 +47,9 @@ export function saidLine(fact: string): string {
     .replace(/^I\b/, "you")
     .replace(/^My\b/i, "your");
   if (/^(you|your|you're)\b/i.test(second)) return `you said ${second.charAt(0).toLowerCase()}${second.slice(1)}`;
-  return `you said “${t}”`;
+  // Round 7 loop 3 (D63): a saved fact is Tangent's wording of what they said,
+  // so it never goes in quote marks as if verbatim; quotes are for their own words (the said kind).
+  return `you mentioned: ${t}`;
 }
 
 /** What was on that day: "Soccer ends at 5:30 PM on Tue, Nov 17" or "Tue, Nov 17 is free on your calendar". */
@@ -95,25 +97,65 @@ const WHEN_THEY_WORK = /\b(?:morning|mornings|night|nights|evening|evenings|afte
  *  you prefer to start studying early rather than waiting", and its first step
  *  cited "you want to start a robotics team". A fact is shown only when it's
  *  about this step or goal (shares a real word), or says when they work best. */
-export function factFitsStep(fact: string, about: string): boolean {
+export function factFitsStep(fact: string, about: string, step: string = about): boolean {
   if (WHEN_THEY_WORK.test(fact)) return true;
+  // A trait is judged on the step alone: the goal names the whole project.
+  if (TRAITS.some((t) => t.fact.test(fact) && t.step.test(step))) return true;
   const mine = contentWords(about);
   return Array.from(contentWords(fact)).some((w) => mine.has(w));
 }
+
+/** Round 7: how they work, their comfort and their personality explain a step
+ *  only when the step is the kind of thing that trait governs ("shy on camera"
+ *  explains a voiceover reel, never a hashtag list). Each trait: what the fact
+ *  says, and the steps it fits. */
+const WORK_STEP = /\b(?:study|studying|practi[cs]e|review|learn|drill|quiz|flashcards?|problems?|notes|read|write|writing|draft|code|coding|build|session|set|outline|essay|memori[sz]e)\b/i;
+const TRAITS: { fact: RegExp; step: RegExp }[] = [
+  // How they learn best.
+  {
+    fact: /\b(?:learn|learns|remember|understand|get it|stick)\w*\b.*\b(?:best|better|most)\b|\b(?:visual learner|hands[- ]on|by doing|by teaching|flashcards?|practice problems|videos?|explaining it|out loud)\b/i,
+    step: /\b(?:study|practi[cs]e|review|learn|drill|quiz|flashcards?|problems?|notes|read|watch|video|explain|teach|memori[sz]e|unit|chapter)\b/i,
+  },
+  // Focus and session shape.
+  {
+    fact: /\b(?:short (?:sessions|bursts|blocks)|long (?:sessions|blocks)|focus|focused|distract\w*|attention|phone|breaks?|pomodoro|burn(?:ed|t)? out|tired|procrastinat\w*|put(?:ting)? (?:it|things) off|last[- ]minute|get started|starting is)\b/i,
+    step: WORK_STEP,
+  },
+  // Being on camera, being seen, speaking up.
+  {
+    fact: /\b(?:camera|on video|filming|selfies?|my face|shy|introvert\w*|nervous|anxious|awkward|public speaking|speaking up|talking to (?:people|strangers|adults)|stage fright|outgoing|extrovert\w*|love (?:talking|people|performing))\b/i,
+    step: /\b(?:film|filming|record|video|reel|tiktok|story|stories|post|photo|selfie|voiceover|on camera|present|presentation|speech|toast|talk|call|email|message|text|ask|recruit|pitch|meet|meeting|interview|introduce|invite|announce|perform)\b/i,
+  },
+  // Perfectionism and pace.
+  {
+    fact: /\b(?:perfectionist|perfect|overthink\w*|second[- ]guess\w*|rush\w*|careless|slow|fast worker|work fast|messy first)\b/i,
+    step: /\b(?:draft|first version|rough|outline|polish|edit|revise|finish|submit|check|proofread|test|timed|practice)\b/i,
+  },
+];
 
 /**
  * The fact a step's reason used, in the student's terms, or "" when there is
  * nothing concrete to show (no pointer, a fact id that isn't known, or, when
  * `about` (the step and its goal) is given, a fact that isn't about them).
  */
-export function becauseLine(ref: WhyRef | null | undefined, facts: readonly Fact[], tasks: readonly DayTask[], about?: string): string {
+export function becauseLine(ref: WhyRef | null | undefined, facts: readonly Fact[], tasks: readonly DayTask[], about?: string, step?: string): string {
   if (!ref) return "";
   if (ref.kind === "fact") {
     const fact = facts.find((f) => f.id === ref.ref);
-    if (!fact || (about !== undefined && !factFitsStep(fact.text, about))) return "";
+    if (!fact || (about !== undefined && !factFitsStep(fact.text, about, step ?? about))) return "";
     return saidLine(fact.text);
   }
   if (ref.kind === "calendar") return /^\d{4}-\d{2}-\d{2}$/.test(ref.ref) ? calendarLine(ref.ref, tasks) : "";
-  const topic = clip(ref.ref.trim(), 60);
-  return topic ? `you asked about “${topic}”` : "";
+  // Round 7 3.1: "Since you said…" from this conversation (the guard checked
+  // the quote is theirs); shown only when it bears on this step.
+  if (ref.kind === "said") {
+    if (about !== undefined && !factFitsStep(ref.ref, about, step ?? about)) return "";
+    // Their exact words, quoted: rewording a fragment ("my face" → "your face") half-way reads wrong.
+    const quote = clip(ref.ref.trim().replace(/[.!]+$/, ""), 80);
+    return quote ? `you said “${quote}”` : "";
+  }
+  // Round 7 Phase 4 (D57): a topic pointer only restates the goal ("you asked
+  // about “help me learn guitar”") or names a topic they never raised. Neither
+  // is a reason, so a topic shows nothing; facts, their words and the calendar do.
+  return "";
 }

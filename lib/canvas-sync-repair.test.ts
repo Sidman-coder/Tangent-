@@ -19,7 +19,13 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
 });
 
 type Mod = typeof import("./canvas-repair");
-void (import("./canvas-repair") as Promise<Mod>).then(({ canvasEventUrl, hasBrokenCanvasLink, duplicateCanvasIds }) => {
+void (import("./canvas-repair") as Promise<Mod>).then(({ canvasEventUrl, hasBrokenCanvasLink, duplicateCanvasIds, isCanvasEventConflict }) => {
+  test("K3: a second copy stopped by the unique index is recognised (and nothing else is)", () => {
+    assert.equal(isCanvasEventConflict({ code: "23505", message: 'duplicate key value violates unique constraint "tasks_user_external_date_uidx"' }), true);
+    assert.equal(isCanvasEventConflict({ code: "23505", message: 'duplicate key value violates unique constraint "tasks_path_node_active_idx"' }), false);
+    assert.equal(isCanvasEventConflict({ code: "42703", message: "column does not exist" }), false);
+  });
+
   test("a Canvas event's URL is read as text, never '[object Object]' (review 2026-11-28)", () => {
     assert.equal(canvasEventUrl({ params: {}, val: "https://fcs.instructure.com/courses/1/assignments/2" }), "https://fcs.instructure.com/courses/1/assignments/2");
     assert.equal(canvasEventUrl("https://x.instructure.com/a"), "https://x.instructure.com/a");

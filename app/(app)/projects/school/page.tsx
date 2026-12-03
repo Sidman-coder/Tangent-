@@ -10,6 +10,7 @@ import CanvasConnectGuide from "@/components/CanvasConnectGuide";
 import { useCanvasStatus } from "@/components/settings/useCanvasStatus";
 import Button from "@/components/ui/Button";
 import Skeleton from "@/components/ui/Skeleton";
+import LoadError from "@/components/ui/LoadError";
 import { useAppState, useUserTimezone } from "@/components/AppStateProvider";
 import ProjectStats from "@/components/projects/ProjectStats";
 import { openTask } from "@/components/TaskDetail";
@@ -22,7 +23,7 @@ import type { Task } from "@/lib/types";
 import "../projects.css";
 
 export default function SchoolPage() {
-  const { state, refresh } = useAppState();
+  const { state, refresh, error } = useAppState();
   const tz = useUserTimezone();
   const today = getUserToday(tz);
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
@@ -73,8 +74,8 @@ export default function SchoolPage() {
 
   if (!state) {
     return (
-      <div className="project-page" aria-busy="true">
-        <Skeleton rows={4} label="Loading School" />
+      <div className="project-page" aria-busy={!error}>
+        {error ? <LoadError onRetry={() => void refresh()} /> : <Skeleton rows={4} label="Loading School" />}
       </div>
     );
   }

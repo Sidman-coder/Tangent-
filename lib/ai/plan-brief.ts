@@ -16,6 +16,7 @@ export type GoalType = "exam" | "competition" | "skill" | "habit" | "single";
 export type BriefQuestion = { id: string; question: string; options: string[]; assume: string };
 
 import { IF_SKIPPED, TIMEFRAME_OPTIONS, TIMEFRAME_QUESTION } from "../timeframe";
+import { ASSUME_HEAD, BRIEF_HEAD, PROMISED_HEAD } from "../conversation/state";
 
 type Source = { request: string; chat: string; context: string; capacityKnown: boolean };
 
@@ -143,9 +144,25 @@ const hours = (question: string): Slot => ({
   question,
   options: ["About 2 hrs", "About 4 hrs", "About 6 hrs", "8+ hrs"],
   required: true,
-  assume: "About 3–4 hours a week, fitted to your usual capacity",
-  fill: (s) => first(HOURS_RE, ...own(s)) ?? contextHours(s) ?? (s.capacityKnown ? "your usual capacity" : null),
+  assume: "About 3–4 hours a week to start; tell me if that’s too much",
+  fill: (s) => first(WEEK_HOURS_RE, ...own(s)) ?? first(HOURS_RE, ...own(s)) ?? contextHours(s) ?? (s.capacityKnown ? "your usual capacity" : null),
 });
+
+/** "roughly 4 to 5 hours a week": a weekly total beats one session's length. */
+const WEEK_HOURS_RE = /\b(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|ten)(?: ?(?:-|–|to) ?\d+)? ?(?:hours?|hrs?) (?:a|per|each|every) week\b/i;
+const HAVE_SCORE = /\b(?:got|scored|took|total|currently|right now|now at|baseline|last time|practice test|diagnostic)\b[^.!?]*$/i;
+const AIM = /\b(?:aim|aiming|want|goal|target|reach|get to|hit|break)\b[^.!?]*$/i;
+/** The score they're aiming for, not the one they have ("1210 total" on a practice test). */
+function aimedScore(...texts: string[]): string | null {
+  for (const t of texts) {
+    for (const m of Array.from(t.matchAll(new RegExp(SCORE_RE.source, "gi")))) {
+      const before = t.slice(Math.max(0, (m.index ?? 0) - 60), m.index ?? 0);
+      if (HAVE_SCORE.test(before) && !AIM.test(before)) continue;
+      return m[0].trim();
+    }
+  }
+  return null;
+}
 
 export const BRIEFS: Record<GoalType, Slot[]> = {
   exam: [
@@ -166,7 +183,7 @@ export const BRIEFS: Record<GoalType, Slot[]> = {
       options: ["Just pass", "A solid improvement", "Top score", "Not sure"],
       required: true,
       assume: "A solid improvement: practice first, then timed review",
-      fill: (s) => first(SCORE_RE, ...own(s)) ?? contextMatch(s, SCORE_RE) ?? first(SCORE_WORDS_RE, ...own(s)),
+      fill: (s) => aimedScore(...own(s)) ?? contextMatch(s, SCORE_RE) ?? first(SCORE_WORDS_RE, ...own(s)),
     },
     hours("How many hours a week can you give it?"),
     {
@@ -345,6 +362,11 @@ export function isAspiration(text: string): boolean {
 export const isPhysical = (text: string) => PHYSICAL.test(text);
 
 export const SAFETY_ASSUMPTION = "Safe start: technique and conditioning first, no sparring, contact or max lifts without a coach";
+/** Round 7 Phase 4: the coach line is for contact and lifting only; a runner,
+ *  a swimmer or a team sport gets the gentle line instead. */
+const CONTACT_OR_LIFT =
+  /\b(?:box(?:ing|er)?|mma|fight(?:er|ing)?|wrestl(?:e|ing)|martial arts?|karate|judo|jiu ?jitsu|bjj|taekwondo|kickbox(?:ing)?|spar(?:ring)?|lift(?:ing)?|weights?|bench|squat|deadlift|bodybuild(?:ing)?|tyson|muhammad ali|ufc)\b/i;
+export const EASY_START_ASSUMPTION = "Easy effort first; back off if anything hurts";
 
 // ─── Reading a brief ─────────────────────────────────────────────────────────
 
@@ -356,6 +378,8 @@ export type Brief = {
   missing: Slot[];
   aspiration: boolean;
   physical: boolean;
+  /** Round 7 Phase 4: contact or lifting, which gets the coach line. */
+  contact?: boolean;
 };
 
 const ANSWERS_MARK = "\n\nMy answers to your questions:\n";
@@ -363,19 +387,28 @@ const SKIP_ANSWER = /^(?:other…?|not sure(?: yet)?|skip|idk|i don'?t know|no i
 
 /** The request without the answers block app/api/chat appends, and the answers
  *  ("- {question} {answer}" lines) as question → answer. */
-export function splitAnswers(text: string): { request: string; answers: Map<string, string> } {
+export function splitAnswers(full: string): { request: string; answers: Map<string, string>; free: string } {
+  // Round 7 Phase 4: what Ready promised, the assumptions and the topic notes
+  // are Tangent's words, never the student's: they fill no slot.
+  const cuts = [PROMISED_HEAD, ASSUME_HEAD, BRIEF_HEAD].map((h) => full.indexOf(`\n\n${h}`)).filter((i) => i >= 0);
+  const text = cuts.length ? full.slice(0, Math.min(...cuts)) : full;
   const at = text.indexOf(ANSWERS_MARK);
-  if (at < 0) return { request: text, answers: new Map() };
+  if (at < 0) return { request: text, answers: new Map(), free: "" };
   const answers = new Map<string, string>();
+  const free: string[] = [];
   const allQuestions = Object.values(BRIEFS).flat().map((s) => s.question);
-  for (const raw of text.slice(at + ANSWERS_MARK.length).split("\n")) {
+  const block = text.slice(at + ANSWERS_MARK.length).split("\n\n")[0];
+  for (const raw of block.split("\n")) {
     const line = raw.replace(/^- /, "");
     const q = allQuestions.find((question) => line.startsWith(`${question} `));
     if (q) answers.set(q, line.slice(q.length + 1).trim());
+    // Round 7 Phase 4 (D61): a talk answer to a question no slot asks is
+    // still the student's own words ("4 to 5 hours a week"); slots read it.
+    else if (line.includes(" → ")) free.push(line.slice(line.indexOf(" → ") + 3).trim());
   }
   // Anything after the answers (a project note) stays with the request.
   const rest = text.slice(at + ANSWERS_MARK.length).split("\n\n").slice(1).join("\n\n");
-  return { request: rest ? `${text.slice(0, at)}\n\n${rest}` : text.slice(0, at), answers };
+  return { request: rest ? `${text.slice(0, at)}\n\n${rest}` : text.slice(0, at), answers, free: free.join("\n") };
 }
 
 /**
@@ -387,10 +420,10 @@ export function readBrief(
   text: string,
   ctx: { chat?: string; studentContext?: string; capacityKnown?: boolean } = {}
 ): Brief | null {
-  const { request, answers } = splitAnswers(text);
+  const { request, answers, free } = splitAnswers(text);
   const type = goalType(request);
   if (!type) return null;
-  const src: Source = { request, chat: ctx.chat ?? "", context: ctx.studentContext ?? "", capacityKnown: ctx.capacityKnown ?? false };
+  const src: Source = { request, chat: [ctx.chat ?? "", free].filter(Boolean).join("\n"), context: ctx.studentContext ?? "", capacityKnown: ctx.capacityKnown ?? false };
   const filled: Record<string, string> = {};
   const missing: Slot[] = [];
   for (const slot of BRIEFS[type]) {
@@ -399,7 +432,7 @@ export function readBrief(
     if (value) filled[slot.id] = value;
     else missing.push(slot);
   }
-  return { type, filled, missing, aspiration: type === "skill" && isAspiration(request), physical: isPhysical(request) };
+  return { type, filled, missing, aspiration: type === "skill" && isAspiration(request), physical: isPhysical(request), contact: CONTACT_OR_LIFT.test(request) || CHALLENGE.test(request) };
 }
 
 /** The questions to ask: the missing required slots, most impact first, at
@@ -419,7 +452,7 @@ export function briefQuestions(b: Brief): BriefQuestion[] {
  *  plus the safety line for anything physical. */
 export function briefAssumptions(b: Brief): string[] {
   const out = b.missing.filter((s) => !s.isDate).map((s) => s.assume);
-  if (b.type === "skill" && b.physical) out.push(SAFETY_ASSUMPTION);
+  if (b.type === "skill" && b.physical) out.push(b.contact === false ? EASY_START_ASSUMPTION : SAFETY_ASSUMPTION);
   return out;
 }
 

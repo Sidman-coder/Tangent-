@@ -21,7 +21,7 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
 type Mod = typeof import("./plan-brief");
 
 void (import("./plan-brief.ts" as string) as Promise<Mod>).then(
-  ({ goalType, readBrief, briefQuestions, briefAssumptions, briefNotes, splitAnswers, MAX_QUESTIONS, SAFETY_ASSUMPTION, BRIEFS }) => {
+  ({ goalType, readBrief, briefQuestions, briefAssumptions, briefNotes, splitAnswers, MAX_QUESTIONS, SAFETY_ASSUMPTION, EASY_START_ASSUMPTION, BRIEFS }) => {
     const brief = (text: string, ctx: Parameters<typeof readBrief>[1] = {}) => {
       const b = readBrief(text, ctx);
       assert.ok(b, `a brief for: ${text}`);
@@ -111,7 +111,7 @@ void (import("./plan-brief.ts" as string) as Promise<Mod>).then(
       assert.deepEqual(assumed, [
         "Every section, weakest first once you tell me",
         "A solid improvement: practice first, then timed review",
-        "About 3–4 hours a week, fitted to your usual capacity",
+        "About 3–4 hours a week to start; tell me if that’s too much",
         "At your open times after school",
       ]);
       assert.ok(!assumed.some((a) => /about a week of prep/i.test(a)), "the drafter states the date range itself");
@@ -140,6 +140,24 @@ void (import("./plan-brief.ts" as string) as Promise<Mod>).then(
       const notes = briefNotes(b);
       assert.match(notes, /^Brief — Deadline: In about a month · Stage: Researching · Mentor: On my own/);
       assert.match(notes, /Assumed — General steps that fit any category/);
+    });
+    test("Round 7 Phase 4: a runner gets the gentle line, not the coach line; Tangent's sections fill no slot", () => {
+      const run = briefAssumptions(brief("I want to get better at running"));
+      assert.ok(run.includes(EASY_START_ASSUMPTION));
+      assert.ok(!run.includes(SAFETY_ASSUMPTION));
+      assert.ok(briefAssumptions(brief("I want to get better at boxing")).includes(SAFETY_ASSUMPTION));
+      const req = "I want to get better at running\n\nWhat you said you'd build for me:\n- Three easy runs a week, no sparring\n\nAbout this topic (Tangent's notes, not from the student):\nBoxing gyms and weights help.";
+      assert.equal(splitAnswers(req).request.trim(), "I want to get better at running");
+      assert.ok(!briefAssumptions(brief(req)).includes(SAFETY_ASSUMPTION));
+    });
+
+    test("Round 7 Phase 4 (D61): a talk answer fills slots; a score they have is not the target", () => {
+      const text = "get ready for the SAT in March\n\nMy answers to your questions:\n- Have you taken a practice test? → Took a Bluebook practice test: 1210 total. I can do about 30 min on weekdays and 2 hrs Saturday morning, so roughly 4 to 5 hours a week.";
+      const b = readBrief(text, {});
+      assert.equal(b?.filled.hours, "4 to 5 hours a week");
+      assert.equal(b?.filled.target, undefined, "1210 is where they are, not where they're aiming");
+      assert.ok(!briefAssumptions(b!).some((a) => a.startsWith("About 3–4 hours")));
+      assert.equal(readBrief("get ready for the SAT in March. I got 1210 on a practice test and want 1400", {})?.filled.target, "1400");
     });
   }
 );

@@ -224,6 +224,8 @@ export type GeneratePlanInput = {
   onTask?: (index: number, task: PlanTask) => void;
   /** Round 5A 2.2: the brief call's decided steps (lib/ai/plan-brief-call.ts briefGuidance). */
   brief?: string;
+  /** Round 7b FIX 5: the brief's step titles, one per date, so each session is told its own step. */
+  briefTitles?: readonly string[];
 };
 
 function detailTier(): Tier | undefined {
@@ -288,7 +290,8 @@ Write phase ${phase + 1} (${ph.name}): exactly ${dates.length} task${dates.lengt
 ${TASK_RULES}${input.brief ? `
 
 ${input.brief}
-Use step N of the brief for session N of the whole plan (this phase starts at session ${offset + 1}): its title, purpose and result.` : ""}`;
+${input.briefTitles ? `Each date's session is its brief step, with exactly this title; write how to do that step, never another one's work:
+${dates.map((d, i) => `${d}: "${input.briefTitles![offset + i]}" (step ${offset + i + 1})`).join("\n")}` : `Use step N of the brief for session N of the whole plan (this phase starts at session ${offset + 1}): its title, purpose and result.`}` : ""}`;
   const run = async (tier: Tier | undefined, route: string | undefined) => {
     const tasks: (PlanTask | null)[] = dates.map(() => null);
     let seen = 0;

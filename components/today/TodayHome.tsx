@@ -239,6 +239,8 @@ export default function TodayHome() {
   // step asks why first.
   const [followUp, setFollowUp] = useState<FollowUp | null>(null);
   const [splitAsk, setSplitAsk] = useState<string | null>(null);
+  // Bug bash K6: a split chosen as the reason for Not today starts tomorrow.
+  const splitAfterNotToday = useRef(new Set<string>());
 
   const onDone = (task: Task) => {
     void setCompleted(task, true).then((ok) => {
@@ -272,7 +274,10 @@ export default function TodayHome() {
   const onWhyNot = (task: Task, reason: string | null) => {
     setFollowUp(null);
     // Too big: the row opens its split preview; nothing moves until the student picks.
-    if (reason === "too_big") return setSplitAsk(task.id);
+    if (reason === "too_big") {
+      splitAfterNotToday.current.add(task.id);
+      return setSplitAsk(task.id);
+    }
     moveOffToday(task, reason);
   };
 
@@ -299,12 +304,13 @@ export default function TodayHome() {
   const onSplit = async (task: Task, pieces: SmallerStep[]) => {
     let result: Record<string, unknown> = {};
     const ok = await withOverride(task, {}, async () => {
-      result = await postJson("/api/today", { action: "split_apply", taskId: task.id, steps: pieces });
+      result = await postJson("/api/today", { action: "split_apply", taskId: task.id, steps: pieces, notToday: splitAfterNotToday.current.has(task.id) });
     });
     if (!ok) {
       showReceipt("That didn't save. Try again.");
       return false;
     }
+    splitAfterNotToday.current.delete(task.id);
     const kept = result.keptOriginal === true;
     if (kept) updateSetAside((ids) => ids.add(task.id));
     const { actionId } = result;

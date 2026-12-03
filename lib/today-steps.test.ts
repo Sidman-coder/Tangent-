@@ -47,6 +47,23 @@ function task(over: Partial<Task> = {}): Task {
   return { id: `t${seq}`, title: `Task ${seq}`, date: TODAY, time: "17:00", completed: false, ...over } as Task;
 }
 
+test("K6: Not today, then Too big as the reason: no piece lands today, and they stay close", () => {
+  const step = task({ planId: "p6", notes: "TIME: about 60 min" });
+  const pieces = placeSmallerSteps(
+    [step],
+    step,
+    [
+      { title: "List", minutes: 15 },
+      { title: "Rank", minutes: 10 },
+      { title: "Summarise", minutes: 20 },
+    ],
+    ctx,
+    notTodayFloor(step, TODAY)
+  );
+  assert.ok(pieces.every((p) => p.date >= "2026-11-05"), pieces.map((p) => p.date).join(","));
+  assert.ok(pieces.every((p) => p.date <= "2026-11-07"), pieces.map((p) => p.date).join(","));
+});
+
 test("Too big after Not today: the pieces start on the step's new day and stay close (review 2026-11-28)", () => {
   const moved = task({ date: "2026-11-08", time: "10:30", planId: "p" });
   const pieces = placeSmallerSteps(
@@ -166,6 +183,18 @@ test("Not today lands tomorrow or later and pushes the project's next step", () 
   const moved = new Map(moves.map((m) => [m.taskId, m]));
   assert.ok(moved.get(step.id)!.date >= "2026-11-05");
   assert.ok(moved.get(next.id)!.date > moved.get(step.id)!.date);
+});
+
+test("K5: Not today (no time) doesn't push the project's later steps when a day before them has room", () => {
+  // Thu has other work, Fri is the project's next step, Sat is empty. The
+  // lightest of Thu-Sat is Sat, which pushed Fri's step (and the one after).
+  const step = task({ planId: "k5", notes: "TIME: about 30 min" });
+  const busyThu = task({ date: "2026-11-05", time: "18:00", notes: "TIME: about 40 min" });
+  const fri = task({ planId: "k5", date: "2026-11-06", notes: "TIME: about 30 min" });
+  const mon = task({ planId: "k5", date: "2026-11-09", notes: "TIME: about 30 min" });
+  const moves = planNotToday([step, busyThu, fri, mon], step, ctx, "no_time");
+  assert.deepEqual(moves.map((m) => m.taskId), [step.id], JSON.stringify(moves));
+  assert.equal(moves[0].date, "2026-11-05");
 });
 
 test("Not today never moves a later step earlier, and a second tap moves it again (overnight 2 L9)", () => {

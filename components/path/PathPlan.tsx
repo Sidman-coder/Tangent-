@@ -16,7 +16,7 @@ import { askOnHome } from "@/lib/ask-handoff";
 import { startIdeaMessage } from "@/lib/tangent-start";
 import Button from "@/components/ui/Button";
 import type { Path, PathNode, PathNodeSchedule } from "@/lib/types";
-import { splitNodeDetail } from "@/lib/path-format";
+import { splitNodeDetail, unknownWorkNote } from "@/lib/path-format";
 import PathStepScheduler, { slotLabel } from "./PathStepScheduler";
 import { AskFirstPanel, useAskFirst, type GenerateFn } from "./AskFirst";
 
@@ -144,7 +144,7 @@ function WorkCard({ work, alive, busyId, onGenerate, onAddWork, onRemove, ...res
       {work.detail ? (
         <p className="pplan-detail">{splitNodeDetail(work.detail).summary || work.detail}</p>
       ) : (
-        <p className="pplan-detail is-unknown">Tangent doesn&apos;t know what this is yet. It&apos;ll ask before suggesting anything.</p>
+        <p className="pplan-detail is-unknown">{unknownWorkNote(children.length)}</p>
       )}
 
       <AskFirstPanel ask={ask} title={work.title} />

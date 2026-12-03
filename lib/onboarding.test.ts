@@ -94,6 +94,12 @@ void load.then(([ob, px, sb, facts]) => {
     }
   });
 
+  test("B12: the first screen says age is required when it asks for age", () => {
+    assert.match(ob.aboutSubline(true), /name and age are required/);
+    assert.doesNotMatch(ob.aboutSubline(true), /Only your name is required/);
+    assert.match(ob.aboutSubline(false), /Only your name is required/);
+  });
+
   test("nine questions, then the ready screen, and none of them asks about week shape or integrations", () => {
     assert.deepEqual(ob.STEPS, ["about", "busy", "matters", "slip", "bugging", "why", "brain", "toward", "push", "ready"]);
     assert.equal(ob.QUESTION_STEPS.length, 9);

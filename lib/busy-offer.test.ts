@@ -21,7 +21,7 @@ void Promise.all([
   import("./busy-offer") as Promise<typeof import("./busy-offer")>,
   import("./commitments") as Promise<typeof import("./commitments")>,
   import("./load") as Promise<typeof import("./load")>,
-]).then(([{ busyOffer, busyOfferQuestion, isRecurringBusyOnly }, { commitmentTasks, commitmentsFromTasks, parseCommitment, commitmentProblem }, { placeTask, DEFAULT_CAPACITY }]) => {
+]).then(([{ busyOffer, busyOfferQuestion, isRecurringBusyOnly, busyOnlyReply }, { commitmentTasks, commitmentsFromTasks, parseCommitment, commitmentProblem }, { placeTask, DEFAULT_CAPACITY }]) => {
   test("Priya's bakery shifts give one offer, as a weekly work commitment", () => {
     const o = busyOffer(PRIYA);
     assert.ok(o);
@@ -82,5 +82,15 @@ void Promise.all([
     assert.equal(isRecurringBusyOnly("study for the soccer test every wednesday 5-7pm"), false);
     assert.equal(isRecurringBusyOnly("soccer practice wednesday 5-7pm"), false);
     assert.equal(isRecurringBusyOnly("help me get better at soccer"), false);
+  });
+
+  test("K8: a repeating busy time gets only the offer on every surface and turn, unless they asked for a plan", () => {
+    const base = { text: "soccer every Wednesday 5-7", planThis: false, answering: false };
+    assert.ok(busyOnlyReply(base));
+    assert.ok(busyOnlyReply({ ...base, text: "I work at the bakery Wednesdays 4-9pm" }));
+    // "Plan this" or an answer to Tangent's own question feeds the plan instead.
+    assert.equal(busyOnlyReply({ ...base, planThis: true }), null);
+    assert.equal(busyOnlyReply({ ...base, answering: true }), null);
+    assert.equal(busyOnlyReply({ ...base, text: "study for the soccer test every wednesday 5-7pm" }), null);
   });
 });

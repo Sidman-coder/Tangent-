@@ -284,7 +284,20 @@ export default function GetToKnowYou() {
   // goes when the student stops.
   const submitRef = useRef(submit);
   submitRef.current = submit;
-  const voice = useVoiceCapture({ live: true, onPartial: setText, onTranscript: (t) => submitRef.current(t) });
+  // Bug bash K26: a voice failure is said under the box, which stays open for typing.
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const voice = useVoiceCapture({
+    live: true,
+    onPartial: (t) => {
+      setVoiceError(null);
+      setText(t);
+    },
+    onTranscript: (t) => submitRef.current(t),
+    onError: (message) => {
+      setVoiceError(message);
+      inputRef.current?.focus();
+    },
+  });
 
   if (!open || typeof document === "undefined") return null;
 
@@ -412,6 +425,11 @@ export default function GetToKnowYou() {
                   <ArrowUp size={16} strokeWidth={1.75} aria-hidden="true" />
                 </button>
               </form>
+              {voiceError ? (
+                <p className="gtk-why" role="alert">
+                  {voiceError}
+                </p>
+              ) : null}
               {mode === "grill" ? (
                 <>
                   <button type="button" className="gtk-skip" onClick={() => answerGrill(null)}>

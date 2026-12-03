@@ -8,6 +8,7 @@
 // Both paths publish through publishDailyBrief so there's one notification-creation
 // path, not two, and the Bell only ever shows one pinned "daily_brief" per day.
 
+import { sayPastDue } from "@/lib/past-due";
 import { tracksCompletion } from "@/lib/urgency";
 import { isBusyBlock } from "@/lib/schedule-slots";
 import {
@@ -25,6 +26,7 @@ import type { Notification } from "@/lib/types";
 import { briefHasContent } from "@/lib/notification-expiry";
 import { extractStructuredJson } from "@/lib/anthropic-json";
 import { studentFactsText } from "@/lib/ai/student-context";
+import { busyText, timeForModel } from "@/lib/student/busy-lines";
 import { modelParams } from "@/lib/ai/models";
 import { submitMessageBatch, getBatchStatus, fetchBatchResults } from "@/lib/anthropic-batch";
 import { checkStaleItems, fetchRSSSummary, summarizeManualUrl, generateBriefNarration } from "@/lib/brief-sources";
@@ -62,6 +64,15 @@ export async function publishDailyBrief(brief: DailyBrief): Promise<Notification
   // Review 2026-11-28: 15 copies of the empty fallback ("Here is your day.
   // Priority: Check your tasks.") had piled up. Nothing to say: no brief.
   // A new brief replaces the last one instead of stacking under it.
+  // Bug bash K24: the model may still write "overdue"; students see "past due".
+  brief = {
+    ...brief,
+    greeting: sayPastDue(brief.greeting),
+    summary: sayPastDue(brief.summary),
+    topPriority: sayPastDue(brief.topPriority),
+    suggestion: sayPastDue(brief.suggestion),
+    overdueAlert: brief.overdueAlert === null ? null : sayPastDue(brief.overdueAlert),
+  };
   const body = `${brief.summary} Priority: ${brief.topPriority}`;
   if (!briefHasContent(body)) return null;
   const previous = (await getNotifications().catch(() => [])).filter((n) => n.type === "daily_brief");
@@ -79,7 +90,7 @@ const DAILY_BRIEF_BATCH_CUSTOM_ID = "daily-brief";
 
 const DAILY_BRIEF_SYSTEM_PROMPT = `Generate a concise daily brief for the user. Sound like a smart personal assistant, not a chatbot. Be specific to their actual schedule and to the external source material below, if any. No filler phrases. Direct and useful.
 
-The greeting is one sentence referencing something specific about their day. The summary is 2 to 3 sentences covering what matters most today, weaving in relevant source material if any was provided. topPriority is the single most important thing to focus on. suggestion is one specific time-based suggestion based on their schedule and preferences. overdueAlert mentions overdue items only if there are any, otherwise null; when it gives a number, use exactly the Overdue count given.`;
+The greeting is one sentence referencing something specific about their day. The summary is 2 to 3 sentences covering what matters most today, weaving in relevant source material if any was provided. topPriority is the single most important thing to focus on. suggestion is one specific time-based suggestion based on their schedule and preferences. overdueAlert mentions past-due items only if there are any, otherwise null; when it gives a number, use exactly the Past due count given. Always say "past due", never "overdue".`;
 
 async function buildBriefContext(): Promise<string> {
   const tasks = await getAllTasks();
@@ -122,12 +133,14 @@ Date: ${now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "
 Time: ${now.toLocaleTimeString("en-US", { timeZone })}
 
 Today's tasks (${todayTasks.length} total, ${completedToday.length} done):
-${todayTasks.map((t) => `- ${t.time} ${t.title} [${t.completed ? "✓" : "pending"}]`).join("\n") || "Nothing scheduled"}
+${todayTasks.map((t) => `-${timeForModel(t) || ` ${t.time}`} ${t.title} [${t.completed ? "✓" : "pending"}]`).join("\n") || "Nothing scheduled"}
 
 Tomorrow:
-${tomorrowTasks.map((t) => `- ${t.time} ${t.title}`).join("\n") || "Nothing scheduled yet"}
+${tomorrowTasks.map((t) => `-${timeForModel(t) || ` ${t.time}`} ${t.title}`).join("\n") || "Nothing scheduled yet"}
 
-Overdue (${overdueTasks.length}):
+${busyText(tasks, today, tomorrow) || "No other commitments today or tomorrow."}
+
+Past due (${overdueTasks.length}):
 ${overdueTasks.slice(0, 5).map((t) => `- ${t.date} ${t.title}`).join("\n") || "None"}
 
 About this user:

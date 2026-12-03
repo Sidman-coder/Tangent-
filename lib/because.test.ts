@@ -19,7 +19,30 @@ void Promise.all([
   import("./because") as Promise<typeof import("./because")>,
   import("./note-parts") as Promise<typeof import("./note-parts")>,
   import("./plan-steps-view") as Promise<typeof import("./plan-steps-view")>,
-]).then(([{ becauseLine, saidLine, calendarLine }, { noteParts }, { stepCards }]) => {
+]).then(([{ becauseLine, saidLine, calendarLine, factFitsStep }, { noteParts }, { stepCards }]) => {
+  test("K11 widened (round 7): how they work, comfort and personality fit the steps they govern", () => {
+    // Comfort: being on camera explains filming, never a hashtag list.
+    assert.equal(factFitsStep("You're shy on camera", "Grow my Instagram", "Film a 15-second voiceover reel of your sketchbook"), true);
+    assert.equal(factFitsStep("You're shy on camera", "Grow my Instagram", "Pick 3 hashtags for your niche"), false);
+    assert.equal(factFitsStep("You get nervous talking to adults", "Start a robotics club", "Email Ms. Park to ask her to advise"), true);
+    // How they learn: a study step, not a purchase.
+    assert.equal(factFitsStep("You learn best by doing practice problems", "Calc BC", "Review the series notes"), true);
+    assert.equal(factFitsStep("You learn best by doing practice problems", "Sister's wedding", "Buy the shoes"), false);
+    // Focus: any work session.
+    assert.equal(factFitsStep("You lose focus after about 30 minutes", "SAT", "Do one timed reading set"), true);
+    // Personality: a perfectionist's first draft.
+    assert.equal(factFitsStep("You're a perfectionist", "Science fair", "Write a rough first draft of the board"), true);
+    assert.equal(factFitsStep("You're a perfectionist", "Wedding", "Book the hair appointment"), false);
+    // The goal alone never makes a trait fit (the step is judged on its own).
+    assert.equal(factFitsStep("You're shy on camera", "Post more reels on Instagram", "Pick 3 hashtags for your niche"), false);
+  });
+
+  test("K11 regressions stay closed: an unrelated fact never explains a step", () => {
+    const step = "Polish pass catches broken links";
+    assert.equal(factFitsStep("You prefer to start studying early rather than waiting", `${step} Portfolio site`, step), false);
+    assert.equal(factFitsStep("You want to start a robotics team", "Pick a template Portfolio site", "Pick a template"), false);
+  });
+
   const facts = [
     { id: "f1", text: "You focus best at night." },
     { id: "f2", text: "I'm on the soccer team" },
@@ -34,7 +57,7 @@ void Promise.all([
   test("a fact pointer shows the fact, turned to the student's side", () => {
     assert.equal(becauseLine({ kind: "fact", ref: "f1" }, facts, week), "you said you focus best at night");
     assert.equal(becauseLine({ kind: "fact", ref: "f2" }, facts, week), "you said you're on the soccer team");
-    assert.equal(becauseLine({ kind: "fact", ref: "f3" }, facts, week), "you said “Robotics Tue and Thu”");
+    assert.equal(becauseLine({ kind: "fact", ref: "f3" }, facts, week), "you mentioned: Robotics Tue and Thu");
     assert.equal(becauseLine({ kind: "fact", ref: "f9" }, facts, week), "", "an unknown id shows nothing");
     assert.equal(saidLine("My mornings are packed"), "you said your mornings are packed");
     // A round-review answer says the answer, not the stored record (overnight 2, 3.4 live).
@@ -65,9 +88,17 @@ void Promise.all([
     assert.equal(calendarLine("2026-11-25", wed), "Robotics ends at 5:00 PM on Wed, Nov 25, plus 2 more");
   });
 
-  test("a topic pointer quotes what they asked about; no pointer shows nothing", () => {
-    assert.equal(becauseLine({ kind: "topic", ref: "USACO silver" }, facts, week), "you asked about “USACO silver”");
+  test("Round 7 Phase 4: a topic pointer shows nothing (it only restated the goal); no pointer shows nothing", () => {
+    assert.equal(becauseLine({ kind: "topic", ref: "help me learn guitar" }, facts, week, "Learn the C chord help me learn guitar", "Learn the C chord"), "");
+    assert.equal(becauseLine({ kind: "topic", ref: "Foam rolling routine" }, facts, week, "Run the charity 5K: easy run", "Easy 20-minute run"), "");
     assert.equal(becauseLine(null, facts, week), "");
+  });
+
+  test("Round 7: a 'said' pointer quotes their own words, only when it bears on the step", () => {
+    const said = { kind: "said" as const, ref: "I'd rather not show my face" };
+    assert.equal(becauseLine(said, facts, week), "you said “I'd rather not show my face”");
+    assert.match(becauseLine(said, facts, week, "Make a faceless voiceover reel", "Make a faceless voiceover reel"), /show my face/);
+    assert.equal(becauseLine(said, facts, week, "Make a hashtag list for your niche", "Make a hashtag list for your niche"), "", "not about this step");
   });
 
   test("the BECAUSE: line reaches the step card and the task's note parts", () => {

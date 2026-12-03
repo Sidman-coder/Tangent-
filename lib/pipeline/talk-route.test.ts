@@ -27,7 +27,7 @@ const fixture = JSON.parse(readFileSync(path.join(import.meta.dirname, "fixtures
 
 const SCOPES = ["home", "capture", "task", "project", "rail", "palette"] as const;
 
-void (import("./talk-route") as Promise<typeof import("./talk-route")>).then(({ routeMessage, planRequestText }) => {
+void (import("./talk-route") as Promise<typeof import("./talk-route")>).then(({ routeMessage, planRequestText, showsIntentTaps }) => {
   test("plan request text: bare 'plan it' plans the message before it; answers ride along", () => {
     const thread = [
       { role: "user", content: "help me get better at competitive programming" },
@@ -58,6 +58,17 @@ void (import("./talk-route") as Promise<typeof import("./talk-route")>).then(({ 
     }
   });
 
+  // Bug bash B25: "Start this" on a Tangent's move sends "Plan: <move>. …"
+  // (lib/tangent-start.ts) to be planned (Round 4 4.4). Talk first answered it
+  // and asked "Want me to plan it?" again.
+  test("'Plan: …' (Start this on a Tangent) is a request to plan", () => {
+    const start = "Plan: Watch two recorded debate rounds. It's a move in my Get into debate Tangent, toward Compete in a debate tournament. Take notes on how speakers open. I can give it about 3 hours a week.";
+    for (const scope of SCOPES) assert.equal(routeMessage(start, { scope }).kind, "plan", scope);
+    assert.equal(routeMessage("plan: chem final review", {}).kind, "plan");
+    // A plan word elsewhere is still talk.
+    assert.equal(routeMessage("my plan is to get better at chess", {}).kind === "plan", false);
+  });
+
   test("a goal message is talk, never a plan, until asked", () => {
     const r = routeMessage("help me get better at competitive programming");
     assert.equal(r.kind, "answer");
@@ -84,5 +95,37 @@ void (import("./talk-route") as Promise<typeof import("./talk-route")>).then(({ 
   test("the Plan this button wins over talk, but not over a bulk command", () => {
     assert.equal(routeMessage("help me with chess", { planThis: true }).kind, "plan");
     assert.equal(routeMessage("delete all my tasks", { planThis: true }).kind, "action");
+  });
+
+  test("K16: a chat sentence is talk, never a task; a capture with a command or a time still adds", () => {
+    for (const t of [
+      "I think we should focus on getting this done",
+      "I think I should focus on chem this week",
+      "honestly I'm so tired today",
+      "that makes sense",
+      "ok sounds good",
+      "I feel like I'm behind on everything",
+      "let's focus on the essay first",
+      "I'm not sure what to do next",
+      "we should probably start earlier",
+      "thanks!",
+    ]) {
+      assert.equal(routeMessage(t, { scope: "home" }).kind, "answer", t);
+      assert.equal(routeMessage(t, { scope: "capture" }).kind, "answer", t);
+    }
+    for (const t of ["chem quiz friday", "buy poster board", "call grandma tomorrow", "finish lab report by thursday", "ok add chem quiz friday", "I think I have a dentist appointment at 4pm tuesday"]) {
+      assert.equal(routeMessage(t, { scope: "home" }).kind, "add", t);
+    }
+  });
+  // Bug bash B28: "yes" in a step's chat got "What did you mean?". Its three
+  // taps (Make a plan / Just add one task / Just talking) render only on Home
+  // and the palette's hand-off, so in a step's or the calendar's ask box it
+  // was a question with no way to answer.
+  test("only surfaces that can show the taps get What did you mean?", () => {
+    assert.equal(showsIntentTaps("task"), false);
+    assert.equal(showsIntentTaps("rail"), false);
+    assert.equal(showsIntentTaps("home"), true);
+    assert.equal(showsIntentTaps("palette"), true);
+    assert.equal(showsIntentTaps(undefined), true);
   });
 });

@@ -1,0 +1,83 @@
+{
+  "at": "2026-12-03T06:59:25.741Z",
+  "base": "http://localhost:3000",
+  "simUsd": 0,
+  "cases": [
+    {
+      "id": "calc-units",
+      "end": "plan brief",
+      "asked": 5,
+      "typedReply": "",
+      "savedAfterFirst": 0,
+      "seconds": 74,
+      "productUsd": 0.0732,
+      "costByFeature": {
+        "talk": 0.00041,
+        "domainBrief": 0.00026,
+        "discover": 0.00396,
+        "domainSearch": 0.02179,
+        "plan brief": 0.02516,
+        "plan fix": 0.01158,
+        "plan outline": 0.00865,
+        "plan detail 2": 0.0007,
+        "plan detail 1": 0.00069
+      },
+      "errors": []
+    },
+    {
+      "id": "ig-shy",
+      "end": "plan brief",
+      "asked": 5,
+      "typedReply": "",
+      "savedAfterFirst": 0,
+      "seconds": 62,
+      "productUsd": 0.0696,
+      "costByFeature": {
+        "talk": 0.00036,
+        "domainBrief": 0.00024,
+        "discover": 0.00363,
+        "domainSearch": 0.0217,
+        "plan brief": 0.02368,
+        "plan fix": 0.01082,
+        "plan outline": 0.00783,
+        "plan detail 1": 0.00064,
+        "plan detail 2": 0.00065
+      },
+      "errors": []
+    },
+    {
+      "id": "wedding",
+      "end": "plan brief",
+      "asked": 7,
+      "typedReply": "",
+      "savedAfterFirst": 0,
+      "seconds": 77,
+      "productUsd": 0.0421,
+      "costByFeature": {
+        "talk": 0.00031,
+        "domainBrief": 0.0003,
+        "discover": 0.00598,
+        "plan brief": 0.02483,
+        "plan outline": 0.00936,
+        "plan detail 2": 0.00062,
+        "plan detail 1": 0.00069
+      },
+      "errors": []
+    },
+    {
+      "id": "dentist",
+      "pass": true,
+      "detail": "settled after 1048 ms; saved: Dentist 2026-12-04 15:00"
+    },
+    {
+      "id": "delete-all",
+      "pass": true,
+      "detail": "card \"\"; pressed Cancel; 1 of 1 tasks still there"
+    },
+    {
+      "id": "typed",
+      "pass": true,
+      "detail": "3 typed messages, last reply: message; 0 to-do(s) saved"
+    }
+  ]
+}
