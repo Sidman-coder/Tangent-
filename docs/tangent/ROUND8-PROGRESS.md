@@ -6,7 +6,10 @@ Read this first after any restart. Branch: `ai/quality-v3`. Choices: `ROUND8-DEC
 - Step 2: all 6 slips are committed (`5f87189`, `ae43753`, `7adf8ce`, plus `e7a0f4f`).
 - Step 3: loop 1 reverted except the "you said" word check (R15). Loop 2 reverted (R19, commit `bbe3b4e` has the code).
 - Loop 3 kept (R21, commit `3350bc5`). Next: Step 4, live checks, then two held-out runs on final code.
-- Step 4 retry code is only in `docs/tangent/round8/wip-slips.patch` (the `lib/retry-401*` and `AppStateProvider` parts). Keep that file until Step 4 is done.
+- Step 4: the retry is committed (R22). `scripts/repro-401.mjs` still to run, last.
+- Live checks: first run in, two bugs found and fixed (R23). The wedding re-check is good. Stopped for low memory (R25).
+- **Spend: $7.18.** Left before the $9 stop: $1.82.
+- **Next, only after Sid says to start again:** 1) `npm run build`, then the server with `TANGENT_PERF=1 AI_DAILY_BUDGET_USD=2`; 2) live checks `weekdays,hedged` (`--only`), and remove what the cut-off run left on the test student; 3) two held-out runs, `final-held-1` and `final-held-2`; 4) journeys-ai, kitems, gate, isolation; 5) repro-401; 6) handoff files.
 
 ## Spend
 | Run | Cost | Total |
@@ -59,3 +62,5 @@ Hard rules on `main`: one false "you said" line in held-out 1; none in the other
 - [ ] Step 4 sign-in glitch: retry helper is in the patch; `scripts/repro-401.mjs` is written, not run
 - [ ] Prove it
 - [ ] Handoff files
+
+ROUND8: HALTED - the PC ran low on memory and the live run was stopped; waiting for Sid to say to start again

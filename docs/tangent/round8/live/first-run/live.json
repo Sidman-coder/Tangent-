@@ -1,0 +1,127 @@
+{
+  "at": "2026-12-03T21:10:46.333Z",
+  "base": "http://localhost:3000",
+  "simUsd": 0.0019,
+  "cases": [
+    {
+      "id": "calc-units",
+      "end": "plan brief",
+      "asked": 3,
+      "typedReply": "",
+      "savedAfterFirst": 0,
+      "seconds": 70,
+      "productUsd": 0.047,
+      "costByFeature": {
+        "talk": 0.00039,
+        "domainBrief": 0.00028,
+        "discover": 0.00315,
+        "plan brief": 0.02281,
+        "plan fix": 0.01104,
+        "plan outline": 0.00788,
+        "plan detail 2": 0.00058,
+        "plan detail 1": 0.00082
+      },
+      "errors": [],
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "ig-shy",
+      "end": "plan brief",
+      "asked": 2,
+      "typedReply": "",
+      "savedAfterFirst": 0,
+      "seconds": 57,
+      "productUsd": 0.0453,
+      "costByFeature": {
+        "talk": 0.00027,
+        "domainBrief": 0.00025,
+        "discover": 0.00206,
+        "plan brief": 0.02184,
+        "plan fix": 0.01208,
+        "plan outline": 0.00754,
+        "plan detail 1": 0.0006,
+        "plan detail 2": 0.00062
+      },
+      "errors": [],
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "wedding",
+      "end": "plan brief",
+      "asked": 6,
+      "typedReply": "",
+      "savedAfterFirst": 0,
+      "seconds": 86,
+      "productUsd": 0.0407,
+      "costByFeature": {
+        "domainBrief": 0.00026,
+        "discover": 0.00593,
+        "plan brief": 0.02448,
+        "plan outline": 0.00875,
+        "plan detail 2": 0.0006,
+        "plan detail 1": 0.0007
+      },
+      "errors": [],
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "weekdays",
+      "end": "plan brief",
+      "asked": 2,
+      "typedReply": "",
+      "savedAfterFirst": 0,
+      "seconds": 60,
+      "productUsd": 0.0336,
+      "costByFeature": {
+        "talk": 0.00036,
+        "domainBrief": 0.00025,
+        "discover": 0.00232,
+        "plan brief": 0.02175,
+        "plan outline": 0.00759,
+        "plan detail 2": 0.00054,
+        "plan detail 1": 0.00079
+      },
+      "errors": [],
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "hedged",
+      "end": "plan brief",
+      "asked": 1,
+      "typedReply": "",
+      "savedAfterFirst": 0,
+      "seconds": 45,
+      "productUsd": 0.0241,
+      "costByFeature": {
+        "talk": 0.00041,
+        "domainBrief": 0.00021,
+        "discover": 0.00151,
+        "plan brief": 0.01533,
+        "plan outline": 0.00627,
+        "plan detail 1": 0.00041
+      },
+      "errors": [],
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "dentist",
+      "pass": true,
+      "detail": "settled after 1832 ms; saved: Dentist 2026-12-04 15:00"
+    },
+    {
+      "id": "delete-all",
+      "pass": true,
+      "detail": "card \"\"; pressed Cancel; 1 of 1 tasks still there"
+    },
+    {
+      "id": "typed",
+      "pass": true,
+      "detail": "3 typed messages, last reply: message; 0 to-do(s) saved"
+    }
+  ]
+}

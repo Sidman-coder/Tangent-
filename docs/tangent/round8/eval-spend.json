@@ -1,6 +1,6 @@
 {
   "capUsd": 9,
-  "totalUsd": 6.9121,
+  "totalUsd": 7.1796,
   "runs": [
     {
       "at": "2026-12-03T14:21:56.884Z",
@@ -67,6 +67,18 @@
       "label": "l3-tune",
       "usd": 0.9286,
       "note": "current; product $0.497, sim $0.005, judge $0.427"
+    },
+    {
+      "at": "2026-12-03T21:10:46.337Z",
+      "label": "r8-live",
+      "usd": 0.1925,
+      "note": "Live UI run: sim and product (from the server log)"
+    },
+    {
+      "at": "2026-12-04T00:05:00.000Z",
+      "label": "r8-live-stopped",
+      "usd": 0.075,
+      "note": "Second live run, stopped for low memory: $0.0699 from the server log, plus an allowance for the sim and calls in flight"
     }
   ]
 }
