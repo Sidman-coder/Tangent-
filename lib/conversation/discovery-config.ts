@@ -11,4 +11,5 @@ export const DISCOVERY: d.DiscoveryConfig = raw as unknown as d.DiscoveryConfig;
 
 export const domainFor = (goal: string) => d.domainFor(goal, DISCOVERY);
 export const sizeHint = (goal: string) => d.sizeHint(goal, DISCOVERY);
+export const turnSize = (input: Parameters<typeof d.turnSize>[0]) => d.turnSize(input, DISCOVERY);
 export const orderedSlots = (domain: string) => d.orderedSlots(domain, DISCOVERY);
