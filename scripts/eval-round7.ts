@@ -511,7 +511,7 @@ type GuardMod = typeof import("@/lib/ai/plan-guard");
 type GuardCfg = import("@/lib/ai/plan-guard").GuardConfig;
 
 function ownWords(c: Case, g: Generated): string {
-  return [c.goal, ...g.transcript.filter((l) => l.who === "student" && l.kind !== "skip" && l.kind !== "just plan it").map((l) => l.text), ...(c.seedFacts ?? []).map((f) => f.fact), ...g.savedFacts].join("\n");
+  return [c.goal, ...g.transcript.filter((l) => l.who === "student" && l.kind !== "skip" && l.kind !== "just plan it").map((l) => l.text), ...(c.seedFacts ?? []).map((f) => f.fact), ...(ROUND8 ? [] : g.savedFacts)].join("\n");
 }
 
 /** "you said …" claims in the plan: the Because lines and any why that says it. */

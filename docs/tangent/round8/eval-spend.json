@@ -1,6 +1,6 @@
 {
   "capUsd": 9,
-  "totalUsd": 3.8614,
+  "totalUsd": 4.8496,
   "runs": [
     {
       "at": "2026-12-03T14:21:56.884Z",
@@ -43,6 +43,12 @@
       "label": "slips-held",
       "usd": 0.422,
       "note": "current; product $0.328, sim $0.004, judge $0.090"
+    },
+    {
+      "at": "2026-12-03T18:28:48.882Z",
+      "label": "l1-tune",
+      "usd": 0.9882,
+      "note": "current; product $0.543, sim $0.005, judge $0.440"
     }
   ]
 }
