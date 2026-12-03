@@ -32,8 +32,10 @@ import { getChatSession } from "@/lib/store";
 import { logStepEvent, logStepEvents } from "@/lib/student/step-events";
 import { classifyAsk, toCode } from "@/lib/student/observations";
 import { busyOnlyReply } from "@/lib/busy-offer";
+import { hasClock } from "@/lib/pipeline/goal-talk";
 import { conversationTurn } from "@/lib/conversation/turn";
-import { acceptedOffer, DRAFT_CHANGE, goalOnly, parseGoal } from "@/lib/conversation/state";
+import { continuedTalk } from "@/lib/conversation/continue";
+import { DRAFT_CHANGE, goalOnly, parseGoal } from "@/lib/conversation/state";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -328,9 +330,20 @@ export const POST = withUser(async (req: Request) => {
     const firstTurn = parseAnswers(body.answers).length === 0 && body.slotTurn == null;
     // Round 7 (D15): a typed "yes" under the talk reply's plan offer is the
     // Plan this button: discovery starts on the goal they asked about.
-    const offered = body.home === true && body.planThis !== true ? acceptedOffer(messages) : null;
-    const planThis = body.planThis === true || offered != null;
-    const rawPlanGoal = typeof body.planGoal === "string" && body.planGoal.trim() ? body.planGoal.slice(0, 4000) : offered;
+    // Round 7b FIX 1: so does any other typed reply to the talk or to one of
+    // its questions (lib/conversation/continue.ts), and a new project starts
+    // with those questions too, never the old cards.
+    const continued = body.home === true && body.planThis !== true && body.talk !== true && body.route !== "chat" && firstTurn ? continuedTalk(messages) : null;
+    const newProjectTalk = body.home === true && body.newProject === true && firstTurn && body.scope !== "capture";
+    const planThis = body.planThis === true || continued?.kind === "plan" || (newProjectTalk && !continued);
+    const rawPlanGoal =
+      typeof body.planGoal === "string" && body.planGoal.trim()
+        ? body.planGoal.slice(0, 4000)
+        : continued?.kind === "plan"
+          ? continued.planGoal
+          : newProjectTalk
+            ? userText.slice(0, 2000)
+            : null;
     // Review 2026-11-28 / bug bash K8: a repeating busy time ("soccer practice
     // every wednesday 5-7pm") gets the busy-time offer under this reply on
     // every surface and turn: never a saved task or a drafted plan.
@@ -342,13 +355,22 @@ export const POST = withUser(async (req: Request) => {
         headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
       });
     }
-    if (body.home === true && body.talk !== true && body.route !== "chat" && body.newProject !== true && (firstTurn || planThis)) {
+    if (body.home === true && body.talk !== true && body.route !== "chat" && (body.newProject !== true || newProjectTalk || body.scope === "capture") && (firstTurn || planThis)) {
       const plans = await getAllPlans().catch(() => []);
       const scope = parseScope(body.scope);
       // A discovery answer is routed on the goal, never on the answer's words
       // (an answer naming another project must not move the plan there).
       const routeText = planThis && rawPlanGoal ? parseGoal(rawPlanGoal).goal : userText;
-      const routed = routeMessage(routeText, { projects: await withAliases(plans.map((p) => ({ id: p.id, title: p.title }))), scoped: projectId || null, planThis, scope });
+      const routed = routeMessage(routeText, { projects: newProjectTalk ? [] : await withAliases(plans.map((p) => ({ id: p.id, title: p.title }))), scoped: projectId || null, planThis, scope });
+      // A bulk command typed in the middle of the questions is still a command.
+      if (planThis && routed.kind !== "action") {
+        const said = routeMessage(userText, { scope });
+        if (said.kind === "action") Object.assign(routed, said);
+      }
+      // A follow-up question, or "no thanks": still the same talk.
+      if (continued?.kind === "talk") Object.assign(routed, { kind: "answer", action: undefined, schedulable: continued.planGoal !== null });
+      // "new project: …" said on Capture is talk, with the plan offer.
+      if (body.newProject === true && !newProjectTalk && (routed.kind === "add" || routed.kind === "answer")) Object.assign(routed, { kind: "answer", schedulable: true });
       if (routed.kind === "report") {
         const logged = await logProgressReport(userText).catch(() => null);
         if (logged) {
@@ -367,7 +389,7 @@ export const POST = withUser(async (req: Request) => {
       if (routed.kind === "plan" || (routed.kind === "extend" && planThis)) {
         // Explicit: the brief, one question at most, then a draft to confirm
         // (Round 5A Q3: always previewed). Stages stream as they start.
-        const planAnswer = parsePlanAnswer(body.planAnswer);
+        const planAnswer = parsePlanAnswer(body.planAnswer) ?? (continued?.kind === "plan" ? continued.planAnswer : null);
         let goal: string;
         if (planAnswer?.question === DRAFT_CHANGE) {
           // A change to a draft already on screen re-plans straight away.
@@ -422,7 +444,7 @@ export const POST = withUser(async (req: Request) => {
           action: "chat_reply",
           message: await talkReply(messages, { projectId: projectId || null, projectNotes: notes, onText, offer: routed.schedulable }).then((r) => r.text),
           schedulable: routed.schedulable,
-          planGoal: routed.schedulable ? userText.slice(0, 2000) : undefined,
+          planGoal: routed.schedulable ? (continued?.planGoal ?? userText.slice(0, 2000)) : undefined,
           ...(projectId ? { projectId } : {}),
         });
         if (body.stream !== true) return NextResponse.json(await answer());
@@ -598,6 +620,9 @@ export const POST = withUser(async (req: Request) => {
             clarify: body.clarify === true,
             openTask: aboutTask ? { title: aboutTask.title, when: aboutTask.when } : null,
             intentTaps: showsIntentTaps(typeof body.scope === "string" ? body.scope : undefined),
+            // Round 7b FIX 1: the model heard a new plan or project the words
+            // didn't show. On Home it's talked about first, like any goal.
+            goalTalk: body.home === true && homeKind === "add" && !projectId && !aboutTask && !hasClock(userText) ? () => goalTalk(messages, userText, onProgress ? (text) => onProgress({ type: "reply_text", text }) : undefined) : undefined,
           })
         : calendarReply(messages, pipelineText, onProgress, { project, preview: !project || TANGENT_PIPELINE_V2 });
 
@@ -614,6 +639,12 @@ export const POST = withUser(async (req: Request) => {
     return NextResponse.json(body, { status });
   }
 });
+
+/** A goal talked about first, with the plan offer under it (Round 7b FIX 1). */
+async function goalTalk(messages: Parameters<typeof talkReply>[0], goal: string, onText?: (text: string) => void): Promise<Record<string, unknown>> {
+  const { text } = await talkReply(messages, { onText, offer: true });
+  return { ok: true, action: "chat_reply", message: text, schedulable: true, planGoal: goal.slice(0, 2000) };
+}
 
 /** One JSON object per line: whatever `run` sends, then {type:"result", ...}. */
 function ndjson(run: (send: (line: object) => void) => Promise<Record<string, unknown>>): Response {

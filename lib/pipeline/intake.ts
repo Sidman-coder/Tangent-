@@ -43,6 +43,8 @@ export type IntakeOptions = {
   openTask?: OpenTask | null;
   /** false: the box can't show "What did you mean?" taps (bug bash B28). */
   intentTaps?: boolean;
+  /** Home: a new plan or project is talked about first (Round 7b FIX 1). */
+  goalTalk?: () => Promise<Record<string, unknown>>;
 };
 
 /**
@@ -88,7 +90,7 @@ export async function handleRequest(messages: ChatMessage[], opts: IntakeOptions
   }
 
   if (opts.route !== "chat" && !opts.answered && !opts.project?.forcePlan) {
-    return understandAndRoute(messages, userText, { source, onProgress: opts.onProgress, pipelineText: opts.pipelineText ?? userText, clarify: opts.clarify, openTask: opts.openTask, intentTaps: opts.intentTaps });
+    return understandAndRoute(messages, userText, { source, onProgress: opts.onProgress, pipelineText: opts.pipelineText ?? userText, clarify: opts.clarify, openTask: opts.openTask, intentTaps: opts.intentTaps, goalTalk: opts.goalTalk });
   }
   if (opts.route === "chat") {
     logEvent("request_received", { route: "chat", fast: false, source });

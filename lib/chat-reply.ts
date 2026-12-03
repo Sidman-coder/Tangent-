@@ -143,7 +143,7 @@ ${VOICE_GUIDE}`;
 
 /** Round 7 (D15): a goal they could plan. The answer stays a real answer;
  *  questions wait for discovery, and code adds the plan offer line. */
-export const TALK_OFFER_NOTE = `THIS IS A GOAL THEY COULD PLAN. Answer it well, then stop: ask no questions at the end (if they want a plan, you'll ask what you need then) and don't offer a plan yourself; a line offering one is added after your answer.`;
+export const TALK_OFFER_NOTE = `THIS IS A GOAL THEY COULD PLAN. Answer it well, then stop: ask no questions at the end (if they want a plan, you'll ask what you need then) and don't offer a plan yourself; a line offering one is added after your answer. If they haven't said when a test, event or deadline is, never assume, guess or state a date for it, and never say "today" or "this week" about it.`;
 
 /** Talk mode's reply, streamed as markdown. `facts` power "Since you mentioned…" (R2). */
 export async function talkReply(

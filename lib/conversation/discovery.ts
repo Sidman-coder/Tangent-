@@ -126,7 +126,7 @@ You may use a better slot key when the goal needs one (e.g. "units", "camera", "
 ${input.domainBrief ? `\nWHAT THIS TOPIC USUALLY INVOLVES (use it to make questions specific, e.g. name the real units):\n${input.domainBrief}\n` : ""}
 Return:
 - size: small (one quiz, one assignment, a few days: ${sizes.small.min}–${sizes.small.max} questions), medium (a test, a skill, an account: ${sizes.medium.min}–${sizes.medium.max}), big (a wedding, a science fair build, SAT prep, starting a club: ${sizes.big.min}–${sizes.big.max}).
-- lead: ${input.afterReady ? "one short sentence acknowledging exactly what they just added and what it changes (e.g. \"Saturdays are out, so the long session moves to Sunday.\"). The summary below is updated with it." : input.state.answers.length === 0 ? "one warm, specific sentence about their goal (no question, no plan)." : "one short sentence reacting ONLY to the new detail in their last answer (no question). Never restate the goal or an earlier answer, never praise the goal again, and never reuse an opener or praise word from an earlier turn (\"Love that\", \"Smart\", \"Got it\"). Plain is fine: \"Three evenings works.\""}
+- lead: ${input.afterReady ? "one short sentence acknowledging exactly what they just added and what it changes (e.g. \"Saturdays are out, so the long session moves to Sunday.\"). The summary below is updated with it." : countAsked(input.state.answers) === 0 ? "one warm, specific sentence about their goal (no question, no plan)." : "one short sentence reacting ONLY to the new detail in their last answer (no question). Never restate the goal or an earlier answer, never praise the goal again, and never reuse an opener or praise word from an earlier turn (\"Love that\", \"Smart\", \"Got it\"). Plain is fine: \"Three evenings works.\""}
 - slots: every slot above, each with status: known (already in their context or the goal's words), answered (they told you in this conversation), skipped (they skipped it), assume (fine to default; say the default in value), open (still worth asking). value = what you know or the default.
 - learned: facts from their LATEST answer only, in second person ("You're shy on camera"). about = "person" for how they work, their comfort, personality, schedule or life; "goal" for facts only about this goal. Nothing sensitive (health details, family conflict, money troubles). [] when nothing new.
 - confidence: 0 to 1, how sure you are you could plan this well for them right now.
@@ -200,7 +200,7 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
   // Saved through the fact path (sensitive and vague facts are refused there).
   // Person facts are global; goal facts only on an existing project (D11).
   if (input.state.answers.length > 0) void saveLearned(learned, input.projectId ?? null);
-  const message = composeMessage(decision, { lead: clip(json.lead, 240), firstTurn: input.state.answers.length === 0, questions: decision === "ask" ? questions : [], summary, updated: input.afterReady });
+  const message = composeMessage(decision, { lead: clip(json.lead, 240), firstTurn: asked === 0, questions: decision === "ask" ? questions : [], summary, updated: input.afterReady });
   return {
     decision,
     size,

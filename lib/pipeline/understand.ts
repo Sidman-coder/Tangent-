@@ -85,6 +85,9 @@ export type UnderstandOptions = {
   openTask?: OpenTask | null;
   /** false: the box can't show "What did you mean?" taps, so it talks (B28). */
   intentTaps?: boolean;
+  /** Home: a new plan or project is talked about first (Round 7b FIX 1), in
+   *  place of the old question cards. Voice and the calendar don't pass it. */
+  goalTalk?: () => Promise<Reply>;
 };
 
 const ROUTER_MODEL = () => modelFor(AI_TASKS.intentRouter.tier);
@@ -265,6 +268,8 @@ export async function understandAndRoute(messages: ChatMessage[], userText: stri
     case "draft":
       break;
   }
+
+  if (opts.goalTalk && (u.intent === "new_plan" || u.intent === "new_project")) return done(await opts.goalTalk());
 
   // Juann's "grill me" card when the router says a plan needs answers first
   // and the client can show it (app/api/chat already asked when his own rule

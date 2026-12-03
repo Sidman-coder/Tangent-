@@ -18,6 +18,7 @@
 // wherever they're typed.
 
 import { GOAL_CUE, HOWTO_DO } from "../ask-route";
+import { isGoalMessage } from "./goal-talk";
 import { homeRoute, projectFor, type HomeRoute } from "./home-route";
 import { isPlanningRequest } from "./planning-intent";
 import { isProgressReport } from "../progress-report";
@@ -111,6 +112,11 @@ export function routeMessage(text: string, opts: TalkOptions = {}): TalkRoute {
 
   const schedulable = isPlanningRequest(s) || GOAL_CUE.test(s) || GOAL_TALK.test(s) || HOWTO_DO.test(s);
   if (base.kind === "add" && GOAL_TALK.test(s)) return { kind: "answer", projectId, schedulable: true };
+  // Round 7b FIX 1: a goal, a project or a test with no day talks first, with
+  // the plan offer. "I have a Calculus BC test" was saved for today.
+  if ((base.kind === "add" || base.kind === "answer") && isGoalMessage(s)) {
+    return { kind: "answer", projectId, schedulable: true };
+  }
   switch (base.kind) {
     case "plan":
       // A goal, not yet a request to plan it: talk first.
