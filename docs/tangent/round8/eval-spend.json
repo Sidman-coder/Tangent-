@@ -1,6 +1,6 @@
 {
   "capUsd": 9,
-  "totalUsd": 2.4709,
+  "totalUsd": 3.8614,
   "runs": [
     {
       "at": "2026-12-03T14:21:56.884Z",
@@ -31,6 +31,18 @@
       "label": "main-held-2",
       "usd": 0.5705,
       "note": "current; product $0.292, sim $0.004, judge $0.274"
+    },
+    {
+      "at": "2026-12-03T15:31:16.619Z",
+      "label": "slips-tune",
+      "usd": 0.9685,
+      "note": "current; product $0.527, sim $0.005, judge $0.436"
+    },
+    {
+      "at": "2026-12-03T15:39:34.150Z",
+      "label": "slips-held",
+      "usd": 0.422,
+      "note": "current; product $0.328, sim $0.004, judge $0.090"
     }
   ]
 }

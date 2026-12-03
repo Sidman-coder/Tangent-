@@ -199,7 +199,7 @@ async function main() {
 
   const ai = await import("@anthropic-ai/sdk");
   const Anthropic = ai.default;
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2 });
+  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: ROUND8 ? 8 : 2 });
   const sim = { model: modelFor("FAST") };
   const judgeModel = JUDGE_MODEL ?? (ROUND8 ? "claude-sonnet-4-6" : modelFor("SMART"));
 
@@ -229,6 +229,8 @@ async function main() {
       generated = await generateAll(cases, claude, sim.model, guardOver);
     }
 
+    // Saved before judging, so a dropped connection loses no paid-for conversation (--judge-only picks them up).
+    if (ROUND8 && !JUDGE_ONLY) writeOutputs(generated.map((g) => ({ ...g, scores: null, samples: [], checks: [] })), null);
     let judged: Judged[] = generated.map((g) => ({ ...g, scores: null, samples: [], checks: [] }));
     if (!NO_JUDGE) {
       const { PLAN_GUARD } = await import("@/lib/ai/plan-guard-config");
