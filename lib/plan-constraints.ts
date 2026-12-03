@@ -29,6 +29,12 @@ export type PlanConstraints = {
   days: number[];
   /** Round 7: the hours they said work ("only evenings"), or null when unsaid. */
   windows: { start: number; end: number }[] | null;
+  /** Round 8 slip 2: "weekdays only", "only free on weekends": no step on any other day. */
+  hardDays: number[];
+  /** Round 8 slip 2: "not on weekends": no step on these days. */
+  hardNever: number[];
+  /** Round 8 slip 1: "after 4": no step before this on these weekdays. */
+  after: { days: number[]; start: number }[];
 };
 
 const DAY_WORD = "(?:sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)(?:days?|nesdays?|sdays?|rsdays?|urdays?|days?)?";
@@ -279,7 +285,8 @@ const LENGTH_ON = /\b\d+(?:\.\d+)?\s*(?:min(?:ute)?s?|hours?|hrs?)\s+(?:on\s+|ev
  *  (busyWindows); a test day or a study day is not busy. */
 export function busyDays(text: string): number[] {
   const out: number[] = [];
-  for (const sentence of text.split(/[.;!?\n]+/)) {
+  // "after practice on Tuesday" offers Tuesday; it doesn't take it.
+  for (const sentence of text.replace(fresh(AFTER_ACTIVITY), "then").split(/[.;!?\n]+/)) {
     if (fresh(PAIR).test(sentence)) continue;
     for (const m of Array.from(sentence.matchAll(DAY_ONLY))) {
       const before = sentence.slice(0, m.index ?? 0);
@@ -320,6 +327,129 @@ export function statedDays(text: string): number[] {
   return out.length >= 7 ? [] : out;
 }
 
+const AFTER_ACTIVITY = /\bafter\s+(?:my\s+|the\s+)?(?:(?!school\b)[a-z]+\s+)?(?:practice|rehearsal|work|training|soccer|basketball|football|swim(?:ming)?|track|band|lessons?|club|debate)\b/gi;
+
+const clausesOf = (text: string) => text.split(/[.;!?\n,]+|\b(?:but|so|because|since|and\s+(?=i\b|i'))\b/i).filter((c) => c && c.trim());
+const daysIn = (clause: string) => Array.from(new Set(Array.from(clause.matchAll(fresh(DAY_ONLY))).flatMap((m) => daysOf(m[1]))));
+
+/** Round 8 slip 2: "weekdays only", "I'm only free on weekends": the only days a
+ *  step may use. An activity's days ("I only work Saturdays") and a test day aren't. */
+export function hardDays(text: string): number[] {
+  const out: number[] = [];
+  for (const clause of clausesOf(text.replace(fresh(AFTER_ACTIVITY), "then"))) {
+    if (!/\bonly\b/i.test(clause) || NEG.test(clause) || EVENT_RE.test(clause) || fresh(ACTIVITY).test(clause)) continue;
+    for (const d of daysIn(clause)) if (!out.includes(d)) out.push(d);
+  }
+  return out.length >= 7 ? [] : out;
+}
+
+/** Round 8 slip 2: "not on weekends", "I can't do Sundays": days with no steps. */
+export function hardNever(text: string): number[] {
+  const out: number[] = [];
+  for (const clause of clausesOf(text.replace(/\bnot\s+only\b/gi, ""))) {
+    if (EVENT_RE.test(clause) || fresh(ACTIVITY).test(clause)) continue;
+    for (const m of Array.from(clause.matchAll(new RegExp(`\\b(?:no|not|never|can'?t|cannot|don'?t)\\b(?:\\s+(?:on|do|any|work|study|free|available|put|use|the|anything|stuff|sessions?|steps?)){0,4}\\s+(?:${DAY_ONLY.source})`, "gi")))) {
+      // "no Saturday 10-12" is one window (avoidWindows), not the day.
+      if (/^\s*(?:from\s+|at\s+)?\d/.test(clause.slice((m.index ?? 0) + m[0].length)) || /^\s*(?:morning|afternoon|evening|night|before|after|until)/i.test(clause.slice((m.index ?? 0) + m[0].length))) continue;
+      for (const d of daysIn(m[0])) if (!out.includes(d)) out.push(d);
+    }
+  }
+  return out.length >= 7 ? [] : out;
+}
+
+/** Round 8 slip 1: "I'm free weekdays after 4", "anytime after 5:30pm": the
+ *  earliest a step may start, on the days named (every day when none are). */
+export function afterClock(text: string): { days: number[]; start: number }[] {
+  const out: { days: number[]; start: number }[] = [];
+  for (const clause of clausesOf(text)) {
+    if (NEG.test(clause) || /\bnothing\b/i.test(clause) || EVENT_RE.test(clause) || fresh(ACTIVITY).test(clause)) continue;
+    const m = /\bafter\s+(?:like\s+|about\s+|around\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?(?=\s*$|\s+(?:on|most|every|each|during|works?|is|are|for|usually|weekdays|weekends|if|when|or)\b)/i.exec(clause);
+    if (!m) continue;
+    const hour = Number(m[1]);
+    if (hour < 1 || hour > 23) continue;
+    const ap = m[3]?.toLowerCase().replace(/\./g, "");
+    const start = (ap === "am" ? hour % 12 : hour < 12 ? hour + 12 : hour) * 60 + Number(m[2] ?? 0);
+    if (start > 21 * 60) continue;
+    const days = daysIn(clause);
+    out.push({ days: days.length ? days : [0, 1, 2, 3, 4, 5, 6], start });
+  }
+  return out;
+}
+
+/** The placer's travel buffer (DEFAULT_PLACEMENT_RULES): "after 4" starts at 4, not 4:15. */
+const RULE_BUFFER = 15;
+
+/** Round 8 slip 2: the day and hour rules as busy time, so the placer and the
+ *  check after it hold to them the same way. A weekday the student asked to
+ *  move a step to (`asked`) is allowed. */
+export function ruleWindows(c: Pick<PlanConstraints, "hardDays" | "hardNever" | "after">, asked: readonly number[] = []): AvoidWindow[] {
+  const out: AvoidWindow[] = [];
+  for (let weekday = 0; weekday < 7; weekday++) {
+    const off = (c.hardDays.length > 0 && !c.hardDays.includes(weekday)) || c.hardNever.includes(weekday);
+    if (off && !asked.includes(weekday)) out.push({ weekday, start: 0, end: 24 * 60 });
+    for (const a of c.after) if (!off && a.days.includes(weekday)) out.push({ weekday, start: 0, end: a.start - RULE_BUFFER });
+  }
+  return out;
+}
+
+/** "weekends", "weekdays", "Saturdays", "Mon and Wed". */
+export function daysLabel(days: readonly number[]): string {
+  const key = [...days].sort((a, b) => a - b).join(",");
+  if (key === "0,6") return "weekends";
+  if (key === "1,2,3,4,5") return "weekdays";
+  const full = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
+  const short = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  if (days.length === 1) return full[days[0]];
+  const names = [...days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => short[d]);
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Round 8 slip 3: the plan runs past its week because the free days are few. */
+export function stretchNote(freeOn: string, until: string): string {
+  const day = `${MONTH_NAMES[Number(until.slice(5, 7)) - 1]} ${Number(until.slice(8, 10))}`;
+  return `${freeOn ? `You're only free on ${freeOn}` : "Your free days are few"}, so this takes until ${day}. Want a shorter version?`;
+}
+
+/** Round 8 slip 1: no times given: which part of the day the steps landed in. */
+export function pickedTimesNote(times: readonly string[]): string {
+  const part = (t: string) => (Number(t.slice(0, 2)) < 12 ? "mornings" : Number(t.slice(0, 2)) < 17 ? "afternoons" : "evenings");
+  const parts = ["mornings", "afternoons", "evenings"].filter((p) => times.some((t) => part(t) === p));
+  if (!parts.length) return "";
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  return `I picked ${list}; change any time.`;
+}
+
+/** Round 8 slips 2 and 3: every round date on an allowed day, in order. When
+ *  they can't fit by `last` they run on (up to 6 weeks), and `until` says to
+ *  when; `hardLast` (the day before a deadline) is never passed, and `left`
+ *  counts the steps with no day. */
+export function fitHard(
+  dates: string[],
+  days: { only: readonly number[]; never: readonly number[] },
+  last: string,
+  hardLast?: string
+): { dates: string[]; until: string | null; left: number } {
+  if (!dates.length || (!days.only.length && !days.never.length)) return { dates, until: null, left: 0 };
+  const ok = (d: string) => (!days.only.length || days.only.includes(weekdayOf(d))) && !days.never.includes(weekdayOf(d));
+  const end = hardLast ?? addDaysYMD(dates[0], 42);
+  const pool: string[] = [];
+  for (let d = dates[0]; d <= end; d = addDaysYMD(d, 1)) if (ok(d)) pool.push(d);
+  const gap = (a: string, b: string) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`));
+  const out: string[] = [];
+  dates.forEach((date, i) => {
+    const prev = out[out.length - 1] ?? "";
+    let left = pool.filter((d) => d > prev);
+    // Before a deadline, leave a day for each step still to come.
+    const keep = Math.max(1, left.length - (dates.length - 1 - i));
+    if (hardLast) left = left.slice(0, keep);
+    if (left.length) out.push(left.reduce((best, d) => (gap(d, date) < gap(best, date) ? d : best)));
+  });
+  const final = out[out.length - 1] ?? "";
+  return { dates: out, until: final > last ? final : null, left: dates.length - out.length };
+}
+
 const EVENING = /\b(?:evenings?|after\s+dinner|at\s+night|nights|weeknights?|tonight)\b/i;
 const MORNING = /\b(?:mornings?|before\s+school)\b/i;
 const AFTER_SCHOOL = /\bafter\s+school\b/i;
@@ -351,6 +481,11 @@ export function statedWindows(text: string): { start: number; end: number }[] | 
     }
   }
   for (const b of Array.from(bad)) good.delete(b);
+  // Round 8 slip 1: "after practice" is a time they offered, once it ends.
+  if (!good.size && fresh(AFTER_ACTIVITY).test(text) && !/\b(?:not|no|never|can'?t|tired|busy)\b[^.;!?\n]{0,24}\bafter\b/i.test(text)) {
+    const ends = [...busyWindows(text), ...afterSchoolTaken(text.replace(fresh(AFTER_ACTIVITY), "then"))].map((w) => w.end).filter((e) => e >= 15 * 60 && e <= 20 * 60);
+    return [{ start: ends.length ? Math.max(...ends) : 17 * 60 + 30, end: 22 * 60 }];
+  }
   if (good.size) return (["morning", "afterSchool", "evening"] as const).filter((k) => good.has(k)).map((k) => HOURS[k]);
   if (bad.has("morning") && !bad.has("evening")) return [{ start: 15 * 60, end: 22 * 60 }];
   if (bad.has("evening")) return [HOURS.afterSchool];
@@ -424,7 +559,7 @@ export function planConstraints(text: string, today: string): PlanConstraints {
   if (latestEnd !== null && latestEnd < 24 * 60) {
     for (let weekday = 0; weekday < 7; weekday++) avoid.push({ weekday, start: latestEnd, end: 24 * 60 });
   }
-  return { avoid, busy, deadline: deadlineFrom(text, today), latestEnd, busyDays: busyDays(text), days: statedDays(text), windows: statedWindows(text) };
+  return { avoid, busy, deadline: deadlineFrom(text, today), latestEnd, busyDays: busyDays(text), days: statedDays(text), windows: statedWindows(text), hardDays: hardDays(text), hardNever: hardNever(text), after: afterClock(text) };
 }
 
 /** "Deadline: 2026-12-17 (your final)", kept in a project's notes so later rounds keep it. */

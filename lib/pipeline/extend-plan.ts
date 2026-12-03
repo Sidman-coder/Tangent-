@@ -19,7 +19,7 @@ import { placementContext, spreadPlanDates } from "../spacing";
 import { getAllTasks, getPlanById, getUserTimezone } from "../store";
 import { addDaysYMD, localNow, promptDateContext } from "../time";
 import { minutesFromNotes } from "../load";
-import { deadlineFromNotes, planConstraints, type Deadline } from "../plan-constraints";
+import { deadlineFromNotes, planConstraints, ruleWindows, type Deadline } from "../plan-constraints";
 import { checkPlacement } from "../placement-check";
 import { planDeadlineCap } from "../today-steps";
 import { respondWithDraft } from "./drafting";
@@ -79,7 +79,7 @@ export async function extendPlan(planId: string, request: string, source: "typed
   const cap = deadline ? null : planDeadlineCap(allTasks, plan.id, today);
   if (cap) deadline = { date: addDaysYMD(cap, 1), label: "the deadline" };
   const lastDay = deadline && addDaysYMD(deadline.date, -1) >= today ? addDaysYMD(deadline.date, -1) : undefined;
-  const spaced: { date: string; time: string; note?: string }[] = await spreadPlanDates(targets, plan.id, { avoid: cons.avoid, lastDate: lastDay }).catch((e) => {
+  const spaced: { date: string; time: string; note?: string }[] = await spreadPlanDates(targets, plan.id, { avoid: [...cons.avoid, ...ruleWindows(cons)], lastDate: lastDay, windows: cons.windows }).catch((e) => {
     console.warn("[extend-plan] spacing failed, using target dates:", e instanceof Error ? e.message : e);
     return targets.map((date) => ({ date, time: "16:00" }));
   });
@@ -89,7 +89,7 @@ export async function extendPlan(planId: string, request: string, source: "typed
   const checked = pctx
     ? checkPlacement(
         spacedPlaced.filter((t) => t.spacedTime).map((t) => ({ ...t, minutes: minutesFromNotes(t.notes) ?? undefined })),
-        { ...pctx, rules: { ...pctx.rules, avoid: cons.avoid }, deadline }
+        { ...pctx, rules: { ...pctx.rules, avoid: [...cons.avoid, ...ruleWindows(cons)] }, deadline }
       )
     : null;
   const placed = checked

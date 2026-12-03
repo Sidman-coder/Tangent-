@@ -7,7 +7,7 @@
 // Tasks have no duration field, so each one's size is estimated (TIME: line in
 // its notes when the AI wrote one, otherwise by what kind of thing it is).
 
-import { fallbackOpenTime, firstOpenTime, isSchoolBlock } from "./schedule-slots";
+import { fallbackOpenTime, openTimes, firstOpenTime, isSchoolBlock } from "./schedule-slots";
 import { commitmentOf } from "./task-kind";
 import { addDaysYMD, daysBetweenYMD, weekdayOf, WEEKDAY_NAMES } from "./time";
 import type { Task } from "./types";
@@ -198,6 +198,9 @@ export function placeTask(
   return null;
 }
 
+/** Where in a day's open times each step lands, in turn. */
+const VARY_AT = [0, 0.5, 0.25, 0.75];
+
 /**
  * Session dates for a multi-session plan, spread around the load that's
  * already there. Each session stays near its evenly spaced date (within
@@ -216,6 +219,8 @@ export function spreadSessions(
     projectId?: string | null;
     /** Round 6: the last day a session may use (the day before a deadline). */
     lastDate?: string;
+    /** Round 8 slip 1: the student gave no times, so steps spread over the day's open ones. */
+    vary?: boolean;
   }
 ): { date: string; time: string; note?: string }[] {
   const minutes = opts.minutes ?? DEFAULT_TASK_MIN;
@@ -237,8 +242,12 @@ export function spreadSessions(
     if (placed?.note === PACKED_NOTE && lastDate > latest) {
       placed = placeTask(working, { ...base, latest: lastDate }) ?? placed;
     }
+    // Round 8 slip 2: every nearby day is off-limits ("weekdays only"): the next day that isn't.
+    if (!placed) placed = placeTask(working, { ...base, latest: cap(addDaysYMD(latest, 7)) });
     const date = placed?.date ?? cap(target < floor ? floor : target);
+    const open = opts.vary && placed ? openTimes(working, date, date === opts.now.date ? opts.now.minutes + LEAD_MIN : 0, minutes, opts.rules) : [];
     const time =
+      (open.length ? open[Math.floor(open.length * VARY_AT[out.length % VARY_AT.length])] : undefined) ??
       placed?.time ??
       fallbackOpenTime(working, date, date === opts.now.date ? opts.now.minutes + LEAD_MIN : 0, minutes, opts.rules) ??
       "16:00";

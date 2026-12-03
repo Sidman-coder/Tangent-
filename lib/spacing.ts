@@ -131,13 +131,13 @@ export async function spreadPlanDates(
   dates: string[],
   projectId?: string | null,
   /** Round 6: typed busy times, and the last day a session may use (before a deadline). */
-  limits: { avoid?: readonly AvoidWindow[]; lastDate?: string; windows?: { start: number; end: number }[] | null } = {}
+  limits: { avoid?: readonly AvoidWindow[]; lastDate?: string; windows?: { start: number; end: number }[] | null; vary?: boolean } = {}
 ): Promise<{ date: string; time: string; note?: string }[]> {
   const [tasks, { cap }, now, base] = await Promise.all([getAllTasks(), studentCapacity(), studentNow(), studentRules()]);
   let rules = limits.avoid?.length ? { ...base, avoid: limits.avoid } : base;
   // Round 7 Phase 4: the hours the student just said work beat saved or observed ones.
   if (limits.windows?.length) rules = { ...rules, preferredWindows: limits.windows };
-  return spreadSessions(tasks, dates, { now, cap, rules, projectId, lastDate: limits.lastDate });
+  return spreadSessions(tasks, dates, { now, cap, rules, projectId, lastDate: limits.lastDate, vary: limits.vary });
 }
 
 /** Round 6: what the placement check needs, read once: the student's tasks,
