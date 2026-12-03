@@ -6,7 +6,7 @@ Start: HEAD 21c8261, $0 spent in 7b (Round 7 ledger `docs/tangent/round7/eval-sp
 
 - [x] FIX 1 routing
 - [x] FIX 2 big goals (909d2bc + follow-up)
-- [ ] FIX 3 memory
+- [x] FIX 3 memory (same-fact + talk-facts tests, npm test 1282 pass)
 - [ ] FIX 4 whys
 - [ ] FIX 5 judge
 - [ ] PROVE IT (live runs, bugbash, tests, tsc, lint, build)

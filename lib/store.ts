@@ -48,6 +48,7 @@ import { shiftedEndDate } from "./task-span";
 import { createColumnMemo, schemaErrorKind, warnSchemaOnce } from "./schema-compat";
 import { AREA_TITLE, areasFor, missingAreas, schoolToBackfill, type AreaSignals } from "./school-work";
 import { dedupeFacts, factCategoryFor, factKey, factView, isFactCategory, isFactSource, prepareFact, type FactView } from "./student/facts";
+import { sameFact, saysMore } from "./student/same-fact";
 import { isStudentSlot } from "./context/goal-slots";
 import { isGlobalSlotKey } from "./context/slots";
 import { parseNotificationPrefs, type NotificationPrefs } from "./settings/notification-prefs";
@@ -2628,16 +2629,23 @@ export async function addContextEntry(entry: NewContextEntry): Promise<ContextEn
     const projectId = extra.project_id;
     const { data: known, error: sameError } = await db.from("context_entries").select(contextColumns()).eq("user_id", userId).order("created_at").limit(1000);
     if (sameError) noteMissingFactColumns(sameError);
-    const row = ((known ?? []) as unknown as ContextRow[]).find(
-      (r) => factKey(r.display_text || r.fact, r.project_id ?? null) === factKey(prepared.display, projectId),
-    );
+    const rows = (known ?? []) as unknown as ContextRow[];
+    const shown = (r: ContextRow) => r.display_text || r.fact;
+    // Round 7b FIX 3: and so is a near-duplicate ("40 minutes on weeknights after
+    // dinner", reworded): the stored fact is updated, never saved beside itself.
+    const row =
+      rows.find((r) => factKey(shown(r), r.project_id ?? null) === factKey(prepared.display, projectId)) ??
+      rows.find((r) => (r.project_id ?? null) === projectId && sameFact(shown(r), prepared.display));
     if (!sameError && row) {
       if (confirmed) {
+        // The wording that says more is kept; one they typed in Settings is never reworded.
+        const reword = row.source !== "manual" && saysMore(prepared.display, shown(row)) ? { fact: prepared.fact, display_text: prepared.display } : {};
         await db
           .from("context_entries")
-          .update({ last_confirmed_at: now, fact_source: prepared.factSource, confidence: Math.max(row.confidence ?? 0, prepared.confidence) })
+          .update({ ...reword, last_confirmed_at: now, fact_source: prepared.factSource, confidence: Math.max(row.confidence ?? 0, prepared.confidence) })
           .eq("user_id", userId)
           .eq("id", row.id);
+        return contextFromRow({ ...row, ...reword }).entry;
       }
       return contextFromRow(row).entry;
     }

@@ -135,6 +135,7 @@ export const TALK_SYSTEM = `You are Tangent, a planning companion for a high-sch
 - Fit the answer to them. Use their schedule, projects and what they've told you, given below. Never ask for something that's already there.
 - You may use markdown: a short "## " heading or two, "- " lists, and **bold** for the few words that matter. Keep it scannable, under 220 words.
 - If one or two facts about them would change your advice and aren't known, ask them at the end, as at most 2 short questions. Otherwise ask nothing.
+- Bring up something they've told you only when it's about this topic or about how they work (time, energy, comfort). Never tie this to another goal or project of theirs that they didn't mention.
 - Don't offer to plan, schedule or add anything; the app shows its own button for that. Never say you added something.
 ${GROUNDING}
 - Never give medical, legal or financial advice. If they seem in real distress, be kind and suggest talking to a trusted adult or calling or texting 988 (US).
@@ -151,7 +152,9 @@ export async function talkReply(
   opts: { projectId?: string | null; projectNotes?: string[]; onText?: (textSoFar: string) => void; offer?: boolean } = {}
 ): Promise<{ text: string; factIds: string[] }> {
   const lastAsk = [...messages].reverse().find((m) => m.role === "user")?.content ?? "";
-  const ctx = await buildStudentContext({ purpose: "chat", query: lastAsk, projectId: opts.projectId ?? null }).catch(() => null);
+  // Round 7b FIX 3: facts about this talk, or about how they work; never an unrelated goal.
+  const topic = messages.filter((m) => m.role === "user").slice(-4).map((m) => m.content).join(" ");
+  const ctx = await buildStudentContext({ purpose: "chat", query: lastAsk, projectId: opts.projectId ?? null, topic }).catch(() => null);
   const recall = recallBlock(ctx?.factsUsed ?? []);
   const notes = (opts.projectNotes ?? []).filter(Boolean).join("\n\n");
   const context = [ctx?.text ?? "", notes ? `THEIR PROJECTS (steps marked done are finished):\n${notes}` : "", recall].filter(Boolean).join("\n\n");

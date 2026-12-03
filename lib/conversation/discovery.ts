@@ -222,18 +222,17 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
 }
 
 async function saveLearned(learned: DiscoveryResult["learned"], projectId: string | null): Promise<void> {
-  await Promise.all(
-    learned
-      .filter((f) => f.about === "person" || projectId)
-      .map((f) =>
-        addContextEntry({
-          category: f.about === "goal" ? "goal" : f.category === "schedule" ? "commitment" : "preference",
-          fact: f.fact,
-          source: "chat",
-          factSource: "said",
-          factCategory: f.category,
-          projectId: f.about === "goal" ? projectId : null,
-        }).catch((e) => console.warn("[discovery] fact not saved:", e instanceof Error ? e.message : e))
-      )
-  );
+  // One at a time (Round 7b FIX 3): saved together, two wordings of one fact
+  // each looked before the other was there, and both were kept.
+  for (const f of learned) {
+    if (f.about !== "person" && !projectId) continue;
+    await addContextEntry({
+      category: f.about === "goal" ? "goal" : f.category === "schedule" ? "commitment" : "preference",
+      fact: f.fact,
+      source: "chat",
+      factSource: "said",
+      factCategory: f.category,
+      projectId: f.about === "goal" ? projectId : null,
+    }).catch((e) => console.warn("[discovery] fact not saved:", e instanceof Error ? e.message : e));
+  }
 }
