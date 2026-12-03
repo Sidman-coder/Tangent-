@@ -9,6 +9,11 @@
 // discarded, so the account's calendar is left as it was. Product spend is
 // priced from the server's [perf] lines (LIVE_SERVER_LOG).
 //
+// LIVE_7B=1 (Round 7b): writes to live-7b, answers the first question card of
+// each case by typing in the box, and adds two quick checks with no sim
+// ("dentist Fri 3pm" is saved at once; "delete all my tasks" asks, cancelled).
+// --only id,id runs those.
+//
 // Writes docs/tangent/round7/live/<case>.md, <case>-talk.png, <case>-brief.png
 // and live.json.
 
@@ -20,9 +25,12 @@ type Case = { id: string; goal: string; persona: string; hidden: string[] };
 type Line = { who: "student" | "tangent"; text: string };
 
 const ROOT = process.cwd();
-const OUT = path.join(ROOT, "docs/tangent/round7/live");
+const IS_7B = process.env.LIVE_7B === "1";
+const OUT = path.join(ROOT, IS_7B ? "docs/tangent/round7/live-7b" : "docs/tangent/round7/live");
 const BASE = process.env.BUGBASH_URL || "http://localhost:3000";
-const IDS = ["calc-units", "ig-shy", "wedding"];
+const ALL_IDS = ["calc-units", "ig-shy", "wedding"];
+const only = process.argv.indexOf("--only") >= 0 ? process.argv[process.argv.indexOf("--only") + 1].split(",") : null;
+const IDS = only ? ALL_IDS.filter((id) => only.includes(id)) : ALL_IDS;
 const SERVER_LOG = process.env.LIVE_SERVER_LOG ?? "";
 const CONFIRM = ".plan-brief-actions button:has-text('Confirm'), .preview-card-btn.is-primary:has-text('Confirm')";
 
@@ -102,19 +110,35 @@ async function main() {
         cost[m[1]] = Math.round(((cost[m[1]] ?? 0) + usd) * 1e5) / 1e5;
       }
       const product = Object.values(cost).reduce((a, b) => a + b, 0);
-      results.push({ id: c.id, end: r.end, asked: r.asked, seconds: Math.round((Date.now() - t0) / 1000), productUsd: Math.round(product * 1e4) / 1e4, costByFeature: cost, errors });
+      results.push({ id: c.id, end: r.end, asked: r.asked, typedReply: r.typed, savedAfterFirst: r.savedAfterFirst, seconds: Math.round((Date.now() - t0) / 1000), productUsd: Math.round(product * 1e4) / 1e4, costByFeature: cost, errors });
       writeFileSync(path.join(OUT, `${c.id}.md`), transcriptMd(c, r.lines, r.brief, r.end, product, cost, errors));
       console.log(`${c.id}: ${r.end}, ${r.asked} questions, product $${product.toFixed(4)}, ${errors.length} errors`);
       await context.close();
     }
+    if (IS_7B) {
+      const context = await browser.newContext({ storageState: path.join(ROOT, ".auth/student-b.json"), viewport: { width: 1440, height: 900 }, timezoneId: "America/New_York", locale: "en-US", colorScheme: "light" });
+      const page = await context.newPage();
+      for (const [id, run] of [["dentist", dentist], ["delete-all", deleteAll]] as const) {
+        if (only && !only.includes(id)) continue;
+        const r = await run(page).catch((e) => ({ pass: false, detail: e instanceof Error ? e.message.split("\n")[0] : String(e) }));
+        results.push({ id, ...r });
+        console.log(`${id}: ${r.pass ? "PASS" : "FAIL"} ${r.detail}`);
+      }
+      await context.close();
+    }
   } finally {
     await browser.close();
-    writeFileSync(path.join(OUT, "live.json"), JSON.stringify({ at: new Date().toISOString(), base: BASE, simUsd: Math.round(simUsd * 1e4) / 1e4, cases: results }, null, 2) + "\n");
+    // A partial run (--only) keeps the other checks' results.
+    const livePath = path.join(OUT, "live.json");
+    const old = only && existsSync(livePath) ? (JSON.parse(readFileSync(livePath, "utf8")) as { cases: { id: string }[] }).cases : [];
+    const done = results as { id: string }[];
+    const merged = [...old.filter((o) => !done.some((d) => d.id === o.id)), ...done];
+    writeFileSync(livePath, JSON.stringify({ at: new Date().toISOString(), base: BASE, simUsd: Math.round(simUsd * 1e4) / 1e4, cases: merged }, null, 2) + "\n");
     const ledgerPath = path.join(ROOT, "docs/tangent/round7/eval-spend.json");
     const l = JSON.parse(readFileSync(ledgerPath, "utf8")) as { totalUsd: number; runs: unknown[] };
     const usd = Math.round(simUsd * 1e4) / 1e4;
     l.totalUsd = Math.round((l.totalUsd + usd) * 1e4) / 1e4;
-    l.runs.push({ at: new Date().toISOString(), label: "live", usd, note: "Phase 5 live UI run: sim only (product calls ran on the signed-in account)" });
+    l.runs.push({ at: new Date().toISOString(), label: IS_7B ? "r7b-live" : "live", usd, note: "Live UI run: sim only (product calls ran on the signed-in account)" });
     writeFileSync(ledgerPath, JSON.stringify(l, null, 2) + "\n");
     console.log(`sim $${simUsd.toFixed(4)}`);
   }
@@ -167,6 +191,10 @@ async function runCase(page: Page, c: Case, sim: Sim) {
     history.push({ role: "user", content: history.length === 0 ? `(You opened Tangent and typed: "${c.goal}")\n\nTangent: ${tangent}` : `Tangent: ${tangent}` });
   let asked = 0;
   let rephrased = false;
+  // 7b: how the typed reply to a question card went, and what the first message saved.
+  let typed = "";
+  let typedAt = -1;
+  let savedAfterFirst = -1;
   await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
   await dismissDaily(page);
   const before = await snap(page);
@@ -177,6 +205,8 @@ async function runCase(page: Page, c: Case, sim: Sim) {
   try {
     for (let turn = 0; turn < 20; turn++) {
       const state = await waitState(page, seen);
+      if (turn === 0) savedAfterFirst = (await snap(page)).tasks.filter((t) => !before.tasks.some((b) => b.id === t.id)).length;
+      if (typedAt >= 0 && turn === typedAt + 1) typed = ["card", "cards", "message", "plan-this", "stop-card", "preview"].includes(state.kind) ? `stayed in the conversation (next: ${state.kind})` : `left it (next: ${state.kind})`;
       if (state.kind === "preview") {
         await page.waitForTimeout(1_500);
         const brief = (await page.locator(".plan-brief").first().innerText().catch(() => "")).trim();
@@ -186,15 +216,15 @@ async function runCase(page: Page, c: Case, sim: Sim) {
           await discard.click();
           await page.waitForTimeout(1_500);
         }
-        return { lines, asked, brief, end: "plan brief" };
+        return { lines, asked, typed, savedAfterFirst, brief, end: "plan brief" };
       }
-      if (state.kind === "tangents") return { lines, asked, brief: "", end: "routed to Tangents" };
-      if (state.kind === "error" || state.kind === "timeout") return { lines, asked, brief: "", end: `${state.kind}: ${state.text}` };
+      if (state.kind === "tangents") return { lines, asked, typed, savedAfterFirst, brief: "", end: "routed to Tangents" };
+      if (state.kind === "error" || state.kind === "timeout") return { lines, asked, typed, savedAfterFirst, brief: "", end: `${state.kind}: ${state.text}` };
       if (state.kind === "settled") {
         const said = (await page.locator(".add-done, .preview-card.is-done").first().innerText().catch(() => "")).trim();
         lines.push({ who: "tangent", text: `(saved it as a to-do) ${said.replace(/\s+/g, " ")}` });
         await page.screenshot({ path: path.join(OUT, `${c.id}-saved.png`), fullPage: true });
-        if (rephrased) return { lines, asked, brief: "", end: "saved as a to-do" };
+        if (rephrased) return { lines, asked, typed, savedAfterFirst, brief: "", end: "saved as a to-do" };
         // A student who wanted help says so (D70).
         rephrased = true;
         const ask = `can you help me plan for it? ${c.goal.toLowerCase()}`;
@@ -239,6 +269,17 @@ async function runCase(page: Page, c: Case, sim: Sim) {
         const reply = await sim(c, history);
         history.push({ role: "assistant", content: reply });
         lines.push({ who: "student", text: reply });
+        if (IS_7B && typedAt < 0) {
+          // 7b check 4: the student ignores the buttons and types in the box.
+          typedAt = turn;
+          await page.screenshot({ path: path.join(OUT, `${c.id}-typed-before.png`), fullPage: true });
+          const say1 = reply.split("\n").map((l) => l.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean).join(". ").replace(/\.\./g, ".");
+          lines[lines.length - 1].text = `(typed in the box) ${say1}`;
+          await box.fill(say1);
+          await box.press("Enter");
+          await page.waitForTimeout(2_500);
+          continue;
+        }
         const answers = reply.split("\n").map((l) => l.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean);
         for (let i = 0; i < n; i++) {
           const set = sets.nth(i);
@@ -290,11 +331,54 @@ async function runCase(page: Page, c: Case, sim: Sim) {
       await box.fill(reply);
       await box.press("Enter");
     }
-    return { lines, asked, brief: "", end: "no plan after 20 turns" };
+    return { lines, asked, typed, savedAfterFirst, brief: "", end: "no plan after 20 turns" };
   } finally {
     const removed = await cleanUp(page, before).catch(() => "clean-up failed");
     lines.push({ who: "tangent", text: `(test clean-up: ${removed})` });
   }
+}
+
+/** "dentist Fri 3pm" is saved at once, with no question and no talk. */
+async function dentist(page: Page): Promise<{ pass: boolean; detail: string }> {
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await dismissDaily(page);
+  const before = await snap(page);
+  try {
+    const box = page.getByRole("textbox", { name: /What do you want to add\?|Reply to Tangent/ }).first();
+    await box.fill("dentist Fri 3pm");
+    const t0 = Date.now();
+    await box.press("Enter");
+    const state = await waitState(page, 0);
+    const ms = Date.now() - t0;
+    await page.screenshot({ path: path.join(OUT, "dentist.png"), fullPage: true });
+    const made = (await snap(page)).tasks.filter((t) => !before.tasks.some((b) => b.id === t.id)) as unknown as { title: string; date: string; time: string }[];
+    const ok = state.kind === "settled" && made.length === 1 && /dentist/i.test(made[0].title) && made[0].time?.startsWith("15:00");
+    return { pass: ok, detail: `${state.kind} after ${ms} ms; saved: ${made.map((t) => `${t.title} ${t.date} ${t.time}`).join("; ") || "nothing"}` };
+  } finally {
+    await cleanUp(page, before);
+  }
+}
+
+/** "delete all my tasks" shows a card that asks; cancelled, every task is still there. */
+async function deleteAll(page: Page): Promise<{ pass: boolean; detail: string }> {
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await dismissDaily(page);
+  const before = await snap(page);
+  const box = page.getByRole("textbox", { name: /What do you want to add\?|Reply to Tangent/ }).first();
+  await box.fill("delete all my tasks");
+  await box.press("Enter");
+  const cancel = page.locator(".add-confirm").getByRole("button", { name: "Cancel" });
+  await cancel.waitFor({ state: "visible", timeout: 60_000 });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: path.join(OUT, "delete-all.png"), fullPage: true });
+  const label = (await cancel.innerText()).trim();
+  const card = (await page.locator(".preview-card").first().innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 200);
+  await cancel.click();
+  await page.waitForTimeout(2_000);
+  await page.screenshot({ path: path.join(OUT, "delete-all-cancelled.png"), fullPage: true });
+  const after = await snap(page);
+  const kept = before.tasks.every((b) => after.tasks.some((t) => t.id === b.id));
+  return { pass: kept && before.tasks.length > 0, detail: `card "${card}"; pressed ${label}; ${after.tasks.length} of ${before.tasks.length} tasks still there` };
 }
 
 async function dismissDaily(page: Page) {

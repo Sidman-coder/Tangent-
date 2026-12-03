@@ -73,7 +73,7 @@ export function capacityText(request: string): string {
 export type QA = { q: string; a: string };
 export type GoalState = { goal: string; answers: QA[] };
 
-const SKIPPED = "(skipped, use your best guess)";
+export const SKIPPED = "(skipped, use your best guess)";
 const EXTRA = "(anything else)";
 const ARROW = " → ";
 const MAX_GOAL_CHARS = 3800;
@@ -205,7 +205,7 @@ const APPROVE =
 // A clear yes to the plan, not a bare "yes"/"no" that might lead into a change.
 const STRONG = /\b(?:sounds|looks|works|perfect|good|great|awesome|fine|go|plan it|do it|make it|build it|all set|nothing (?:else|more))\b|that'?s (?:it|all)/i;
 // After the approval, these start a change, not a detail.
-const AMEND = /^(?:but|except|though|although|however|only|actually|wait|can|could|would|should|what|why|how|instead|maybe|change|swap|make|add|remove|drop|less|more|fewer)\b/i;
+const AMEND = /^(?:but|except|though|although|however|only|actually|wait|can(?!['’]?t wait(?!.*(?:but|except|only)))|could|would|should|what|why|how|instead|maybe|change|swap|make|add|remove|drop|less|more|fewer)\b/i;
 
 // Spaces, punctuation and emoji (BMP symbols, or a surrogate pair) between the approval words.
 const SEP = /^(?:[\s,.!;:~\-☀-➿️‍]|[\uD83C-\uD83E][\uDC00-\uDFFF])+/;
@@ -239,13 +239,20 @@ export function readyGoExtra(text: string): string | null {
   return rest;
 }
 
+// Round 7b FIX 5: excitement after the yes ("Can't wait to start filming") is no new detail.
+const EXCITED = /^(?:i )?(?:can'?t wait|(?:i'?m |am )?(?:so |really |super )?(?:excited|pumped|hyped|ready)|love (?:it|this)|yay|woo+)\b/i;
+function onlyExcited(rest: string): boolean {
+  const t = rest.replace(/’/g, "'");
+  return EXCITED.test(t) && t.split(/\s+/).length <= 12 && !/[?]|\b(?:but|except|though|only|not|no|if|because|also|and i)\b/i.test(t);
+}
+
 /** What the student's reply to the last discovery or Ready message was. */
 export function classifyAnswer(answer: string, afterReady: boolean): AnswerKind {
   if (isJustPlanIt(answer)) return "just_plan";
   if (afterReady && (isGoWord(answer) || isNothingElse(answer))) return "go";
   if (afterReady) {
     const { approval, rest } = approvalSplit(answer);
-    if (approval && !rest) return "go";
+    if (approval && (!rest || onlyExcited(rest))) return "go";
     if (readyGoExtra(answer) !== null) return "go_extra";
     return "extra";
   }
@@ -303,6 +310,7 @@ export function sameQuestion(a: string, b: string): boolean {
         .replace(/[^a-z0-9\s]/g, " ")
         .split(/\s+/)
         .filter((w) => w.length > 2 && !QSTOP.has(w))
+        .map((w) => (w.length > 4 ? w.replace(/(?:ing|ed|s)$/, "") : w))
     );
   const A = words(a);
   const B = words(b);
@@ -311,7 +319,12 @@ export function sameQuestion(a: string, b: string): boolean {
   A.forEach((w) => {
     if (B.has(w)) shared++;
   });
-  return shared / Math.min(A.size, B.size) >= 0.6;
+  // Round 7b FIX 5: "which units has your class covered" three ways is one question.
+  const bothCourse = COURSE_SPAN.test(a) && COURSE_SPAN.test(b);
+  return shared / Math.min(A.size, B.size) >= 0.6 || (bothCourse && shared >= 2);
 }
+
+// How far through the course they are: units, chapters, classes or weeks covered, finished or ahead.
+const COURSE_SPAN = /\b(?:units?|chapters?|class|course|lessons?)\b[^?]*\b(?:cover\w*|finish\w*|ahead|done|complete\w*)\b|\b(?:cover\w*|finish\w*|ahead|done|complete\w*)\b[^?]*\b(?:units?|chapters?|class|course|lessons?)\b/i;
 
 const QSTOP = new Set(["what", "which", "how", "you", "your", "are", "the", "and", "for", "with", "does", "did", "have", "this", "that", "much", "many", "would", "like", "want", "kind", "sort", "about", "feel", "there", "any", "can", "will", "get"]);

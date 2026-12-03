@@ -11,7 +11,7 @@ import { addContextEntry } from "@/lib/store";
 import { FACT_CATEGORIES, type FactCategory } from "@/lib/student/facts";
 import { VOICE_GUIDE } from "./voice";
 import { DISCOVERY, domainFor, orderedSlots, sizeHint, type GoalSize, type SlotDef } from "./discovery-config";
-import { countAsked, decide, questionsAllowed, type Decision, type GoalState } from "./state";
+import { countAsked, decide, questionsAllowed, SKIPPED, type Decision, type GoalState } from "./state";
 import { clip, composeMessage, gateQuestions, type DiscoveryQuestion } from "./compose";
 import { closedSlots, fillQuestions, leadForQuestions, mustLeft } from "./big-goal";
 
@@ -137,7 +137,11 @@ Return:
   - "choice" when the answers are few or known (2–5 choices, short, the likely real options, e.g. the actual units of the course).
   - "choice+other" when there are common answers but theirs might differ (2–5 choices; "something else" is added for you).
   - "open" when the answer is personal, creative or unknown (choices []).
-  Ask every open must-have slot (the date, the time they have each week) before any nice-to-have.`}
+  Ask every open must-have slot (the date, the time they have each week) before any nice-to-have.
+  Your first questions are the ones whose answers change the plan most: what they already have or can do, and the time they have. Skip a deadline question for something with no real deadline (learning guitar).
+  A skip is only about the question they skipped: keep asking the other must-haves.
+  Each question asks one thing ("When is it?", not "Which test is it, and when?"). One subject, one question: never ask about the same thing twice in different words (which units are done, then which are ahead). If they're unsure, assume it, say so in value, and move on.
+  Put the options that fit THEM in choices; a shy or terse student gets choices, not an open question.`}
 - summary: 2 or 3 short lines of what you'd build for them right now, specific (what each part of round 1 is), using what they said. Round 1 is about one week: promise only what fits in it. Never name a weekday, a date, a deadline or a number of sessions they didn't give you, and never promise later weeks or rounds.
 - assumptions: 0–4 short defaults for slots you'd have to assume ("45-minute sessions", "starting from the basics").
 
@@ -189,7 +193,7 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
   const canAsk = Math.min(allowed, questionsAllowed(asked, budget, DISCOVERY.perMessage));
   const own = gateQuestions(json.questions, { asked: askedTexts, closed: closedSlots(size, slotState, asked < budget.min), allowed: canAsk });
   // Round 7b FIX 2: a big goal with no model question left gets the config's own.
-  const questions = fillQuestions({ size, defs, slots: slotState, askedTexts, questions: own, allowed: canAsk, asked, min: budget.min });
+  const questions = fillQuestions({ size, defs, slots: slotState, askedTexts, questions: own, allowed: canAsk, asked, min: budget.min, skips: input.state.answers.filter((a) => a.a === SKIPPED).length });
   const decision = decide({ asked, budget, sufficient, questionsLeft: questions.length, firstTurn: input.firstTurn, afterReady: input.afterReady });
   const summary = (Array.isArray(json.summary) ? json.summary : []).map((l) => clip(l, 160)).filter(Boolean).slice(0, 3);
   const assumptions = (Array.isArray(json.assumptions) ? json.assumptions : []).map((l) => clip(l, 120)).filter(Boolean).slice(0, 4);

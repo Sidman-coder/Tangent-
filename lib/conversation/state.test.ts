@@ -118,6 +118,24 @@ How do you feel about each one right now?`;
     assert.equal(s.goalOnly(goal), goal);
   });
 
+  // Round 7b FIX 5 (r7b-1, ig-camera): excitement after the yes got the same Ready again.
+  test("after Ready, excitement after a yes is a go", () => {
+    assert.equal(s.classifyAnswer("nope, looks good! 🙌 Can't wait to start filming 🍝", true), "go");
+    assert.equal(s.classifyAnswer("looks good, so excited!!", true), "go");
+    assert.equal(s.classifyAnswer("looks good, can't wait, but not on Fridays", true), "extra");
+    assert.equal(s.classifyAnswer("looks good, can you move it to Sunday", true), "extra");
+  });
+
+  // Round 7b FIX 5 (r7b-1, context-half): three "which units" questions in a row.
+  test("sameQuestion: which units, asked again", () => {
+    const first = "Which units does your course actually cover, and have you already finished all of them in class?";
+    const again = "Which units has your class already covered, and which are still coming up?";
+    assert.equal(s.sameQuestion(first, again), true);
+    assert.equal(s.sameQuestion(first, "Roughly how many weeks of class have you covered so far, or is the course mostly finished?"), true);
+    assert.equal(s.sameQuestion(again, "Which of the remaining units are still ahead of you, and how far into Unit 5 is your class?"), true);
+    assert.equal(s.sameQuestion("What score would you be happy with?", "Which part feels weakest right now?"), false);
+  });
+
   test("sameQuestion catches a re-ask in new words", () => {
     assert.equal(s.sameQuestion("When is the test?", "What date is the test on?"), false);
     assert.equal(s.sameQuestion("Which units does the test cover?", "Which units will the test cover?"), true);

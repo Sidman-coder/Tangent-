@@ -17,7 +17,19 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
 const H = (h: number, m = 0) => h * 60 + m;
 
 void (import("./plan-constraints") as Promise<typeof import("./plan-constraints")>).then(
-  ({ busyWindows, deadlineFrom, planConstraints, daysOf, latestEndFrom, deadlineNote, deadlineFromNotes, busyDays, statedDays, statedWindows, fitDays }) => {
+  ({ busyWindows, deadlineFrom, planConstraints, daysOf, latestEndFrom, deadlineNote, deadlineFromNotes, busyDays, statedDays, statedWindows, fitDays, studentSide }) => {
+    test("Round 7b: Tangent's own replies are never the student's rules", () => {
+      const chat = [
+        "User: Can you make sure it works around soccer on Tuesday and Thursday? Evenings are my best time to run.",
+        "Assistant: Tuesdays and Thursdays are soccer, so the runs go on Mon, Wed and Sat, with evenings as your main window.",
+        "- Round 1 (this week): three short runs on Mon, Wed and Sat evenings.",
+        "User: Sounds good, that works for me.",
+      ].join("\n");
+      assert.deepEqual(busyDays(studentSide(chat)).sort(), [2, 4]);
+      assert.ok(!studentSide(chat).includes("Mon, Wed and Sat"));
+      assert.equal(studentSide("ound 1: runs on Wed.\nUser: I have soccer Tuesday."), "I have soccer Tuesday.", "a cut-off start has no known speaker");
+      assert.equal(studentSide("How round 1 went: I have soccer Tuesday."), "How round 1 went: I have soccer Tuesday.", "no speakers: unchanged");
+    });
     test("Priya: the bakery shifts are busy, and the essay deadline is Jan 5", () => {
       const c = planConstraints("ED II supplemental essay #1 draft, need it ready before Jan 5. I work at the bakery Wed 4-9pm and Sat-Sun 8am-2pm", "2026-11-23");
       assert.deepEqual(c.busy, [
@@ -89,6 +101,10 @@ void (import("./plan-constraints") as Promise<typeof import("./plan-constraints"
       assert.deepEqual(statedWindows("not a morning person"), [{ start: H(15), end: H(22) }], "no mornings: after school or evening");
       assert.deepEqual(statedWindows("Soccer's Tuesday after school"), null, "a busy activity's time isn't a preference");
       assert.equal(statedWindows("help me learn guitar"), null);
+      // Round 7b FIX 5 (r7b-1, 5k): "work best" read as a job, so a run landed at 9:30 AM.
+      assert.deepEqual(statedWindows("Evenings after school work best for me"), [{ start: H(15), end: H(18) }, { start: H(19), end: H(22) }]);
+      assert.deepEqual(statedWindows("evenings work for me"), [{ start: H(19), end: H(22) }]);
+      assert.equal(statedWindows("I work evenings"), null, "a job is busy, not a preference");
       const c = planConstraints(words, "2026-11-30");
       assert.deepEqual(c.busyDays, [2, 4]);
       assert.deepEqual(c.days, [1, 3, 5]);

@@ -256,6 +256,38 @@ export function saidByStudent(quote: string, ownText: string): boolean {
   return want.filter((w) => have.has(w)).length / want.length >= 0.8;
 }
 
+/** Round 7b FIX 5: their exact words for a quote that is nearly theirs
+ *  ("2 hours Saturday mornings" → "2 hours Saturday morning"), or null. */
+export function exactQuote(quote: string, ownText: string): string | null {
+  const bare = (w: string) => w.toLowerCase().replace(/[’]/g, "'").replace(/^[^a-z0-9$]+|[^a-z0-9%]+$/g, "");
+  const want = quote.split(/\s+/).map(bare).filter(Boolean);
+  if (want.length === 0) return null;
+  const same = (a: string, b: string) => a === b || (a.length > 3 && b.length > 3 && stem(a.replace(/s$/, "")) === stem(b.replace(/s$/, "")));
+  let best: { text: string; score: number; size: number } | null = null;
+  for (const line of ownText.split(/\n+|(?<=[.!?;])\s+/)) {
+    const toks = line.split(/\s+/).filter(Boolean);
+    for (let i = 0; i < toks.length; i++) {
+      for (let len = Math.max(1, want.length - 2); len <= want.length + 2 && i + len <= toks.length; len++) {
+        const win = toks.slice(i, i + len).map(bare);
+        const score = want.filter((w) => win.some((x) => same(w, x))).length / want.length;
+        const text = toks.slice(i, i + len).join(" ").replace(/^[^a-zA-Z0-9$]+|[^a-zA-Z0-9%]+$/g, "");
+        if (!best || score > best.score || (score === best.score && len < best.size)) best = { text, score, size: len };
+      }
+    }
+  }
+  return best && best.score >= 0.75 ? best.text : null;
+}
+
+/** A text cut to `max` at the end of a sentence (a word with "…" when there is none). */
+export function clipSentences(text: string, max: number): string {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const end = /^[\s\S]*[.!?](?=\s|$)/.exec(cut)?.[0];
+  if (end) return end.trim();
+  return `${cut.slice(0, Math.max(0, cut.lastIndexOf(" "))).replace(/[\s,;:]+$/, "")}…`;
+}
+
 // ── Round 7b FIX 2: never invent specifics ──────────────────────────────────
 
 const NUM_WORDS: Record<string, string> = { two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10", eleven: "11", twelve: "12", dozen: "12" };
@@ -438,25 +470,70 @@ export function freeDayClash(text: string, date: string | undefined, today?: str
   return null;
 }
 
+/** "Monday's ask" when nothing this round is on a Monday, or "the weekend mini-test" when it's on a Tuesday. */
+export function otherDayClash(why: string, date: string | undefined, dates: readonly string[], steps: readonly GuardStep[] = []): string | null {
+  const dayOf = (ymd: string) => new Date(`${ymd}T00:00:00Z`).getUTCDay();
+  const days = new Set([...dates, ...(date ? [date] : [])].map(dayOf));
+  for (const m of Array.from(why.matchAll(/\b(sun|mon|tues|wednes|thurs|fri|satur)day['’]s\s+[a-z]/gi))) {
+    const day = DAY_PREFIX.indexOf(m[1].toLowerCase().slice(0, 3));
+    if (days.size > 0 && !days.has(day)) return `names ${m[1]}day's step but no step is on that day`;
+  }
+  for (const m of Array.from(why.matchAll(/\bweekend(?:['’]s)?\s+([a-z-]+(?:\s+[a-z-]+)?)/gi))) {
+    const named = new Set(topicWords(m[1].replace(/-/g, " ")).map(stem));
+    const hits = steps.map((s) => (s.date ? topicWords(s.what.replace(/-/g, " ")).map(stem).filter((w) => named.has(w)).length : 0));
+    const most = Math.max(0, ...hits);
+    const about = steps.filter((_s, i) => most > 0 && hits[i] === most);
+    if (about.length > 0 && about.every((s) => ![0, 6].includes(dayOf(s.date!)))) return `calls "${about[0].what}" a weekend step but it's on ${about[0].date}`;
+  }
+  return null;
+}
+
 function whyDayClash(step: GuardStep, ctx: GuardContext): string | null {
-  const clash = freeDayClash(step.why, step.date, ctx.today);
+  const clash = freeDayClash(step.why, step.date, ctx.today) ?? otherDayClash(step.why, step.date, ctx.dates, ctx.round?.steps);
   if (clash) return clash;
   if (step.date && step.why_ref?.kind === "calendar" && step.why_ref.ref !== step.date) return `points at ${step.why_ref.ref} but the step is on ${step.date}`;
   return null;
 }
 
-/** The plain, honest why when the rewrites didn't find one: what comes next, else the goal. */
-export function plainWhy(step: { what: string; youll_have?: string }, next: { what: string; youll_have?: string } | undefined, goalLine: string): string {
+/** The plain, honest why when the rewrites didn't find one: what comes next, else what it builds on, else none. */
+export function plainWhy(step: { what: string; youll_have?: string }, next: { what: string; youll_have?: string } | undefined, prev?: { what: string; youll_have?: string }): string {
   if (next) {
     const mine = whyWords(`${step.what} ${step.youll_have ?? ""}`);
     if (Array.from(whyWords(next.what)).some((w) => mine.has(w))) return `Comes before “${next.what}”, which uses it.`;
   }
-  const goal = goalLine.trim().replace(/[.!]+$/, "");
-  const short = goal.length > 110 ? goal.split(/[,;:(]|\s[–—-]\s/)[0].trim().slice(0, 110) : goal;
-  return short ? `One step toward your goal: ${short}.` : "";
+  if (prev) {
+    const before = whyWords(`${prev.what} ${prev.youll_have ?? ""}`);
+    if (Array.from(whyWords(step.what)).some((w) => before.has(w))) return `Builds on “${prev.what}”.`;
+  }
+  // Round 7b FIX 5: "One step toward your goal: …" fits any step, so it says nothing.
+  return "";
 }
 
-const WHY_ONLY = /^(?:restates_step|why_mismatch|day_mismatch)\b/;
+const WHY_ONLY = /^(?:restates_step|why_mismatch|day_mismatch|false_said)\b/;
+
+/** A "you said …" whose words aren't theirs ("the skill you said always trips you up"). */
+function falseClaim(why: string, own: string): string | null {
+  const claim = /\byou (?:said|mentioned|told me)\b([^.;,]*)/i.exec(why);
+  if (!claim) return null;
+  const want = topicWords(claim[1]).map(stem);
+  const have = new Set(topicWords(own).map(stem));
+  return want.length > 0 && want.filter((w) => have.has(w)).length / want.length < 0.6 ? claim[0].trim() : null;
+}
+
+/** Round 7b FIX 5 loop 3: the saved fact a "you said …" is really about, or null. */
+export function factBehind(why: string, facts: readonly { id: string; text: string }[]): string | null {
+  const claim = /\byou (?:said|mentioned|told me)\b([^.;,]*)/i.exec(why);
+  if (!claim) return null;
+  const want = topicWords(claim[1]).map(stem);
+  if (want.length < 2) return null;
+  let best: { id: string; share: number } | null = null;
+  for (const f of facts) {
+    const have = new Set(topicWords(f.text).map(stem));
+    const share = want.filter((w) => have.has(w)).length / want.length;
+    if (share >= 0.6 && (!best || share > best.share)) best = { id: f.id, share };
+  }
+  return best?.id ?? null;
+}
 
 export function checkStep(step: GuardStep, ctx: GuardContext, cfg: GuardConfig): GuardResult {
   if (isGenericTitle(step.what, cfg)) return { ok: false, reason: "generic_title", detail: step.what };
@@ -492,6 +569,9 @@ export function checkStep(step: GuardStep, ctx: GuardContext, cfg: GuardConfig):
   if (SAID_CLAIM.test(step.why) && ref.kind !== "fact" && ref.kind !== "said") {
     return { ok: false, reason: "false_said", detail: `the why says they said something but points at the ${ref.kind}` };
   }
+  // Round 7b FIX 5: and the words after it have to be theirs. (A fact's own words are checked where it shows.)
+  const claimed = ref.kind === "fact" ? null : falseClaim(step.why, own);
+  if (claimed) return { ok: false, reason: "false_said", detail: `"${claimed}" isn't something they said` };
   // Round 7b FIX 4: a real reason, about this step, on this step's day.
   if (restatesStep(step)) return { ok: false, reason: "restates_step", detail: "the why only says the step again; say why it matters" };
   const day = whyDayClash(step, ctx);
@@ -532,7 +612,7 @@ export async function gateSteps<T extends GuardStep>(
       const round = { steps: kept(slots.length), at: kept(i).length };
       const r = checkStep(s, { ...ctx, prior, round }, cfg);
       // A why already replaced by the plain one has nothing left to reject.
-      if (!r.ok && !(plain.has(i) && WHY_ONLY.test(r.reason))) out.push({ i, reason: `${r.reason}: ${r.detail}` });
+      if (!r.ok && !(plain.has(i) && (WHY_ONLY.test(r.reason) || r.reason === "short_why"))) out.push({ i, reason: `${r.reason}: ${r.detail}` });
     });
     return out;
   };
@@ -555,8 +635,7 @@ export async function gateSteps<T extends GuardStep>(
   // Round 7b FIX 4: a good step with no real why keeps its place, with a plain honest one.
   for (const b of bad) {
     if (!WHY_ONLY.test(b.reason)) continue;
-    const why = plainWhy(slots[b.i]!, slots.slice(b.i + 1).find((x) => !!x) ?? undefined, ctx.goalLine ?? "");
-    if (!why) continue;
+    const why = plainWhy(slots[b.i]!, slots.slice(b.i + 1).find((x) => !!x) ?? undefined, kept(b.i).pop());
     slots[b.i] = { ...slots[b.i]!, why, why_ref: { kind: "topic", ref: topicWords(ctx.topicText).slice(0, 6).join(" ") } };
     plain.add(b.i);
   }
@@ -565,6 +644,11 @@ export async function gateSteps<T extends GuardStep>(
   while (bad.length > 0) {
     for (const b of bad) slots[b.i] = null;
     bad = check();
+  }
+  // Round 7b FIX 5 loop 3: a plain why names only a step that stayed.
+  for (const i of Array.from(plain)) {
+    const s = slots[i];
+    if (s) slots[i] = { ...s, why: plainWhy(s, slots.slice(i + 1).find((x) => !!x) ?? undefined, kept(i).pop()) };
   }
   return { slots, rounds };
 }
@@ -788,6 +872,26 @@ export function finalReason(text: string, f: ClaimFacts, moved: boolean, plain?:
   return truthfulReason(text, f, plain);
 }
 
+/** Round 7b FIX 5: a step the writer wrote twice ("Photograph 6 sketchbook pages",
+ *  "Photograph six sketchbook pages") while the brief lists it once: the extra
+ *  one's slot goes to a brief step no task covers. Task index → brief index. */
+export function repeatSwaps(taskTitles: readonly string[], briefSteps: readonly { what: string; youll_have?: string }[]): Map<number, number> {
+  const key = (s: string) => words(s).map((w) => NUM_WORDS[w] ?? stem(w)).join(" ");
+  const out = new Map<number, number>();
+  const tk = taskTitles.map(key);
+  const bk = briefSteps.map((b) => key(b.what));
+  const align = alignSteps(taskTitles, briefSteps);
+  const free = new Set(bk.map((_, j) => j).filter((j) => !tk.includes(bk[j]) && !align.some((a, i) => a === j && tk.indexOf(tk[i]) === i)));
+  tk.forEach((k, i) => {
+    if (tk.indexOf(k) === i || bk.filter((b) => b === k).length >= tk.slice(0, i + 1).filter((t) => t === k).length) return;
+    const j = free.has(i) ? i : Array.from(free)[0];
+    if (j === undefined) return;
+    free.delete(j);
+    out.set(i, j);
+  });
+  return out;
+}
+
 /** Round 7 loop 4 (D65): the calendar tasks and the brief's steps come from two
  *  calls, matched by position, and the planner sometimes swaps or replaces a
  *  step ("Retry Taylor and polar" where the brief had "Redo missed series"). Each
@@ -834,4 +938,30 @@ export function alignSteps(taskTitles: readonly string[], briefSteps: readonly {
   };
   walk(0, 0, 0);
   return best.pick.map((j, i) => (j !== null && score(i, j) > 0 ? j : null));
+}
+
+/** Round 7b FIX 5 loop 3: the brief decides the steps, so when the writer drifts
+ *  (swaps two, drops one, adds its own) the calendar goes back to the brief's
+ *  order. Per slot: the written task that really is that step, or null for the
+ *  brief's own words. Null when the counts differ (nothing to line up). */
+export function followBrief(taskTitles: readonly string[], briefSteps: readonly { what: string; youll_have?: string }[]): (number | null)[] | null {
+  if (taskTitles.length !== briefSteps.length) return null;
+  const tw = taskTitles.map(alignWords);
+  const bw = briefSteps.map((b) => alignWords(b.what));
+  const share = (i: number, j: number) => {
+    const both = Array.from(tw[i]).filter((w) => bw[j].has(w)).length;
+    return both / Math.max(1, Math.min(tw[i].size, bw[j].size));
+  };
+  const pairs = taskTitles
+    .flatMap((_, i) => briefSteps.map((_b, j) => ({ i, j, s: share(i, j) })))
+    .filter((p) => p.s >= 0.5)
+    .sort((a, b) => b.s - a.s || Math.abs(a.i - a.j) - Math.abs(b.i - b.j));
+  const out: (number | null)[] = briefSteps.map(() => null);
+  const used = new Set<number>();
+  for (const p of pairs) {
+    if (used.has(p.i) || out[p.j] !== null) continue;
+    used.add(p.i);
+    out[p.j] = p.i;
+  }
+  return out;
 }

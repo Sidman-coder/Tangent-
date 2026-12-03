@@ -55,6 +55,15 @@ void (import("./big-goal") as Promise<typeof import("./big-goal")>).then(({ must
     const q = fillQuestions({ size: "big", defs, slots, askedTexts: ["When is the wedding?"], questions: own, allowed: 2, asked: 1, min: 6 });
     assert.deepEqual(q.map((x) => x.slot), ["role", "people"]);
   });
+
+  test("a medium goal under its minimum asks a must-have the model only assumed, unless they keep skipping", () => {
+    const base = { size: "medium" as const, defs, slots: st({ date: "skipped", role: "assume" }), askedTexts: ["When is the wedding?"], questions: [], allowed: 2, asked: 1, min: 3 };
+    assert.deepEqual(fillQuestions({ ...base, skips: 1 }).map((x) => x.slot), ["role", "people"]);
+    assert.deepEqual(fillQuestions({ ...base, skips: 2 }), []);
+    assert.deepEqual(fillQuestions({ ...base, asked: 3, skips: 0 }), []);
+    assert.deepEqual(fillQuestions({ ...base, asked: 0, askedTexts: [], skips: 0 }), [], "a first message that says enough still plans at once");
+    assert.deepEqual(fillQuestions({ ...base, size: "small", skips: 0 }), []);
+  });
 });
 
 void (import("./domains") as Promise<typeof import("./domains")>).then(({ domainFor, sizeHint, orderedSlots }) => {

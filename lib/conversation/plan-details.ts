@@ -48,15 +48,36 @@ function mentioned(detail: string, text: string): boolean {
 
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
+const NOT_A_JOB = /\b(?:not|no|without|don'?t|never|stuff|things?|everything|scratch)\b/i;
+
+/** Their own role ("I'm the maid of honor"), not somebody else's ("Ms. Park, the physics teacher"). */
+function theirRole(role: string, own: string): boolean {
+  const r = role.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  return own
+    .toLowerCase()
+    .split(/[.!?;\n]+/)
+    .some((line) => {
+      const t = line.replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+      const at = t.indexOf(r);
+      if (!r || at < 0) return false;
+      const before = t.slice(0, at).trim().split(" ").slice(-6).join(" ");
+      // A reply that is just the role ("maid of honor") answers "what's your part in it?".
+      return before === "" || /\b(?:im|i am|ill be|i will be|ive been|me as|as|being|my (?:role|part|job)(?: is)?|i was)\b/.test(before);
+    });
+}
+
 /** The approach, with every concrete detail the plan left out added in plain words. */
 export function keepDetails(input: { goal_line: string; approach: string; steps: readonly string[]; own: string; items: readonly Detail[] }): { approach: string } {
   const plan = [input.goal_line, input.approach, ...input.steps].join("\n");
   const planDates = new Set(statedDates(plan).map(dateKey));
   const dates = statedDates(input.own).filter((d) => !planDates.has(dateKey(d)));
-  const said = input.items.filter((i) => i.detail.trim() && i.kind !== "date" && saidByStudent(i.detail, input.own));
+  const said = input.items.filter((i) => i.detail.trim() && i.kind !== "date" && saidByStudent(i.detail, input.own) && (i.kind !== "role" || theirRole(i.detail, input.own)));
   const missing = said.filter((i, n) => !mentioned(i.detail, plan) && said.findIndex((x) => x.detail.toLowerCase() === i.detail.toLowerCase()) === n);
   const kept = [...dates, ...missing.filter((i) => i.kind === "role").map((i) => i.detail.trim())];
-  const later = missing.filter((i) => i.kind === "responsibility").map((i) => i.detail.trim());
+  // Round 7b FIX 5: only someone with a role is in charge of things; "ordering stuff"
+  // or "not the budget" isn't something to hand over to a later round.
+  const hasRole = said.some((i) => i.kind === "role");
+  const later = hasRole ? missing.filter((i) => i.kind === "responsibility" && !NOT_A_JOB.test(i.detail)).map((i) => i.detail.trim()) : [];
   const lines = [
     kept.length ? `Kept from what you said: ${list(kept)}.` : "",
     later.length ? `Coming in later rounds: ${list(later)}.` : "",

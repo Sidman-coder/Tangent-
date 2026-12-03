@@ -120,6 +120,14 @@
           "q": "How much time a day can you give it, and which days are already taken?"
         },
         {
+          "key": "materials",
+          "stage": "constraints",
+          "must": false,
+          "ask": "what they have to study from (review packet, book, notes, Quizlet, past tests)",
+          "kind": "choice+other",
+          "q": "What do you have to study from?"
+        },
+        {
           "key": "style",
           "stage": "fit",
           "must": false,
@@ -170,7 +178,7 @@
         {
           "key": "time",
           "stage": "constraints",
-          "must": false,
+          "must": true,
           "ask": "how much time a week they have",
           "kind": "choice",
           "q": "How much time a week do you have for it?"
@@ -186,9 +194,9 @@
         {
           "key": "why",
           "stage": "why",
-          "must": false,
-          "ask": "what they want the account to do for them",
-          "kind": "open",
+          "must": true,
+          "ask": "what they want the account to do for them (an audience, commissions, a portfolio, just fun)",
+          "kind": "choice+other",
           "q": "What do you want the account to do for you?"
         }
       ]
@@ -673,28 +681,28 @@
           "q": "What exactly do you want to get done?"
         },
         {
+          "key": "time",
+          "stage": "logistics",
+          "must": true,
+          "ask": "how much time a day or week they have, and when",
+          "kind": "choice",
+          "q": "How much time a day or week do you have for it?"
+        },
+        {
           "key": "date",
           "stage": "logistics",
           "must": false,
-          "ask": "when it needs to be done by",
+          "ask": "when it needs to be done by, only if there is a real deadline",
           "kind": "open",
           "q": "When does it need to be done by?"
         },
         {
           "key": "level",
           "stage": "constraints",
-          "must": false,
-          "ask": "where they're starting from",
+          "must": true,
+          "ask": "where they're starting from, and what they already have for it (gear, materials)",
           "kind": "choice",
-          "q": "Where are you starting from?"
-        },
-        {
-          "key": "time",
-          "stage": "constraints",
-          "must": false,
-          "ask": "how much time they have",
-          "kind": "choice",
-          "q": "How much time a week do you have for it?"
+          "q": "Where are you starting from, and what do you already have for it?"
         },
         {
           "key": "fit",

@@ -9,7 +9,7 @@
 
 import type Anthropic from "@anthropic-ai/sdk";
 import { callClaude, messageText } from "./call";
-import { dropNote, gateSteps, type GuardConfig, type GuardContext, type WhyRef } from "./plan-guard";
+import { clipSentences, dropNote, exactQuote, factBehind, gateSteps, type GuardConfig, type GuardContext, type WhyRef } from "./plan-guard";
 import type { RecallFact } from "../student/recall";
 import { VOICE_GUIDE } from "../conversation/voice";
 import { studentWords } from "../conversation/state";
@@ -130,6 +130,9 @@ Hold to what they told you:
 - Numbers match: "4 series" lists four, a "6-problem set" is six.
 - Each item in "What you said you'd build for me" is kept: a step this round does it, or the approach says it comes in the next round. Never promise it and drop it.
 - Never say which part is weak or strong, or where the gap is, unless they said it. When it is unknown, the first step finds it out (sort the misses, a short diagnostic).
+- Something this plan rests on that they were asked and didn't know (the test date, which units are on it) is found out in step 1: say who or where to check (the syllabus, the teacher).
+- Nothing is used before it exists: a clip is filmed before it is edited, a part is in hand before it is wired.
+- A step that needs someone at school (asking a teacher) sits on a school day.
 - Never state as fact something they were not asked and did not say ("guest count isn't set"); leave it out, or make finding it out a step.
 Never write boilerplate: no "stay consistent", "work hard", "you're aiming for a top result", "build momentum", "you've got this".`;
 
@@ -169,6 +172,15 @@ export function readSteps(raw: unknown): StepIntent[] {
     .filter((s) => s.what);
 }
 
+/** Round 7b FIX 5: a "you said" about a saved fact points at that fact, so it shows under "What I used". */
+function withFacts(steps: StepIntent[], facts: readonly RecallFact[]): StepIntent[] {
+  return steps.map((s) => {
+    if (s.why_ref?.kind === "fact" || s.why_ref?.kind === "said") return s;
+    const id = factBehind(s.why, facts);
+    return id ? { ...s, why_ref: { kind: "fact" as const, ref: id } } : s;
+  });
+}
+
 function factLines(facts: readonly RecallFact[]): string {
   return facts.length ? facts.map((f) => `- [${f.id}] ${f.text}`).join("\n") : "(nothing yet)";
 }
@@ -192,7 +204,7 @@ Return:
 - assumptions: 0 to 4 short lines, each a default you chose because it wasn't known or they skipped it ("45-minute sessions", "Starting from Bronze level"). Include each item the request lists under "For anything I didn't say, assume".
 - question: ${input.noQuestion ? 'always "".' : 'one short question ONLY if the answer would change the plan and nothing above answers it; otherwise "". Never ask what they already told you.'}
 - details: every concrete detail in the student's own words that a plan must not lose: exact dates ("Sat June 13"), their role ("maid of honor"), and each thing they're responsible for ("venue", "bridal shower", "day-of schedule"), each in 1 to 5 of their own words. [] when there are none. Keep the exact date and their role in the goal line or the approach; each responsibility is a step this round or named in the approach as coming next.
-- step_intents: exactly ${n}, in date order, building on each other: round 1 of the approach. Fewer, better steps: each is the real next thing, sized to the time they said they have.
+- step_intents: exactly ${n}, in date order, building on each other: round 1 of the approach. Fewer, better steps: each is the real next thing, sized to the time they said they have.${n === 1 ? "\n  There is only this one session before the deadline: make its step cover everything they need by then (its parts in order, with rough minutes in youll_have), and never say a part comes later." : ""}
 
 ${STEP_RULES}
 
@@ -222,8 +234,15 @@ ${VOICE_GUIDE}`;
     goalLine: clip(json.goal_line, 240),
     today: input.today,
   };
-  const steps: StepIntent[] = readSteps(json.step_intents).slice(0, n).map((s, i) => ({ ...s, date: input.dates[i], ...(input.times?.[i] ? { time: input.times[i] } : {}) }));
-  const { slots, rounds } = await gateSteps(steps, ctx, input.guard, (fail) => fixSteps(fail, ctx, input));
+  const steps: StepIntent[] = withFacts(readSteps(json.step_intents), input.facts).slice(0, n).map((s, i) => ({ ...s, date: input.dates[i], ...(input.times?.[i] ? { time: input.times[i] } : {}) }));
+  const gated = await gateSteps(steps, ctx, input.guard, (fail) => fixSteps(fail, ctx, input));
+  const rounds = gated.rounds;
+  // Round 7b FIX 5: a "you said" quote is shown word for word, so it must be their words.
+  const slots = gated.slots.map((s) => {
+    if (s?.why_ref?.kind !== "said") return s;
+    const ref = exactQuote(s.why_ref.ref, ctx.ownText ?? "");
+    return { ...s, why_ref: ref ? { kind: "said" as const, ref } : null };
+  });
   const kept = slots.flatMap((s, i) => (s ? [i] : []));
   const pass = slots.filter((s): s is StepIntent => !!s);
   const dropped = steps.length - pass.length;
@@ -237,7 +256,7 @@ ${VOICE_GUIDE}`;
     .slice(0, 12);
   const { approach } = keepDetails({
     goal_line: clip(json.goal_line, 240),
-    approach: clip(json.approach, 600),
+    approach: clipSentences(clip(json.approach, 2000), 600),
     steps: pass.map((s) => `${s.what}\n${s.youll_have}`),
     own: ctx.ownText ?? "",
     items: details,
@@ -274,7 +293,7 @@ Return exactly ${fail.length} step_intents, in the same order.`;
   );
   if (!r.ok) return fail.map((f) => f.step);
   try {
-    const out = readSteps((JSON.parse(messageText(r.message)) as { step_intents?: unknown }).step_intents);
+    const out = withFacts(readSteps((JSON.parse(messageText(r.message)) as { step_intents?: unknown }).step_intents), input.facts);
     return fail.map((f, i) => out[i] ?? f.step);
   } catch {
     return fail.map((f) => f.step);

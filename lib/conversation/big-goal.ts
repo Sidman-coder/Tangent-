@@ -52,14 +52,20 @@ export function fillQuestions(input: {
   allowed: number;
   asked: number;
   min: number;
+  /** How many questions they've skipped so far. */
+  skips?: number;
 }): DiscoveryQuestion[] {
   const { size, defs, slots, askedTexts, questions, allowed, asked, min } = input;
-  if (size !== "big") return questions;
+  // Round 7b FIX 5: one skip ended a medium conversation after one question. Until its
+  // minimum it asks the must-haves the model only assumed; two skips is a real "stop asking".
+  const medium = size === "medium" && asked > 0 && asked < min && (input.skips ?? 0) < 2;
+  if (size !== "big" && !(medium && questions.length === 0)) return questions;
   const out = [...questions];
-  const musts = new Set(mustLeft(size, defs, slots));
+  const musts = new Set(mustLeft("big", defs, slots));
   const wanted = [...defs.filter((d) => musts.has(d.key)), ...defs.filter((d) => !d.must && !settled(slots.get(d.key)))];
   for (const d of wanted) {
     if (out.length >= allowed) break;
+    if (medium && !musts.has(d.key)) break;
     if (!musts.has(d.key) && asked + out.length >= min) break;
     if (!d.q || out.some((o) => o.slot === d.key)) continue;
     const text = d.q;

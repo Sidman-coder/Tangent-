@@ -26,7 +26,7 @@ import { agentToolsFor, runVoiceAgentToolLoop } from "@/lib/voice-agent-tools";
 import { extractStructuredJson } from "@/lib/anthropic-json";
 import { generatePlan, isClearPlanRequest } from "@/lib/ai/plan";
 import { placeNewTask, placementContext, spreadPlanDates, studentStepMinutes } from "@/lib/spacing";
-import { deadlineFromNotes, deadlineNote, fitDays, planConstraints, type Deadline } from "@/lib/plan-constraints";
+import { deadlineFromNotes, deadlineNote, fitDays, planConstraints, studentSide, type Deadline } from "@/lib/plan-constraints";
 import { checkPlacement, dayItems, shortDate } from "@/lib/placement-check";
 import { ifThenLine, stepTitle } from "@/lib/if-then";
 import { planDeadlineCap } from "@/lib/today-steps";
@@ -37,7 +37,7 @@ import { buildStudentContext } from "@/lib/ai/student-context";
 import { briefAssumptions, briefNotes, readBrief } from "@/lib/ai/plan-brief";
 import { briefGuidance, buildPlanBrief, type PlanBrief } from "@/lib/ai/plan-brief-call";
 import { PLAN_GUARD } from "@/lib/ai/plan-guard-config";
-import { alignSteps, claimCheck, finalReason, generaliseTasks, isGenericTitle, plainWhy, type ClaimFacts } from "@/lib/ai/plan-guard";
+import { alignSteps, claimCheck, finalReason, followBrief, generaliseTasks, isGenericTitle, plainWhy, repeatSwaps, whyMismatch, type ClaimFacts } from "@/lib/ai/plan-guard";
 import { datesBetween, weekSummary } from "@/lib/ai/week-summary";
 import { becauseLine } from "@/lib/because";
 import { resolvePlanTitle } from "@/lib/plan-title";
@@ -1001,7 +1001,7 @@ async function handleVoiceTextInner(
       // Round 6 (item 2): typed busy times and the deadline are hard rules.
       // "test Friday" ends the round on Thursday; Round 2 and re-plans keep the
       // deadline from the project's notes or its own fixed item.
-      const cons = planConstraints(`${own}\n${opts.context ?? ""}`, today);
+      const cons = planConstraints(`${own}\n${studentSide(opts.context ?? "")}`, today);
       let deadline: Deadline | null = cons.deadline;
       if (!deadline && opts.projectId) {
         const project = await getPlanById(opts.projectId).catch(() => null);
@@ -1107,6 +1107,7 @@ async function handleVoiceTextInner(
             studentPicture ? `STUDENT CONTEXT (fit the plan to this student):\n${studentPicture}` : "",
           ].filter(Boolean).join("\n\n"),
           brief: stepBrief ? briefGuidance(stepBrief) : undefined,
+          briefTitles: stepBrief && stepBrief.steps.length === dates.length ? stepBrief.steps.map((s) => s.what) : undefined,
           dateContext: promptDateContext(tz),
           dates,
           onOutline: (o) => opts.onProgress?.({ type: "plan_outline", title: resolvePlanTitle(o.title, text), taskCount: o.taskCount }),
@@ -1120,13 +1121,33 @@ async function handleVoiceTextInner(
         // Round 7b FIX 2: the writer can't make up a count either.
         const known = [withContext(text), week, ...facts.map((f) => f.text), ...(stepBrief?.steps ?? []).map((s) => `${s.what} ${s.youll_have}`)].join("\n");
         generated.tasks = generaliseTasks(generated.tasks, known);
+        // Round 7b FIX 5: a step the writer repeated becomes the brief step it left out.
+        if (stepBrief) {
+          for (const [i, j] of Array.from(repeatSwaps(generated.tasks.map((t) => t.title), stepBrief.steps))) {
+            const b = stepBrief.steps[j];
+            generated.tasks[i] = { ...generated.tasks[i], title: b.what, notes: `YOU'LL HAVE: ${b.youll_have}`, startAction: "", resources: [] };
+          }
+        }
+        // Loop 3: and a writer that drifted goes back to the brief's steps, in the brief's order.
+        const follow = stepBrief ? followBrief(generated.tasks.map((t) => t.title), stepBrief.steps) : null;
+        const drifted = !!follow && follow.some((i, j) => i !== j);
+        if (stepBrief && follow && drifted) {
+          const written = generated.tasks;
+          generated.tasks = written.map((slot, j) => {
+            const from = follow[j];
+            const b = stepBrief.steps[j];
+            return from === null
+              ? { ...slot, title: b.what, notes: `YOU'LL HAVE: ${b.youll_have}`, startAction: "", resources: [] }
+              : { ...written[from], date: slot.date, time: slot.time };
+          });
+        }
         // Stage 4, "Placing them": open times, calendars, the why on each step.
         stage("place");
         const planKind = inferPlanKind(text);
         // Round 5A 2.3: each step keeps its why as a WHY: note line (lib/note-parts.ts).
         // Round 7 loop 4 (D65): task i is paired with the brief step it really is;
         // a task that is none of them keeps its own words and no borrowed why.
-        const align = stepBrief ? alignSteps(generated.tasks.map((t) => t.title), stepBrief.steps) : generated.tasks.map(() => null);
+        const align: (number | null)[] = !stepBrief ? generated.tasks.map(() => null) : follow ? generated.tasks.map((_t, i) => i) : alignSteps(generated.tasks.map((t) => t.title), stepBrief.steps);
         const briefIndex = (i: number) => align[i] ?? null;
         const briefStep = (i: number) => {
           const j = briefIndex(i);
@@ -1137,7 +1158,13 @@ async function handleVoiceTextInner(
           return j === null ? undefined : view?.steps[j];
         };
         const ownOutcome = (i: number) => /YOU'LL HAVE:\s*([^\n|]+)/i.exec(generated.tasks[i]?.notes ?? "")?.[1]?.trim() ?? "";
-        const whyFor = (i: number) => briefStep(i)?.why ?? "";
+        // Round 7b FIX 5: the why is about the step that's on the calendar, or it goes.
+        const whyFor = (i: number) => {
+          const b = briefStep(i);
+          if (!b?.why) return "";
+          const title = generated.tasks[i].title;
+          return title !== b.what && whyMismatch({ ...b, what: title, youll_have: `${b.what} ${b.youll_have}` }, { topicText: withContext(text), factIds: [], dates }) ? "" : b.why;
+        };
         // Overnight 2 Phase 3: and the fact it used, as a BECAUSE: line.
         const becauseFor = (i: number) => viewStep(i)?.because ?? "";
         // 2.4: a written title that's only generic words ("Practice problems")
@@ -1185,7 +1212,7 @@ async function handleVoiceTextInner(
           const moved = t.date !== placedTasks[i].date || t.time !== placedTasks[i].time;
           const outcome = briefStep(i)?.youll_have ?? ownOutcome(i);
           // Round 7b FIX 4: a reason that had to go becomes a plain true one, never the step said again.
-          const plain = view ? plainWhy({ what: t.title, youll_have: outcome }, kept[k + 1] ? { what: kept[k + 1].title } : undefined, stepBrief?.goal_line ?? "") : "";
+          const plain = view ? plainWhy({ what: t.title, youll_have: outcome }, kept[k + 1] ? { what: kept[k + 1].title } : undefined, kept[k - 1] ? { what: kept[k - 1].title } : undefined) : "";
           const why = whyFor(i) ? finalReason(whyFor(i), facts, moved, plain) : plain;
           // Round 6 (item 4): the if-then line, cued by what really ends just before the slot.
           const when = ifThenLine({ title: t.title, date: t.date, time: t.time, minutes: t.minutes }, facts.blocks);
@@ -1217,7 +1244,8 @@ async function handleVoiceTextInner(
                 viewStep(t.index)
                   ? // Round 7 Phase 4 (D59): the brief's "when" was the model's hint
                     // ("Sat morning") before placement; it shows where the step landed.
-                    [{ ...viewStep(t.index)!, when: friendlyWhen(t.date, t.time ?? undefined, today), why: reasons[k].why || viewStep(t.index)!.why, because: reasons[k].because, ifThen: reasons[k].when }]
+                    // Round 7b FIX 5: and the card names the step the calendar has.
+                    [{ ...viewStep(t.index)!, what: t.title, youllHave: ownOutcome(t.index) || viewStep(t.index)!.youllHave, when: friendlyWhen(t.date, t.time ?? undefined, today), why: reasons[k].why, because: reasons[k].because, ifThen: reasons[k].when }]
                   : // A task the brief never had shows as itself (D65).
                     [{ what: t.title, when: friendlyWhen(t.date, t.time ?? undefined, today), why: reasons[k].why, youllHave: ownOutcome(t.index), because: "", ifThen: reasons[k].when }]
               ),
@@ -1228,8 +1256,10 @@ async function handleVoiceTextInner(
           // The same tasks, saved as a draft for the student to confirm
           // (always, when previewing: Round 5A Q3).
           const planTitle = resolvePlanTitle(generated.title, text);
-          const assumptions = opts.projectId ? (opts.reviewNote ? [opts.reviewNote] : []) : [ROUND_ONE_COPY];
-          assumptions.push(`Spread from ${friendlyWhen(startDate, undefined, today)} to ${friendlyWhen(endDate, undefined, today)}`);
+          const assumptions = opts.projectId ? (opts.reviewNote ? [opts.reviewNote] : []) : [startDate === endDate && deadline ? "One session before your deadline covers it all." : ROUND_ONE_COPY];
+          assumptions.push(
+            startDate === endDate ? `One session, ${friendlyWhen(startDate, undefined, today)}` : `Spread from ${friendlyWhen(startDate, undefined, today)} to ${friendlyWhen(endDate, undefined, today)}`
+          );
           if (goalEnd > endDate) assumptions.push(`Your goal runs to ${friendlyWhen(goalEnd, undefined, today)}; later rounds cover the rest`);
           if (shifted > 0) assumptions.push(`${shifted} session${shifted > 1 ? "s" : ""} moved off days that were already full`);
           // Master fix B4: say the spacing happened even when nothing had to move.

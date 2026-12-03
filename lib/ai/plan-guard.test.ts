@@ -6,7 +6,7 @@ import type { GuardConfig, GuardContext } from "./plan-guard";
 
 type Mod = typeof import("./plan-guard");
 
-void (import("./plan-guard.ts" as string) as Promise<Mod>).then(({ checkStep, dropNote, isGenericTitle, timeClash, topicWords, fillerStart, comfortClash, lackedSkills, missingSkill, saidByStudent, gateSteps, MAX_FIXES, inventedSpecific, generalise, generaliseTasks, restatesStep, whyMismatch, freeDayClash, plainWhy }) => {
+void (import("./plan-guard.ts" as string) as Promise<Mod>).then(({ checkStep, dropNote, isGenericTitle, timeClash, topicWords, fillerStart, comfortClash, lackedSkills, missingSkill, saidByStudent, gateSteps, MAX_FIXES, inventedSpecific, generalise, generaliseTasks, restatesStep, whyMismatch, freeDayClash, plainWhy, repeatSwaps }) => {
 
 const cfg = JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "..", "config", "plan-guard.json"), "utf8")) as GuardConfig;
 
@@ -273,6 +273,28 @@ test("whys: a day called free must be the step's own day", () => {
   assert.equal(freeDayClash("confirming that Saturday June 13 is open cuts the short list", "2026-12-12"), null, "a venue's date, not their week");
 });
 
+// Round 7b FIX 5 (r7b-1, calc-units): "the exact skill you said is shaky".
+test("whys: what follows \"you said\" must be theirs", async () => {
+  const said = { ...taylor("Integration by parts is the exact skill you said always trips you up badly, so drill it."), why_ref: { kind: "said" as const, ref: "Taylor series is shaky" } };
+  const r = checkStep(said, { ...calcCtx, ownText: "Taylor series is shaky" }, cfg);
+  assert.equal(r.ok, false);
+  assert.equal(!r.ok && r.reason, "false_said");
+  const real = { ...taylor("You said Taylor series is shaky, so it goes first."), why_ref: { kind: "said" as const, ref: "Taylor series is shaky" } };
+  assert.deepEqual(checkStep(real, { ...calcCtx, ownText: "Taylor series is shaky" }, cfg), { ok: true });
+  const kept = await gateSteps([said], { ...calcCtx, ownText: "Taylor series is shaky" }, cfg, async (f) => f.map((x) => x.step));
+  assert.equal(kept.slots[0]?.what, said.what, "the step keeps its place");
+  assert.ok(!/you said/.test(kept.slots[0]?.why ?? ""));
+});
+
+// Round 7b FIX 5 (r7b-1, ig-shy): the writer wrote one step twice and skipped another.
+test("repeatSwaps: a repeated step gives its place to the brief step it left out", () => {
+  const brief = [{ what: "Photograph 6 sketchbook pages" }, { what: "Write captions for 3 posts" }, { what: "Post the first page" }];
+  assert.deepEqual(Array.from(repeatSwaps(["Photograph 6 sketchbook pages", "Photograph six sketchbook pages", "Post the first page"], brief)), [[1, 1]]);
+  assert.deepEqual(Array.from(repeatSwaps(["Run 20 min easy", "Run 20 min easy"], [{ what: "Run 20 min easy" }, { what: "Run 20 min easy" }])), [], "a real repeat stays");
+  assert.deepEqual(Array.from(repeatSwaps(["Learn G chord", "Learn C chord"], [{ what: "Learn G chord" }, { what: "Learn C chord" }])), []);
+  assert.deepEqual(Array.from(repeatSwaps(["Do 10 hypothesis problems", "Do 12 hypothesis problems"], [{ what: "Do 10 hypothesis problems" }, { what: "Do 12 hypothesis problems" }])), [], "two sets");
+});
+
 test("whys: after two rewrites the step keeps its place with a plain honest why", async () => {
   const bad = taylor("This step gets you 5 solved Taylor problems and a formula sheet.");
   let calls = 0;
@@ -282,13 +304,75 @@ test("whys: after two rewrites the step keeps its place with a plain honest why"
   });
   assert.equal(calls, MAX_FIXES);
   assert.equal(same.slots[0]?.what, bad.what, "not dropped");
-  assert.equal(same.slots[0]?.why, "One step toward your goal: Feel ready for your Calculus BC test.");
+  assert.equal(same.slots[0]?.why, "", "Round 7b FIX 5: no reason beats a filler one");
   const next = { ...taylor("A timed Taylor set shows what to fix before the test."), what: "Take a timed Taylor set" };
   const two = await gateSteps([bad, next], calcCtx, cfg, async (f) => f.map((x) => x.step));
   assert.equal(two.slots[0]?.why, "Comes before “Take a timed Taylor set”, which uses it.");
   const fixed = await gateSteps([bad], calcCtx, cfg, async () => [{ ...taylor("Taylor series is one of your shaky parts, so it goes first.", "") }]);
   assert.equal(fixed.rounds, 1);
   assert.equal(fixed.slots[0]?.date, "2026-12-06", "a rewrite keeps its day");
-  assert.equal(plainWhy({ what: "Tune up" }, undefined, ""), "");
+  assert.equal(plainWhy({ what: "Tune up" }, undefined), "");
 });
+});
+
+void (import("./plan-guard.ts" as string) as Promise<Mod>).then(({ exactQuote, clipSentences, otherDayClash }) => {
+  test("a quote is their exact words, or it isn't shown as one", () => {
+    const own = "I think it needs a sponsor, but I'm not sure of the deadline. Around 30 min on weekdays and 2 hours Saturday morning.";
+    assert.equal(exactQuote("not sure of the deadline", own), "not sure of the deadline");
+    assert.equal(exactQuote("not sure about the deadline", own), "not sure of the deadline");
+    assert.equal(exactQuote("2 hours Saturday mornings", own), "2 hours Saturday morning");
+    assert.equal(exactQuote("I love ordering robot parts online", own), null);
+  });
+
+  test("a long approach ends at a sentence, never in the middle of one", () => {
+    assert.equal(clipSentences("One two. Three four. Five six seven.", 24), "One two. Three four.");
+    assert.equal(clipSentences("One two.", 24), "One two.");
+    assert.equal(clipSentences("One two three four five six seven eight", 20), "One two three four…");
+  });
+
+  test("a why can't name a day for another step that isn't that step's day", () => {
+    const dates = ["2026-12-05", "2026-12-06", "2026-12-08", "2026-12-09"];
+    assert.ok(otherDayClash("It makes Monday's ask feel smaller.", "2026-12-06", dates));
+    assert.equal(otherDayClash("It makes Tuesday's ask feel smaller.", "2026-12-06", dates), null);
+    assert.equal(otherDayClash("Redoing misses from Saturday's log shows what stuck.", "2026-12-08", dates), null);
+    const steps = [{ what: "Drill picking tests", why: "", date: "2026-12-05" }, { what: "Take a timed mini-test", why: "", date: "2026-12-08" }, { what: "Correct missed problems", why: "", date: "2026-12-09" }];
+    assert.ok(otherDayClash("This fixes the points the weekend mini-test showed you lost.", "2026-12-09", dates, steps));
+    assert.equal(otherDayClash("This uses what the weekend drill showed.", "2026-12-09", dates, steps), null);
+  });
+});
+
+// Round 7b FIX 5 loop 3 (r7b-3: calc-units, ig-shy, context-half).
+void (import("./plan-guard.ts" as string) as Promise<Mod>).then(({ followBrief, factBehind, gateSteps, plainWhy }) => {
+  const cfg = JSON.parse(readFileSync(path.join(import.meta.dirname, "..", "..", "config", "plan-guard.json"), "utf8")) as GuardConfig;
+
+  test("followBrief: a drifted step gives its place back to the planned one, in the planned order", () => {
+    const brief = [{ what: "Build a convergence test chart" }, { what: "Refresh polar and parametric problems" }, { what: "Time a mixed packet set" }];
+    assert.deepEqual(followBrief(["Build a convergence test chart", "Time a mixed packet set", "Review the misses"], brief), [0, null, 1]);
+    assert.deepEqual(followBrief(["Make a convergence test chart", "Refresh polar and parametric", "Time a mixed packet set"], brief), [0, 1, 2], "small wording changes are fine");
+    assert.deepEqual(followBrief(["Build a convergence test chart"], brief), null, "a different count is left alone");
+    const clips = [{ what: "Film watercolor wash clip" }, { what: "Edit watercolor wash clip" }];
+    assert.deepEqual(followBrief(["Film watercolor wash clip", "Edit watercolor wash clip"], clips), [0, 1]);
+    assert.deepEqual(followBrief(["Edit watercolor wash clip", "Write captions and hashtags"], clips), [null, 0], "the filming step isn't lost");
+  });
+
+  test("factBehind: a 'you said' about something saved points at that fact", () => {
+    const facts = [{ id: "a", text: "In AP Bio I'm weakest on genetics and cellular respiration" }, { id: "b", text: "I learn best by doing practice questions" }];
+    assert.equal(factBehind("You said genetics and cellular respiration are your weakest units, so this comes first.", facts), "a");
+    assert.equal(factBehind("Since you said you learn best by doing practice questions, this is a set, not a reread.", facts), "b");
+    assert.equal(factBehind("You said you hate running at night, so this is at 4.", facts), null);
+    assert.equal(factBehind("Genetics is a big unit.", facts), null, "no claim, no fact");
+  });
+
+  test("a plain why never names a step that was dropped", async () => {
+    const ctx: GuardContext = { factIds: [], dates: ["2026-12-07", "2026-12-08"], topicText: "AP Bio genetics crosses exam practice" };
+    const mk = (what: string, why: string) => ({ what, why, why_ref: { kind: "topic" as const, ref: "genetics crosses" }, youll_have: "8 worked genetics crosses" });
+    const out = await gateSteps([mk("Drill 8 genetics crosses", "This step gets you 8 worked genetics crosses."), { ...mk("Redo missed genetics crosses", "Genetics crosses come up on every exam you will sit."), why_ref: null }], ctx, cfg, async (f) => f.map((x) => x.step));
+    assert.equal(out.slots[1], null);
+    assert.ok(!/Comes before/.test(out.slots[0]?.why ?? ""), out.slots[0]?.why);
+  });
+
+  test("plainWhy: with nothing after it, the step it builds on", () => {
+    assert.equal(plainWhy({ what: "Review FRQ rubric and revise" }, undefined, { what: "Write one timed FRQ" }), "Builds on “Write one timed FRQ”.");
+    assert.equal(plainWhy({ what: "Tune up" }, undefined, { what: "Write one timed FRQ" }), "");
+  });
 });

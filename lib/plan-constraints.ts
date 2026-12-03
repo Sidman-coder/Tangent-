@@ -331,7 +331,9 @@ const HOURS = { evening: { start: 19 * 60, end: 22 * 60 }, morning: { start: 6 *
 export function statedWindows(text: string): { start: number; end: number }[] | null {
   const good = new Set<keyof typeof HOURS>();
   const bad = new Set<keyof typeof HOURS>();
-  for (const sentence of text.split(/[.;!?\n]+/)) {
+  for (const said of text.split(/[.;!?\n]+/)) {
+    // Round 7b FIX 5: "evenings work best for me" is a preference, not a job.
+    const sentence = said.replace(/(?<!\b(?:i|we|he|she|they)\s+)\bworks?\s+(?=(?:best|better|well|great|fine|for me)\b)/gi, "");
     // "Soccer's Tuesday and Thursday after school": after school is taken.
     const busySentence = fresh(ACTIVITY).test(sentence);
     const clauses = sentence.split(/,|\b(?:so|since|but|because|and|though)\b/i);
@@ -372,6 +374,21 @@ export function fitDays(dates: string[], days: { only: readonly number[]; never:
     out.push(left.reduce((best, d) => (gap(d) < gap(best) ? d : best)));
   }
   return out;
+}
+
+/** Round 7b FIX 5: the student's lines of an earlier chat ("User: … / Assistant: …",
+ *  lib/chat-reply.ts conversationContext). Tangent's "so the runs go on Mon, Wed and
+ *  Sat" was read as the student's busy days. Text with no speakers stays as it is. */
+export function studentSide(chat: string): string {
+  if (!/^(?:User|Assistant): /m.test(chat)) return chat;
+  const out: string[] = [];
+  let theirs = false;
+  for (const line of chat.split("\n")) {
+    const who = /^(User|Assistant): /.exec(line);
+    if (who) theirs = who[1] === "User";
+    if (theirs) out.push(who ? line.slice(who[0].length) : line);
+  }
+  return out.join("\n");
 }
 
 /** Everything the placer must hold to, from the request (and any earlier context). */

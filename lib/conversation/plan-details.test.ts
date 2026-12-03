@@ -51,6 +51,22 @@ void (import("./plan-details") as Promise<typeof import("./plan-details")>).then
     assert.equal(out.approach, "A.");
   });
 
+  // Round 7b FIX 5 (r7b-1): a quiz brief said "Coming in later rounds: ordering stuff.", a run "… finish without walking".
+  test("a role is theirs, not somebody else's", () => {
+    const out = keepDetails({ goal_line: "g", approach: "A.", steps: [], own: "Ms. Park, the physics teacher, would be a good fit. There's a form with a signature line.", items: [{ detail: "physics teacher", kind: "role" }, { detail: "form with a signature line", kind: "responsibility" }] });
+    assert.equal(out.approach, "A.");
+    const captain = keepDetails({ goal_line: "g", approach: "A.", steps: [], own: "I'm co-captain of the team", items: [{ detail: "co-captain", kind: "role" }] });
+    assert.match(captain.approach, /co-captain/);
+  });
+
+  test("only someone with a role has responsibilities to carry over", () => {
+    const item = (detail: string) => ({ detail, kind: "responsibility" as const });
+    assert.equal(keepDetails({ goal_line: "g", approach: "A.", steps: [], own: "probably the ordering stuff", items: [item("ordering stuff")] }).approach, "A.");
+    assert.equal(keepDetails({ goal_line: "g", approach: "A.", steps: [], own: "finish without walking, starting from scratch", items: [item("finish without walking"), item("starting from scratch")] }).approach, "A.");
+    const club = keepDetails({ goal_line: "g", approach: "A.", steps: [], own: "I'm the president, I do recruiting, not the budget", items: [{ detail: "president", kind: "role" }, item("recruiting"), item("not the budget")] });
+    assert.match(club.approach, /later rounds: recruiting\./);
+  });
+
   test("a date they said is kept even when the model listed nothing", () => {
     assert.match(keepDetails({ goal_line: "Wedding", approach: "", steps: [], own, items: [] }).approach, /Sat June 13/);
   });
