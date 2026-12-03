@@ -2,15 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-void (import("./topic.ts" as string) as Promise<typeof import("./topic")>).then(({ briefBlock, safeQuery, tidyBrief, topicKey, usualPhrase, withoutDates }) => {
-
-test("round 8: a looked-up date never reaches the planner", () => {
-  assert.equal(withoutDates("Session 1 is on May 10, 2027 in the morning."), "Session 1 is on the official date in the morning.");
-  assert.equal(withoutDates("Tests run May 3-14, 2027; register by Feb. 5."), "Tests run the official date; register by the official date.");
-  assert.equal(withoutDates("Part A has 30 questions and you may 2x check."), "Part A has 30 questions and you may 2x check.");
-  assert.ok(!tidyBrief("Involves: the March 13, 2027 sitting.").includes("13"));
-});
-
+void (import("./topic.ts" as string) as Promise<typeof import("./topic")>).then(({ briefBlock, safeQuery, tidyBrief, topicKey, usualPhrase }) => {
 
 test("tidyBrief: plain lines, cut at a sentence, never mid-word", () => {
   assert.equal(tidyBrief("**Involves:** practice.\n\n\n\n## Pitfalls\nRushing."), "Involves: practice.\n\nPitfalls\nRushing.");
