@@ -11,10 +11,10 @@ import { addContextEntry } from "@/lib/store";
 import { FACT_CATEGORIES, type FactCategory } from "@/lib/student/facts";
 import { honestSaid } from "../said";
 import { VOICE_GUIDE } from "./voice";
-import { DISCOVERY, domainFor, orderedSlots, sizeHint, turnSize, type GoalSize, type SlotDef } from "./discovery-config";
+import { DISCOVERY, domainFor, orderedSlots, sizeHint, type GoalSize, type SlotDef } from "./discovery-config";
 import { countAsked, decide, questionsAllowed, SKIPPED, type Decision, type GoalState } from "./state";
 import { clip, composeMessage, gateQuestions, keptLines, type DiscoveryQuestion } from "./compose";
-import { dateAsked, isDateQuestion, closedSlots, fillQuestions, leadForQuestions, mustLeft } from "./big-goal";
+import { closedSlots, fillQuestions, leadForQuestions, mustLeft } from "./big-goal";
 
 export type { DiscoveryQuestion } from "./compose";
 export type SlotStatus = "known" | "answered" | "skipped" | "assume" | "open";
@@ -184,16 +184,13 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
     console.warn(`[discovery] unreadable JSON (stop: ${r.message.stop_reason})`);
     return null;
   }
-  const size = turnSize({ goal, domain, asked, model: json.size === "small" || json.size === "big" ? json.size : "medium" });
+  const size: GoalSize = hinted ?? (json.size === "small" || json.size === "big" ? json.size : "medium");
   const budget = DISCOVERY.sizes[size];
   const slots = (Array.isArray(json.slots) ? json.slots : [])
     .map((s) => (s && typeof s === "object" ? (s as Record<string, unknown>) : {}))
     .map((s) => ({ key: clip(s.key, 32), status: (["known", "answered", "skipped", "assume", "open"].includes(String(s.status)) ? s.status : "open") as SlotStatus, value: clip(s.value, 160) }))
     .filter((s) => s.key);
   const slotState = new Map(slots.map((s) => [s.key, { status: s.status as string, value: s.value }]));
-  // Round 8 loop 1: a date they've answered (or been asked twice) is never asked again.
-  const dated = dateAsked(input.state.answers);
-  if (dated && slotState.get("date")?.status !== "known") slotState.set("date", { status: "answered", value: slotState.get("date")?.value ?? "" });
   const defs = orderedSlots(domain);
   // Must-haves come from config: each one known, answered, skipped or (small and medium goals) assumable.
   const mustOpen = mustLeft(size, defs, slotState);
@@ -201,7 +198,7 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
   const sufficient = mustOpen.length === 0 && confidence >= DISCOVERY.minConfidence;
   const askedTexts = input.state.answers.flatMap((a) => a.q.split(" / ")).filter(Boolean);
   const canAsk = Math.min(allowed, questionsAllowed(asked, budget, DISCOVERY.perMessage));
-  const own = gateQuestions(json.questions, { skip: dated ? isDateQuestion : undefined, asked: askedTexts, closed: closedSlots(size, slotState, asked < budget.min), allowed: canAsk });
+  const own = gateQuestions(json.questions, { asked: askedTexts, closed: closedSlots(size, slotState, asked < budget.min), allowed: canAsk });
   // Round 7b FIX 2: a big goal with no model question left gets the config's own.
   const questions = fillQuestions({ size, defs, slots: slotState, askedTexts, questions: own, allowed: canAsk, asked, min: budget.min, skips: input.state.answers.filter((a) => a.a === SKIPPED).length });
   const decision = decide({ asked, budget, sufficient, questionsLeft: questions.length, firstTurn: input.firstTurn, afterReady: input.afterReady });

@@ -44,18 +44,10 @@ void Promise.all([
       ["Grow my Instagram for my art", "creator"],
       ["I'm a bridesmaid at my sister's wedding in June", "event"],
       ["Get my robotics club going", "club"],
-      ["SAT in March", "sat"],
+      ["SAT in March", "exam"],
       ["Build my first robot for the science fair", "build"],
       ["Run a 5K by spring", "fitness"],
-      ["Learn to juggle", "skill"],
-      ["Eat healthier", "general"],
-      ["my history group project has a flaky teammate", "group"],
-      ["plan a fundraiser for our environmental club", "fundraiser"],
-      ["write my history essay", "essay"],
-      ["study for my spanish test", "exam"],
-      ["learn to code a game", "build"],
-      ["finish my college essay", "college"],
-      ["AP Chem exam in May", "exam"],
+      ["Learn to juggle", "general"],
     ];
     for (const [goal, want] of cases) assert.equal(d.domainFor(goal, cfg), want, goal);
   });

@@ -68,267 +68,6 @@
     }
   },
   "domains": {
-    "sat": {
-      "match": [
-        "sat",
-        "psat",
-        "act",
-        "the sat",
-        "the act",
-        "sat prep",
-        "act prep",
-        "sat score",
-        "act score"
-      ],
-      "size": "big",
-      "slots": [
-        {
-          "key": "date",
-          "stage": "logistics",
-          "must": true,
-          "ask": "which test date they're taking; a rough month counts",
-          "kind": "open",
-          "q": "Roughly which test date are you aiming for?"
-        },
-        {
-          "key": "score",
-          "stage": "logistics",
-          "must": true,
-          "ask": "their last score (or that they haven't taken one) and the score they want",
-          "kind": "choice+other",
-          "q": "What was your last score, and what are you aiming for?"
-        },
-        {
-          "key": "weak",
-          "stage": "constraints",
-          "must": true,
-          "ask": "which question types or sections cost them the most (math word problems, grammar, reading pace)",
-          "kind": "open",
-          "q": "Which kinds of questions trip you up most?"
-        },
-        {
-          "key": "time",
-          "stage": "constraints",
-          "must": true,
-          "ask": "how much time a week they can give, on which days, and which days are taken",
-          "kind": "open",
-          "q": "Which days can you study, and for about how long?"
-        },
-        {
-          "key": "materials",
-          "stage": "constraints",
-          "must": false,
-          "ask": "what they have to practice with (Khan Academy, a book, past tests, a tutor)",
-          "kind": "choice+other",
-          "q": "What do you have to practice with?"
-        },
-        {
-          "key": "style",
-          "stage": "fit",
-          "must": false,
-          "ask": "how they like to practice, and what has made them stop before",
-          "kind": "choice+other",
-          "q": "How do you like to practice?"
-        }
-      ]
-    },
-    "group": {
-      "match": [
-        "group project",
-        "group presentation",
-        "group assignment",
-        "group work",
-        "group",
-        "teammate",
-        "teammates",
-        "groupmate",
-        "groupmates",
-        "partner project"
-      ],
-      "size": "medium",
-      "slots": [
-        {
-          "key": "date",
-          "stage": "logistics",
-          "must": true,
-          "ask": "when it's due",
-          "kind": "open",
-          "q": "When is it due?"
-        },
-        {
-          "key": "left",
-          "stage": "logistics",
-          "must": true,
-          "ask": "what it is (slides, paper, poster), what's done and what's left",
-          "kind": "open",
-          "q": "What's done so far, and what's left?"
-        },
-        {
-          "key": "people",
-          "stage": "logistics",
-          "must": true,
-          "ask": "who's in the group and who owns which part",
-          "kind": "open",
-          "q": "Who's in the group, and who has which part?"
-        },
-        {
-          "key": "time",
-          "stage": "constraints",
-          "must": true,
-          "ask": "when they're free to work on it, and for how long",
-          "kind": "open",
-          "q": "When are you free to work on it, and for how long?"
-        },
-        {
-          "key": "graded",
-          "stage": "constraints",
-          "must": false,
-          "ask": "whether it's graded per person or as one group",
-          "kind": "choice",
-          "q": "Is it graded per person or as one group?"
-        },
-        {
-          "key": "fit",
-          "stage": "fit",
-          "must": true,
-          "ask": "how they feel about talking to the teammate or the teacher about it",
-          "kind": "open",
-          "q": "How do you feel about talking to your teammate or teacher about it?"
-        }
-      ]
-    },
-    "fundraiser": {
-      "match": [
-        "fundraiser",
-        "fundraisers",
-        "fundraise",
-        "fundraising",
-        "bake sale",
-        "car wash",
-        "raise money"
-      ],
-      "size": "medium",
-      "slots": [
-        {
-          "key": "amount",
-          "stage": "logistics",
-          "must": true,
-          "ask": "how much they want to raise and what it's for",
-          "kind": "open",
-          "q": "How much do you want to raise, and what's it for?"
-        },
-        {
-          "key": "date",
-          "stage": "logistics",
-          "must": true,
-          "ask": "roughly when it should happen; a window (before the end of January) is an answer",
-          "kind": "open",
-          "q": "Roughly when should it happen?"
-        },
-        {
-          "key": "kind",
-          "stage": "logistics",
-          "must": true,
-          "ask": "what kind of fundraiser, or the ideas they're deciding between",
-          "kind": "choice+other",
-          "q": "What kind of fundraiser are you leaning toward?"
-        },
-        {
-          "key": "rules",
-          "stage": "constraints",
-          "must": true,
-          "ask": "what approval it needs, from who, and how far ahead",
-          "kind": "open",
-          "q": "Does anyone need to approve it, and how far ahead?"
-        },
-        {
-          "key": "people",
-          "stage": "constraints",
-          "must": true,
-          "ask": "who will really help, and what their own part is",
-          "kind": "open",
-          "q": "Who's really going to help, and what's your part?"
-        },
-        {
-          "key": "week",
-          "stage": "constraints",
-          "must": true,
-          "ask": "which days they're free to work on it",
-          "kind": "open",
-          "q": "Which days are you free to work on it?"
-        },
-        {
-          "key": "money",
-          "stage": "constraints",
-          "must": false,
-          "ask": "what there is to spend up front",
-          "kind": "open",
-          "q": "Is there any money to spend up front?"
-        }
-      ]
-    },
-    "essay": {
-      "match": [
-        "essay",
-        "essays",
-        "paper",
-        "research paper",
-        "lab report",
-        "book report",
-        "term paper"
-      ],
-      "size": "medium",
-      "slots": [
-        {
-          "key": "date",
-          "stage": "logistics",
-          "must": true,
-          "ask": "when it's due",
-          "kind": "open",
-          "q": "When is it due?"
-        },
-        {
-          "key": "topic",
-          "stage": "logistics",
-          "must": true,
-          "ask": "what the assignment asks for (prompt, length, sources) and whether they have a topic",
-          "kind": "open",
-          "q": "What's the prompt, and do you have a topic yet?"
-        },
-        {
-          "key": "done",
-          "stage": "logistics",
-          "must": true,
-          "ask": "where they are now (nothing, notes, an outline, some of a draft)",
-          "kind": "choice+other",
-          "q": "Where are you with it now?"
-        },
-        {
-          "key": "time",
-          "stage": "constraints",
-          "must": true,
-          "ask": "when they're free to work on it, and for how long",
-          "kind": "open",
-          "q": "When are you free to work on it, and for how long?"
-        },
-        {
-          "key": "rules",
-          "stage": "constraints",
-          "must": false,
-          "ask": "whether the teacher wants drafts or checkpoints along the way",
-          "kind": "choice",
-          "q": "Does your teacher want anything turned in along the way?"
-        },
-        {
-          "key": "stuck",
-          "stage": "fit",
-          "must": false,
-          "ask": "which part of writing is hardest for them (starting, the thesis, sources, finishing)",
-          "kind": "choice+other",
-          "q": "Which part of writing is hardest for you?"
-        }
-      ]
-    },
     "exam": {
       "match": [
         "test",
@@ -336,29 +75,31 @@
         "quiz",
         "final",
         "midterm",
+        "sat",
+        "act",
         "ap ",
         "calc",
         "chem",
         "bio",
         "physics",
         "history",
+        "essay",
         "study"
       ],
-      "size": "medium",
       "slots": [
         {
           "key": "date",
           "stage": "logistics",
           "must": true,
-          "ask": "when the test is; a rough guess counts",
+          "ask": "when the test is",
           "kind": "open",
-          "q": "When is the test, even roughly?"
+          "q": "When is the test?"
         },
         {
           "key": "scope",
           "stage": "logistics",
           "must": true,
-          "ask": "which units or topics it covers (known when they named the weak ones, or it's an AP exam or final that covers the course)",
+          "ask": "which units or topics it covers",
           "kind": "choice+other",
           "q": "Which units or topics does it cover?"
         },
@@ -417,7 +158,6 @@
         "blog",
         "brand"
       ],
-      "size": "medium",
       "slots": [
         {
           "key": "niche",
@@ -455,9 +195,9 @@
           "key": "why",
           "stage": "why",
           "must": true,
-          "ask": "what they want the account to do for them, with any number or date they have in mind; already known when they've said it (\"to share my art\")",
+          "ask": "what they want the account to do for them (an audience, commissions, a portfolio, just fun)",
           "kind": "choice+other",
-          "q": "Is there anything you want the account to lead to, like a number of followers or commissions?"
+          "q": "What do you want the account to do for you?"
         }
       ]
     },
@@ -472,6 +212,7 @@
         "quinceañera",
         "quinceanera",
         "reunion",
+        "fundraiser",
         "sleepover",
         "celebration"
       ],
@@ -562,7 +303,6 @@
         "selling",
         "shop"
       ],
-      "size": "big",
       "slots": [
         {
           "key": "what",
@@ -649,11 +389,8 @@
         "common app",
         "personal statement",
         "applying to college",
-        "supplements",
-        "college essay",
-        "college essays"
+        "supplements"
       ],
-      "size": "big",
       "slots": [
         {
           "key": "schools",
@@ -807,15 +544,14 @@
         "arduino",
         "raspberry"
       ],
-      "size": "medium",
       "slots": [
         {
           "key": "what",
           "stage": "logistics",
           "must": true,
-          "ask": "exactly what it will be or do (a robot that follows a line, not just \"a robot\")",
+          "ask": "what they want to build",
           "kind": "open",
-          "q": "What exactly will it be or do?"
+          "q": "What do you want to build?"
         },
         {
           "key": "date",
@@ -836,7 +572,7 @@
         {
           "key": "kit",
           "stage": "constraints",
-          "must": true,
+          "must": false,
           "ask": "what parts, tools or budget they have",
           "kind": "choice+other",
           "q": "What parts, tools or budget do you have?"
@@ -882,7 +618,6 @@
         "sport",
         "in shape"
       ],
-      "size": "medium",
       "slots": [
         {
           "key": "date",
@@ -931,63 +666,6 @@
           "ask": "the goal (finish it, a time, beat someone)",
           "kind": "choice+other",
           "q": "What's the goal: finish it, hit a time, or something else?"
-        }
-      ]
-    },
-    "skill": {
-      "match": [
-        "learn",
-        "guitar",
-        "piano",
-        "ukulele",
-        "drums",
-        "violin",
-        "bass",
-        "instrument",
-        "singing",
-        "sing",
-        "drawing",
-        "draw",
-        "painting",
-        "photography",
-        "chess",
-        "knitting",
-        "crochet",
-        "language"
-      ],
-      "size": "medium",
-      "slots": [
-        {
-          "key": "level",
-          "stage": "logistics",
-          "must": true,
-          "ask": "whether they've tried it before, and what they have for it (an instrument, gear, an app)",
-          "kind": "open",
-          "q": "Have you tried it before, and what do you have for it?"
-        },
-        {
-          "key": "time",
-          "stage": "constraints",
-          "must": true,
-          "ask": "how much time they'd realistically give it, and when",
-          "kind": "choice",
-          "q": "How much time would you realistically give it, and when?"
-        },
-        {
-          "key": "stay",
-          "stage": "fit",
-          "must": false,
-          "ask": "whether they want it relaxed or pushed, and what has made them quit things before",
-          "kind": "open",
-          "q": "What usually makes you drop something like this?"
-        },
-        {
-          "key": "goal",
-          "stage": "why",
-          "must": true,
-          "ask": "what they'd love to be able to do (a song, a conversation, a drawing)",
-          "kind": "open",
-          "q": "What would you love to be able to do with it?"
         }
       ]
     },

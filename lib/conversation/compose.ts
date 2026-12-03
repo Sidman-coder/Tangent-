@@ -31,14 +31,14 @@ export function renderQuestion(q: DiscoveryQuestion): string {
 }
 
 /** The model's questions, gated: real, new, on open slots, at most `allowed`, 2–5 choices or open. */
-export function gateQuestions(raw: unknown, input: { asked: string[]; closed: Set<string>; allowed: number; /** Questions to drop by their words. */ skip?: (text: string) => boolean }): DiscoveryQuestion[] {
+export function gateQuestions(raw: unknown, input: { asked: string[]; closed: Set<string>; allowed: number }): DiscoveryQuestion[] {
   const out: DiscoveryQuestion[] = [];
   for (const r of Array.isArray(raw) ? raw : []) {
     if (out.length >= input.allowed) break;
     const q = r && typeof r === "object" ? (r as Record<string, unknown>) : {};
     const text = clip(q.text, 200);
     const slot = clip(q.slot, 32);
-    if (!text || input.closed.has(slot) || input.skip?.(text)) continue;
+    if (!text || input.closed.has(slot)) continue;
     if (input.asked.some((a) => sameQuestion(a, text)) || out.some((o) => sameQuestion(o.text, text))) continue;
     let kind: QuestionKind = q.kind === "choice" || q.kind === "choice+other" ? q.kind : "open";
     const choices = Array.from(new Set((Array.isArray(q.choices) ? q.choices : []).map((c) => clip(c, 60)).filter(Boolean))).slice(0, 5);
