@@ -51,6 +51,13 @@ void Promise.all([
     }
   });
 
+  test("loop 2: 'till 5:30, so after that' is a start time; 'the end of January' is its last day", () => {
+    assert.equal(planConstraints("15 to 20 minutes, probably weekdays. I've got cross country till 5:30 so it'd be after that.", "2026-12-07").after[0]?.start, 17 * 60 + 30);
+    assert.deepEqual(planConstraints("I've got cross country till 5:30.", "2026-12-07").after, []);
+    assert.equal(planConstraints("Ideally before the end of January.", "2026-12-07").deadline?.date, "2027-01-31");
+    assert.equal(planConstraints("Ideally before January.", "2026-12-07").deadline?.date, "2027-01-01");
+  });
+
   test("slip 2: a day kept off or free is a hard no; a day they have off is not", () => {
     for (const s of ["I'd rather keep weekends off", "weekends off please", "keep my weekends free", "I'd like weekends off"]) assert.deepEqual(cons(s).hardNever, [6, 0], s);
     assert.deepEqual(cons("I want Sundays off").hardNever, [0]);
