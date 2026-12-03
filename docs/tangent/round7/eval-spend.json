@@ -1,6 +1,6 @@
 {
   "capUsd": 8,
-  "totalUsd": 7.7903,
+  "totalUsd": 7.7931,
   "runs": [
     {
       "at": "2026-11-30T00:00:00.000Z",
@@ -145,6 +145,18 @@
       "label": "r7b-4",
       "usd": 0.0563,
       "note": "current (just-plan-it); product $0.027, sim $0.000, judge $0.030"
+    },
+    {
+      "at": "2026-12-03T06:58:36.189Z",
+      "label": "r7b-live",
+      "usd": 0.0028,
+      "note": "Live UI run: sim only (product calls ran on the signed-in account)"
+    },
+    {
+      "at": "2026-12-03T06:59:25.742Z",
+      "label": "r7b-live",
+      "usd": 0,
+      "note": "Live UI run: sim only (product calls ran on the signed-in account)"
     }
   ]
 }

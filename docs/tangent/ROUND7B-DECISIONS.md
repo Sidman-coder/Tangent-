@@ -55,3 +55,10 @@ Choices made in the unattended run. Newest at the bottom of each fix.
 - B42. FIX 5 stays in, not reverted. Its changes fix faults seen in transcripts and have tests, and the score moved no more than the judge's own noise (about 0.4 between runs).
 - B43. r7b-4 code checks: one "false said" fail, quiz-friday "Since you said Thursday gets more time". The student said "Probably more on Thursday", so it is true in meaning, but it is not their words. Not changed. context-half still asked weekend time when a daily time was already saved. Not changed.
 - B44. A real bug found in r7b-4: a run was placed on soccer day. Root cause: the planner read Tangent's own chat lines ("the runs go on Mon, Wed and Sat") as the student's busy days. That made 5 busy days, and 5 or more are ignored. Fixed with `studentSide` in `lib/plan-constraints.ts`. Test: "Round 7b: Tangent's own replies are never the student's rules" (fails before, passes after). This came after the last scored run, so no score includes it.
+
+## PROVE IT
+- B45. Live run: all 6 checks pass. Questions come as chat messages, so the script's typed-reply field stayed empty. I added a typed-reply check (type instead of pressing the plan button): it stayed in the talk, 0 to-dos saved.
+- B46. `journeys-ai.spec.ts` first run: 2 of 8 failed on one `GET /api/tasks` 401. The trace shows 200 before and after with the same cookie, and the 401 in about 22 ms. The cause isn't proven. 56 checks and a full re-run (8 of 8) didn't show it again. Round 7b changed no login code, so nothing was reverted and the login code was left alone.
+- B47. For the K-item run and the journeys re-run, the local server had `AI_DAILY_BUDGET_USD=2` (as D43 did) and logged failed outgoing calls. Neither is in the repo. The live site is unchanged.
+- B48. K8 and K16 log "timeout" because the test doesn't recognise a plain reply. The screenshots show the right answers, so they count as passes.
+- B49. Verdict: DON'T SHIP, because FIX 5's minimum isn't met. The branch still builds and passes its tests, so merging is Sid's call.

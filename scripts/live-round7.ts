@@ -118,7 +118,7 @@ async function main() {
     if (IS_7B) {
       const context = await browser.newContext({ storageState: path.join(ROOT, ".auth/student-b.json"), viewport: { width: 1440, height: 900 }, timezoneId: "America/New_York", locale: "en-US", colorScheme: "light" });
       const page = await context.newPage();
-      for (const [id, run] of [["dentist", dentist], ["delete-all", deleteAll]] as const) {
+      for (const [id, run] of [["dentist", dentist], ["delete-all", deleteAll], ["typed", typedReply]] as const) {
         if (only && !only.includes(id)) continue;
         const r = await run(page).catch((e) => ({ pass: false, detail: e instanceof Error ? e.message.split("\n")[0] : String(e) }));
         results.push({ id, ...r });
@@ -379,6 +379,37 @@ async function deleteAll(page: Page): Promise<{ pass: boolean; detail: string }>
   const after = await snap(page);
   const kept = before.tasks.every((b) => after.tasks.some((t) => t.id === b.id));
   return { pass: kept && before.tasks.length > 0, detail: `card "${card}"; pressed ${label}; ${after.tasks.length} of ${before.tasks.length} tasks still there` };
+}
+
+/** Instead of pressing "Plan this into my calendar", the student types. Both replies stay in the talk and save nothing. */
+async function typedReply(page: Page): Promise<{ pass: boolean; detail: string }> {
+  await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+  await dismissDaily(page);
+  const before = await snap(page);
+  const lines: Line[] = [];
+  const box = page.getByRole("textbox", { name: /What do you want to add\?|Reply to Tangent/ }).first();
+  let seen = 0;
+  let last = "";
+  try {
+    for (const say of ["I have a Calculus BC test", "it's next Friday and it covers series", "convergence tests are the shaky part"]) {
+      lines.push({ who: "student", text: say });
+      await box.fill(say);
+      await box.press("Enter");
+      const state = await waitState(page, seen);
+      last = state.kind;
+      lines.push({ who: "tangent", text: `[${state.kind}] ${state.text ?? ""}` });
+      if (state.kind !== "message" && state.kind !== "plan-this") break;
+      seen = state.count;
+      await page.waitForTimeout(1_500);
+    }
+    await page.screenshot({ path: path.join(OUT, "typed.png"), fullPage: true });
+    const made = (await snap(page)).tasks.filter((t) => !before.tasks.some((b) => b.id === t.id)).length;
+    writeFileSync(path.join(OUT, "typed.md"), lines.map((l) => `**${l.who}:** ${l.text}`).join("\n\n") + "\n");
+    const stayed = lines.length === 6 && ["message", "plan-this", "card", "cards"].includes(last);
+    return { pass: stayed && made === 0, detail: `3 typed messages, last reply: ${last}; ${made} to-do(s) saved` };
+  } finally {
+    await cleanUp(page, before);
+  }
 }
 
 async function dismissDaily(page: Page) {
