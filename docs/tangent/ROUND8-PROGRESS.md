@@ -5,7 +5,7 @@ Read this first after any restart. Branch: `ai/quality-v3`. Choices: `ROUND8-DEC
 ## Where it is
 - Step 2: all 6 slips are committed (`5f87189`, `ae43753`, `7adf8ce`, plus `e7a0f4f`).
 - Step 3: loop 1 reverted except the "you said" word check (R15). Loop 2 reverted (R19, commit `bbe3b4e` has the code).
-- Next: loop 3 if affordable, then Step 4.
+- Loop 3 kept (R21, commit `3350bc5`). Next: Step 4, live checks, then two held-out runs on final code.
 - Step 4 retry code is only in `docs/tangent/round8/wip-slips.patch` (the `lib/retry-401*` and `AppStateProvider` parts). Keep that file until Step 4 is done.
 
 ## Spend
@@ -20,6 +20,7 @@ Read this first after any restart. Branch: `ai/quality-v3`. Choices: `ROUND8-DEC
 | slips-held (dropped connection, no scores) | $0.4221 | $3.8614 |
 | l1-tune | $0.9882 | $4.8496 |
 | l2-tune (dropped, then judged again) | $1.1338 | $5.984 |
+| l3-tune | $0.929 | $6.912 |
 
 One full run (tune + held-out) costs about $1.60. Plan: stop at $9, keep $2 for the final proof, so about $4.50 for Steps 2 and 3.
 
@@ -49,6 +50,7 @@ Hard rules on `main`: one false "you said" line in held-out 1; none in the other
 | slips-tune | 3.883 (same, inside the noise) | 1 false "you said" (calc-units) |
 | l1-tune | 3.942 (inside the noise: reverted) | pass, but that check was too easy (R16) |
 | l2-tune | 4.083 (bar 4.125: reverted) | pass; 1 re-asked time (context-half) |
+| l3-tune | 4.183 (kept) | pass |
 
 ## Steps
 - [x] Step 1 stable eval
