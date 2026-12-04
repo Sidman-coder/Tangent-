@@ -17,6 +17,7 @@ import { chatTier } from "@/lib/ai/models";
 import { recallable, recallBlock } from "@/lib/student/recall";
 import { serverFailureMessage } from "@/lib/friendly-error";
 import { VOICE_GUIDE } from "@/lib/conversation/voice";
+import { keepLimits, limitsNote } from "@/lib/conversation/limits";
 import { freshReply } from "@/lib/conversation/repeats";
 import { OFFER_AGAIN, OFFER_LINE, isPlanOffer } from "@/lib/conversation/state";
 import { honestSaid } from "@/lib/said";
@@ -163,7 +164,9 @@ export async function talkReply(
   const recall = recallBlock(ctx?.factsUsed ?? []);
   const notes = (opts.projectNotes ?? []).filter(Boolean).join("\n\n");
   const context = [ctx?.text ?? "", notes ? `THEIR PROJECTS (steps marked done are finished):\n${notes}` : "", recall].filter(Boolean).join("\n\n");
-  const system = opts.offer ? `${TALK_SYSTEM}\n\n${TALK_OFFER_NOTE}` : TALK_SYSTEM;
+  // Round 8: the days and hours they ruled out bind this reply too.
+  const mine = messages.filter((m) => m.role === "user").map((m) => m.content);
+  const system = [TALK_SYSTEM, opts.offer ? TALK_OFFER_NOTE : "", limitsNote(mine)].filter(Boolean).join("\n\n");
   const request = {
     system: context
       ? [
@@ -175,9 +178,9 @@ export async function talkReply(
   };
   const onText = opts.onText;
   // Round 8 slips 4 and 5: no sentence an earlier reply said, and "you said" only for what they said outright.
-  const own = messages.filter((m) => m.role === "user").map((m) => m.content).join("\n");
-  const said = messages.filter((m) => m.role === "assistant").map((m) => m.content);
-  const tidy = (t: string) => honestSaid(AGAIN.test(lastAsk) ? t : freshReply(t, said), own);
+  const own = mine.join("\n");
+  const said =messages.filter((m) => m.role === "assistant").map((m) => m.content);
+  const tidy = (t: string) => honestSaid(keepLimits(AGAIN.test(lastAsk) ? t : freshReply(t, said), mine), own);
   const res = onText ? await streamClaude("talk", request, { onText: (t) => onText(tidy(humanizeDates(t.trim()))) }) : await callClaude("talk", request);
   if (!res.ok) throw new Error(res.budgetExceeded ? res.error : `Anthropic error ${res.status}`);
   const text = tidy(humanizeDates(messageText(res.message).replace(/```[\s\S]*?```/g, "").trim()));
