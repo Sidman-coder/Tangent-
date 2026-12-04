@@ -43,6 +43,12 @@ const R8_CASES: Case[] = [
     persona: "A sophomore who is never quite sure about anything. Says probably, maybe and I think a lot.",
     hidden: ["When asked which day or time works or which day you have more time, always answer: Probably Thursday", "You think maybe the causes of WW1 are on it", "You can probably do 30 minutes a night", "You're not sure which part is hardest; maybe the alliances"],
   },
+  {
+    id: "next-friday",
+    goal: "Help me study for my chemistry test next Friday",
+    persona: "A junior who keeps messages short. Ok with numbers, shaky on balancing equations.",
+    hidden: ["The test is next Friday: Friday of next week, not tomorrow", "It covers stoichiometry and balancing equations; balancing is the hard part", "You can do 30 minutes on any night after dinner", "You have the textbook and old worksheets"],
+  },
 ];
 const ALL_IDS = ["calc-units", "ig-shy", "wedding", ...(IS_R8 ? R8_CASES.map((c) => c.id) : [])];
 const only = process.argv.indexOf("--only") >= 0 ? process.argv[process.argv.indexOf("--only") + 1].split(",") : null;
@@ -182,6 +188,20 @@ function r8Check(c: Case, lines: Line[], brief: string): string[] {
       if (m[1] === "Sat" || m[1] === "Sun") bad.push(`weekend step: ${m[0]}`);
       if (m[2] && clock(m) < 16 * 60) bad.push(`before 4 PM: ${m[0]}`);
     }
+    // The replies keep to the limits too (an offer counts, "no weekends" doesn't).
+    for (const l of lines.filter((x) => x.who === "tangent").flatMap((x) => x.text.split("\n"))) {
+      if (/weekend|saturday|sunday/i.test(l) && !/\b(?:no|not|never|off the table|out|without|skip)\b|n['’]t\b|keep/i.test(l)) bad.push(`a reply offers a weekend: ${l.slice(0, 120)}`);
+    }
+  }
+  // Said on a Thursday, "next Friday" is eight days off: several steps, some after tomorrow, none after the test.
+  if (c.id === "next-friday") {
+    const now = new Date();
+    if (now.getDay() !== 4) bad.push(`not a Thursday (day ${now.getDay()}), so this proves nothing`);
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const ahead = Array.from(brief.matchAll(/^(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat), (\w+ \d+) · /gm)).map((m) => Math.round((new Date(`${m[1]}, ${now.getFullYear()}`).getTime() - today) / 864e5));
+    if (ahead.length < 2) bad.push(`${ahead.length} step(s) only`);
+    if (!ahead.some((d) => d > 1)) bad.push("every step is today or tomorrow");
+    if (ahead.some((d) => d > 8)) bad.push("a step lands after the test");
   }
   if (c.id === "hedged") {
     for (const t of [brief, ...lines.filter((l) => l.who === "tangent").map((l) => l.text)]) {

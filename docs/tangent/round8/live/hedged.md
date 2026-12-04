@@ -3,57 +3,99 @@
 Run through the real chat UI (production build, Home, signed in as the student-b test account). Student replies are the Haiku sim student with this case's persona and facts.
 
 - Ended at: plan brief
-- Product cost: $0.0241 (talk $0.0004, domainBrief $0.0002, discover $0.0015, plan brief $0.0153, plan outline $0.0063, plan detail 1 $0.0004)
+- Product cost: $0.0638 (talk $0.0004, domainBrief $0.0002, discover $0.0014, domainSearch $0.0216, plan brief $0.0214, plan fix $0.0102, plan outline $0.0072, plan detail 2 $0.0005, plan detail 1 $0.0006)
 - Errors seen: none
 - Screenshots: `hedged-talk.png` (the talk before the plan), `hedged-brief.png` (the plan brief)
 
 ## Conversation
 
-**Student:** Help me get ready for my history quiz next Friday
+**Student:** Help me get ready for my history quiz, it's probably Thursday
 
-**Tangent:** "Next Friday" is a bit ambiguous. Tomorrow is Friday, Dec 4, so I'm guessing you mean Friday, Dec 11, but tell me if you meant tomorrow. I also don't know what the quiz covers, so I can't say yet which parts to focus on.
-> Here's how I'd approach it either way. A quiz usually comes down to a few things: dates and names, cause-and-effect ("why did this happen and what did it lead to"), and being able to explain a big idea in your own words. So the first step is figuring out which of those your teacher tends to test.
-> What I'd do first
-> Get the scope. Check your notes or the syllabus for the unit range and whether it's multiple choice, short answer, or both.
-> Make a one-page timeline. Write the key events in order with one line of cause and effect for each. Quizzes often hinge on sequence.
-> Test yourself from memory. Close the notes and explain each unit out loud or on paper. Whatever you can't explain is what you study next.
-> Since you usually get things done late at night, that's fine for a quiz. Just keep the last session before the quiz short and early enough that you're not wrecked the next day.
+**Tangent:** "Probably Thursday" is a guess, so let's not build around it yet. I don't know the quiz date, and I don't know what units it covers.
+> Here's what I'd do right now, given it's already 9:54pm: skim your notes or the chapter headings and write down the three to five things you feel least sure about. That's a 10-minute job and it tells us where the time should go.
+> What I'd do once you know the date
+> If it's tomorrow, Friday, Dec 4: Tonight is a quick skim and a short self-quiz on your weakest items. Keep it light so you can sleep.
+> If it's later next week: You have time for two short sessions a day after 4, around 40 minutes each. Spend the first on your weak spots, the second on mixed review from the whole unit.
+> If it's Thursday, Dec 10 or later: Give it a proper run. Use the first few days for new material you're shaky on, then switch to quizzing yourself from memory.
+> Honest caveat: I don't know how your teacher writes quizzes. Some are dates and names, others ask you to explain cause and effect. Check whether there's a study guide or past quiz you can look at.
 > Want me to turn this into a plan? I'll ask a few quick things first so it fits you.
 
 **Student:** (clicked Plan this into my calendar)
 
-**Tangent:** A history quiz next Friday gives us a clear target, and a week is enough to get you ready if we spend it on the right things. I'll ask you a few things so I can plan this around you.
-> Which chapters or units does the quiz cover?
-> What do you have to study from? (Class notes / Textbook chapters / Review packet / Past quizzes, or something else)
+**Tangent:** A history quiz on Thursday gives us a tight window, so let's make the next few days count. I'll ask you a few things so I can plan this around you.
+> Which units or chapters will the quiz cover?
+> What are you studying from: notes, a textbook, or a review sheet? (Class notes / Textbook chapters / Review sheet or study guide / Past quizzes, or something else)
 
-**Student:** maybe like the WW1 unit? i think it's the causes of WW1 and prob the alliances stuff. we have class notes and the textbook chapter, i think
+**Student:** Probably the WW1 unit? Maybe the causes part. I'm not totally sure.
 
-**Tangent:** Causes and alliances, that's a tight enough scope to work with.
+**Tangent:** WW1 causes is a solid guess to start with.
 > I think I have what I need. Here's what I'll build for you:
-> Pull the key causes and alliance terms from your notes and chapter into one list.
-> Short recall sessions where you explain each cause and alliance from memory, then check yourself.
-> Practice questions on your weakest part, with a quick review of misses the day before.
+> Pin down the WW1 causes material first, using your notes or review sheet.
+> Spend your 40-minute weekday blocks on practice questions for the shakiest part.
+> Space the review across a few days instead of cramming the night before.
 > Anything else I should know?
 
 **Student:** (clicked Plan this into my calendar)
 
-**Tangent:** (test clean-up: 0 new task(s), 1 new fact(s) removed)
+**Tangent:** (test clean-up: 0 new task(s), 0 new fact(s) removed)
 
 ## Plan brief (as shown, then discarded)
 
 ```
-Be ready for your history quiz next Friday: WW1 causes and alliances
+Get ready for your history quiz on Thursday, probably the WW1 causes unit
 Round 1: what you'll get this week
 
-Build WW1 causes and alliances list
+Confirm quiz date and WW1 coverage
 
-Thursday at 5:30 PM: build WW1 causes and alliances list.
+Friday at 3:30 PM: confirm quiz date and WW1 coverage.
 
-Thu, Dec 3 · 5:30 PM
+Fri, Dec 4 · 3:30 PM
 
-Why You weren't sure which date or topics are on the quiz, so this starts with a written scope check, then the list, then recall.
+Why You're not sure which date is the real test, so asking your teacher first tells the next steps what to study and when.
 
-You'll have a written scope note and one list of causes and alliance terms
+Because you mentioned you're not sure which date is the real test, so checking with your teacher is a smart first step
+
+You'll have a written list of the topics and the confirmed quiz date
+
+Write a WW1 causes recall sheet
+
+Saturday at 3:30 PM: write a WW1 causes recall sheet.
+
+Sat, Dec 5 · 3:30 PM
+
+Why Rereading notes doesn't stick for you, so you close them and write the causes from memory, then check what you missed.
+
+You'll have a from-memory list of causes with gaps marked
+
+Answer 8 WW1 causes questions
+
+Sunday at 11:00 AM: answer 8 WW1 causes questions.
+
+Sun, Dec 6 · 11:00 AM
+
+Why You learn by working problems, so this turns the gaps from Saturday into practice on the shakiest causes.
+
+You'll have 8 answered questions with the weak spots circled
+
+Explain each cause aloud, then recheck
+
+Tuesday at 6:30 PM: explain each cause aloud, then recheck.
+
+Tue, Dec 8 · 6:30 PM
+
+Why Saying each cause and its effect out loud tests real recall and gives you a bit of the public speaking practice you wanted.
+
+You'll have a spoken run-through and a short list of still-shaky points
+
+Run a closed-notes mock quiz
+
+Wednesday at 3:30 PM: run a closed-notes mock quiz.
+
+Wed, Dec 9 · 3:30 PM
+
+Why A real deadline is close and you lock in under one, so this last pass is a closed-notes check on the final weak spots before Thursday.
+
+You'll have a scored mock quiz and a short final review list
 
 Why this plan
 

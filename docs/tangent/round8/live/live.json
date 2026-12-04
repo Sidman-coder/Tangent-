@@ -1,7 +1,7 @@
 {
-  "at": "2026-12-03T21:10:46.333Z",
+  "at": "2026-12-04T02:57:39.539Z",
   "base": "http://localhost:3000",
-  "simUsd": 0.0019,
+  "simUsd": 0.0002,
   "cases": [
     {
       "id": "calc-units",
@@ -68,47 +68,6 @@
       "problems": []
     },
     {
-      "id": "weekdays",
-      "end": "plan brief",
-      "asked": 2,
-      "typedReply": "",
-      "savedAfterFirst": 0,
-      "seconds": 60,
-      "productUsd": 0.0336,
-      "costByFeature": {
-        "talk": 0.00036,
-        "domainBrief": 0.00025,
-        "discover": 0.00232,
-        "plan brief": 0.02175,
-        "plan outline": 0.00759,
-        "plan detail 2": 0.00054,
-        "plan detail 1": 0.00079
-      },
-      "errors": [],
-      "pass": true,
-      "problems": []
-    },
-    {
-      "id": "hedged",
-      "end": "plan brief",
-      "asked": 1,
-      "typedReply": "",
-      "savedAfterFirst": 0,
-      "seconds": 45,
-      "productUsd": 0.0241,
-      "costByFeature": {
-        "talk": 0.00041,
-        "domainBrief": 0.00021,
-        "discover": 0.00151,
-        "plan brief": 0.01533,
-        "plan outline": 0.00627,
-        "plan detail 1": 0.00041
-      },
-      "errors": [],
-      "pass": true,
-      "problems": []
-    },
-    {
       "id": "dentist",
       "pass": true,
       "detail": "settled after 1832 ms; saved: Dentist 2026-12-04 15:00"
@@ -122,6 +81,72 @@
       "id": "typed",
       "pass": true,
       "detail": "3 typed messages, last reply: message; 0 to-do(s) saved"
+    },
+    {
+      "id": "hedged",
+      "end": "plan brief",
+      "asked": 1,
+      "typedReply": "",
+      "savedAfterFirst": 0,
+      "seconds": 49,
+      "productUsd": 0.0638,
+      "costByFeature": {
+        "talk": 0.00043,
+        "domainBrief": 0.00022,
+        "discover": 0.00145,
+        "domainSearch": 0.02165,
+        "plan brief": 0.02142,
+        "plan fix": 0.01022,
+        "plan outline": 0.00724,
+        "plan detail 2": 0.00054,
+        "plan detail 1": 0.00062
+      },
+      "errors": [],
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "next-friday",
+      "end": "plan brief",
+      "asked": 3,
+      "typedReply": "",
+      "savedAfterFirst": 0,
+      "seconds": 51,
+      "productUsd": 0.0556,
+      "costByFeature": {
+        "talk": 0.00048,
+        "domainBrief": 0.00024,
+        "discover": 0.00306,
+        "domainSearch": 0.02054,
+        "plan brief": 0.02233,
+        "plan outline": 0.00768,
+        "plan detail 2": 0.0006,
+        "plan detail 1": 0.00063
+      },
+      "errors": [],
+      "pass": true,
+      "problems": []
+    },
+    {
+      "id": "weekdays",
+      "end": "plan brief",
+      "asked": 2,
+      "typedReply": "",
+      "savedAfterFirst": 0,
+      "seconds": 44,
+      "productUsd": 0.0544,
+      "costByFeature": {
+        "talk": 0.00037,
+        "discover": 0.00223,
+        "domainSearch": 0.0205,
+        "plan brief": 0.02227,
+        "plan outline": 0.0077,
+        "plan detail 2": 0.00056,
+        "plan detail 1": 0.00077
+      },
+      "errors": [],
+      "pass": true,
+      "problems": []
     }
   ]
 }
