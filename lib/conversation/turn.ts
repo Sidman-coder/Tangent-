@@ -22,6 +22,8 @@ export type TurnInput = {
   /** The reply to the last discovery message, when there is one. */
   answer: { question: string; answer: string } | null;
   projectId?: string | null;
+  /** Round 8 slip 4: Tangent's earlier messages in this talk, oldest first. */
+  said?: string[];
   /** Phase 2: the topic's domain brief, when the caller already has one (evals). */
   domainBrief?: string;
 };
@@ -38,7 +40,7 @@ function personalWords(state: GoalState): string[] {
 }
 
 async function planNow(state: GoalState, why: string, assumptions: string[] = [], promised: string[] = []): Promise<TurnResult> {
-  let request = formatGoal(state);
+  let request = formatGoal({ ...state, kept: undefined });
   // What Ready said it would build: the plan keeps that promise.
   if (promised.length) request += `\n\n${PROMISED_HEAD}\n${promised.map((l) => `- ${l}`).join("\n")}`;
   if (assumptions.length) request += `\n\n${ASSUME_HEAD} ${assumptions.join("; ")}.`;
@@ -52,7 +54,7 @@ export async function conversationTurn(input: TurnInput): Promise<TurnResult> {
   const afterReady = input.answer ? isReadyMessage(input.answer.question) : false;
   if (input.answer) {
     const kind = classifyAnswer(input.answer.answer, afterReady);
-    const promised = afterReady ? readySummary(input.answer.question) : [];
+    const promised = afterReady ? [...(state.kept ?? []), ...readySummary(input.answer.question)] : [];
     if (kind === "go") return planNow(state, "go after Ready", [], promised);
     if (kind === "just_plan") return planNow(state, "just plan it", [], promised);
     // "nope, looks good. I've got Quizlet": the go, with the detail kept for the plan.
@@ -76,6 +78,8 @@ export async function conversationTurn(input: TurnInput): Promise<TurnResult> {
     firstTurn,
     afterReady,
     projectId: input.projectId ?? null,
+    said: input.said ?? (input.answer ? [input.answer.question] : []),
+    outline: afterReady && input.answer ? readySummary(input.answer.question) : [],
   }).catch((e) => {
     console.warn("[discovery] failed:", e instanceof Error ? e.message : e);
     return null;
@@ -84,5 +88,5 @@ export async function conversationTurn(input: TurnInput): Promise<TurnResult> {
   if (!result) return planNow(state, "discovery unavailable");
   console.log(`[discovery] ${result.domain}/${result.size} asked=${state.answers.length} conf=${result.confidence.toFixed(2)} open=[${result.open.join(",")}] → ${result.decision}`);
   if (result.decision === "plan") return planNow(state, "enough on the first turn", result.assumptions);
-  return { kind: result.decision, message: result.message, planGoal: formatGoal(state), discovery: result };
+  return { kind: result.decision, message: result.message, planGoal: formatGoal({ ...state, kept: result.kept }), discovery: result };
 }

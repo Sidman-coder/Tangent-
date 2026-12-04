@@ -33,7 +33,9 @@ import { logStepEvent, logStepEvents } from "@/lib/student/step-events";
 import { classifyAsk, toCode } from "@/lib/student/observations";
 import { busyOnlyReply } from "@/lib/busy-offer";
 import { hasClock } from "@/lib/pipeline/goal-talk";
-import { conversationTurn } from "@/lib/conversation/turn";
+import { conversationTurn, type TurnResult } from "@/lib/conversation/turn";
+import { sizeHint } from "@/lib/conversation/discovery-config";
+import { bigGoalTurn } from "@/lib/conversation/first-ask";
 import { continuedTalk } from "@/lib/conversation/continue";
 import { DRAFT_CHANGE, goalOnly, parseGoal } from "@/lib/conversation/state";
 
@@ -166,6 +168,14 @@ function approachNote(r: Record<string, unknown>): { grillNote?: string } {
   const brief = r.brief as { approach?: unknown } | undefined;
   const approach = typeof brief?.approach === "string" ? brief.approach.trim() : "";
   return r.action === "preview" && approach ? { grillNote: approach } : {};
+}
+
+/** Tangent's earlier messages in this talk (Round 8 slip 4: never said twice). */
+const saidSoFar = (messages: readonly { role: string; content: string }[]) => messages.filter((m) => m.role === "assistant").map((m) => m.content);
+
+/** A discovery message for the chat; Ready also offers the Plan button (Round 8 slip 6). */
+function discoveryReply(turn: Exclude<TurnResult, { kind: "plan" }>, projectId: string | null | undefined) {
+  return { ok: true, action: "chat_reply", message: turn.message, planQuestion: true, ...(turn.kind === "ready" ? { planReady: true } : {}), planGoal: turn.planGoal, ...(projectId ? { projectId } : {}) };
 }
 
 function parseAnswers(raw: unknown): Answer[] {
@@ -397,10 +407,10 @@ export const POST = withUser(async (req: Request) => {
         } else {
           // Round 7 Phase 1: discovery before the plan. Ask 1–2 at a time,
           // say Ready, and plan on go, "just plan it" or the skip link.
-          const turn = await conversationTurn({ goalText: planRequestText(messages, { goal: rawPlanGoal }), answer: planAnswer, projectId: projectId || null });
+          const turn = await conversationTurn({ goalText: planRequestText(messages, { goal: rawPlanGoal }), answer: planAnswer, projectId: projectId || null, said: saidSoFar(messages) });
           if (turn.kind !== "plan") {
             console.log("[api/chat] discovery:", turn.kind, turn.discovery.domain, turn.discovery.size);
-            const reply = { ok: true, action: "chat_reply", message: turn.message, planQuestion: true, planGoal: turn.planGoal, ...(projectId ? { projectId } : {}) };
+            const reply = discoveryReply(turn, projectId);
             if (body.stream !== true) return NextResponse.json(reply);
             return new Response(JSON.stringify({ type: "result", ...reply }) + "\n", {
               headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
@@ -426,6 +436,23 @@ export const POST = withUser(async (req: Request) => {
           headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
         });
       }
+      // Round 8 slip 6: a big goal's questions come before the Plan button.
+      const bigTurn =
+        routed.kind === "answer"
+          ? bigGoalTurn({ text: userText, schedulable: routed.schedulable, size: sizeHint(continued?.planGoal ? parseGoal(continued.planGoal).goal : userText), continued: !!continued, capture: scope === "capture" })
+          : null;
+      if (bigTurn === "ask") {
+        const turn = await conversationTurn({ goalText: userText.slice(0, 2000), answer: null, projectId: projectId || null, said: saidSoFar(messages) });
+        if (turn.kind !== "plan") {
+          console.log("[api/chat] discovery first:", turn.kind, turn.discovery.domain, turn.discovery.size);
+          const reply = discoveryReply(turn, projectId);
+          if (body.stream !== true) return NextResponse.json(reply);
+          return new Response(JSON.stringify({ type: "result", ...reply }) + "\n", {
+            headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
+          });
+        }
+        // Discovery wasn't available: talk, with the button, as before.
+      }
       if (routed.kind === "answer") {
         // The project it's about, or their newest few when it names none (a
         // brand-new goal leans on what they've told Tangent, not old projects).
@@ -443,8 +470,8 @@ export const POST = withUser(async (req: Request) => {
           ok: true,
           action: "chat_reply",
           message: await talkReply(messages, { projectId: projectId || null, projectNotes: notes, onText, offer: routed.schedulable }).then((r) => r.text),
-          schedulable: routed.schedulable,
-          planGoal: routed.schedulable ? (continued?.planGoal ?? userText.slice(0, 2000)) : undefined,
+          schedulable: routed.schedulable && bigTurn !== "talk",
+          planGoal: routed.schedulable && bigTurn !== "talk" ? (continued?.planGoal ?? userText.slice(0, 2000)) : undefined,
           ...(projectId ? { projectId } : {}),
         });
         if (body.stream !== true) return NextResponse.json(await answer());

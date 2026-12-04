@@ -93,6 +93,8 @@ type Reply = {
   planGoal?: string;
   /** The plan brief's one question (lib/ai/plan-brief-call.ts). */
   planQuestion?: boolean;
+  /** Round 8 slip 6: Tangent has what it needs, so the Plan button shows. */
+  planReady?: boolean;
   brief?: BriefView;
 };
 
@@ -434,6 +436,7 @@ export default function AddFlow({
             text: message,
             streaming: false,
             ...(data.planQuestion && goal ? { planQuestion: true, planGoal: goal } : {}),
+            ...(data.planReady && goal ? { planReady: true, offerPlan: true } : {}),
             ...(data.schedulable && goal && !data.planQuestion ? { offerPlan: true, planGoal: goal } : {}),
           });
           if (data.planQuestion && goal) pendingPlan.current = { goal, question: message };
@@ -548,7 +551,8 @@ export default function AddFlow({
     (line: TalkLine) => {
       if (!line.planGoal) return;
       setTalk((t) => t.map((l) => (l.id === line.id ? { ...l, offerPlan: false } : l)));
-      void send("Plan this into my calendar", undefined, "typed", { planThis: true, planGoal: line.planGoal });
+      pendingPlan.current = null;
+      void send("Plan this into my calendar", undefined, "typed", { planThis: true, planGoal: line.planGoal, ...(line.planReady ? { planAnswer: { question: line.text, answer: "plan it" } } : {}) });
     },
     [send]
   );

@@ -36,7 +36,7 @@ import type { PreviewPayload } from "@/lib/pipeline/draft";
 import "@/components/console/clarify-card.css";
 import "./inline-ask.css";
 
-type Line = { role: "user" | "assistant"; text: string; planGoal?: string; offerPlan?: boolean; planQuestion?: boolean };
+type Line = { role: "user" | "assistant"; text: string; planGoal?: string; offerPlan?: boolean; planQuestion?: boolean; planReady?: boolean };
 
 /** Planning asked for: the button, or an answer to the plan's one question. */
 type PlanAsk = { planThis: true; planGoal: string; planAnswer?: { question: string; answer: string } };
@@ -56,6 +56,8 @@ type Reply = {
   schedulable?: boolean;
   planGoal?: string;
   planQuestion?: boolean;
+  /** Round 8 slip 6: Tangent has what it needs, so the Plan button shows. */
+  planReady?: boolean;
 };
 
 type Extra =
@@ -173,6 +175,7 @@ const InlineAsk = forwardRef<InlineAskHandle, {
               role: "assistant",
               text,
               ...(asking ? { planQuestion: true, planGoal: goal } : {}),
+              ...(asking && data.planReady ? { planReady: true, offerPlan: true } : {}),
               ...(data.schedulable && goal && !asking ? { offerPlan: true, planGoal: goal } : {}),
             },
           ]);
@@ -277,11 +280,11 @@ const InlineAsk = forwardRef<InlineAskHandle, {
                     {l.role === "assistant" && l.offerPlan && l.planGoal && i === lines.length - 1 && (
                       <PlanThisRow
                         disabled={busy}
-                        onPlan={() => void send("Plan this into my calendar", { planThis: true, planGoal: l.planGoal! })}
+                        onPlan={() => void send("Plan this into my calendar", { planThis: true, planGoal: l.planGoal!, ...(l.planReady ? { planAnswer: { question: l.text, answer: "plan it" } } : {}) })}
                         onDismiss={() => setLines((ls) => ls.map((x, j) => (j === i ? { ...x, offerPlan: false } : x)))}
                       />
                     )}
-                    {l.role === "assistant" && l.planQuestion && l.planGoal && i === lines.length - 1 && !busy && (
+                    {l.role === "assistant" && l.planQuestion && !l.offerPlan && l.planGoal && i === lines.length - 1 && !busy && (
                       <p className="talk-question-hint">
                         Answer in the box, or{" "}
                         <button

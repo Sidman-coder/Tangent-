@@ -124,6 +124,8 @@ How do you feel about each one right now?`;
     assert.equal(s.classifyAnswer("looks good, so excited!!", true), "go");
     assert.equal(s.classifyAnswer("looks good, can't wait, but not on Fridays", true), "extra");
     assert.equal(s.classifyAnswer("looks good, can you move it to Sunday", true), "extra");
+    // Round 8: the regex held a stray backspace byte, so any "can't wait" plus a detail read as a change.
+    assert.equal(s.classifyAnswer("looks good, can't wait! Also I have a Quizlet set", true), "go_extra");
   });
 
   // Round 7b FIX 5 (r7b-1, context-half): three "which units" questions in a row.

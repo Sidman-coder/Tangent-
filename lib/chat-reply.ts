@@ -17,7 +17,10 @@ import { chatTier } from "@/lib/ai/models";
 import { recallable, recallBlock } from "@/lib/student/recall";
 import { serverFailureMessage } from "@/lib/friendly-error";
 import { VOICE_GUIDE } from "@/lib/conversation/voice";
-import { OFFER_LINE } from "@/lib/conversation/state";
+import { keepLimits, limitsNote } from "@/lib/conversation/limits";
+import { freshReply } from "@/lib/conversation/repeats";
+import { OFFER_AGAIN, OFFER_LINE, isPlanOffer } from "@/lib/conversation/state";
+import { honestSaid } from "@/lib/said";
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -146,6 +149,9 @@ ${VOICE_GUIDE}`;
  *  questions wait for discovery, and code adds the plan offer line. */
 export const TALK_OFFER_NOTE = `THIS IS A GOAL THEY COULD PLAN. Answer it well, then stop: ask no questions at the end (if they want a plan, you'll ask what you need then) and don't offer a plan yourself; a line offering one is added after your answer. If they haven't said when a test, event or deadline is, never assume, guess or state a date for it, and never say "today" or "this week" about it.`;
 
+/** They asked to hear it again, so repeating is the answer. */
+const AGAIN = /\b(?:again|repeat|remind me|one more time|you said|you told me|what was|what were|recap|sum(?:marize| up)?)\b/i;
+
 /** Talk mode's reply, streamed as markdown. `facts` power "Since you mentioned…" (R2). */
 export async function talkReply(
   messages: { role: "user" | "assistant"; content: string }[],
@@ -158,7 +164,9 @@ export async function talkReply(
   const recall = recallBlock(ctx?.factsUsed ?? []);
   const notes = (opts.projectNotes ?? []).filter(Boolean).join("\n\n");
   const context = [ctx?.text ?? "", notes ? `THEIR PROJECTS (steps marked done are finished):\n${notes}` : "", recall].filter(Boolean).join("\n\n");
-  const system = opts.offer ? `${TALK_SYSTEM}\n\n${TALK_OFFER_NOTE}` : TALK_SYSTEM;
+  // Round 8: the days and hours they ruled out bind this reply too.
+  const mine = messages.filter((m) => m.role === "user").map((m) => m.content);
+  const system = [TALK_SYSTEM, opts.offer ? TALK_OFFER_NOTE : "", limitsNote(mine)].filter(Boolean).join("\n\n");
   const request = {
     system: context
       ? [
@@ -169,15 +177,20 @@ export async function talkReply(
     messages: withDateLast(cacheHistory(messages.slice(-12)), promptDateContext(await getUserTimezone())),
   };
   const onText = opts.onText;
-  const res = onText ? await streamClaude("talk", request, { onText: (t) => onText(humanizeDates(t.trim())) }) : await callClaude("talk", request);
+  // Round 8 slips 4 and 5: no sentence an earlier reply said, and "you said" only for what they said outright.
+  const own = mine.join("\n");
+  const said =messages.filter((m) => m.role === "assistant").map((m) => m.content);
+  const tidy = (t: string) => honestSaid(keepLimits(AGAIN.test(lastAsk) ? t : freshReply(t, said), mine), own);
+  const res = onText ? await streamClaude("talk", request, { onText: (t) => onText(tidy(humanizeDates(t.trim()))) }) : await callClaude("talk", request);
   if (!res.ok) throw new Error(res.budgetExceeded ? res.error : `Anthropic error ${res.status}`);
-  const text = humanizeDates(messageText(res.message).replace(/```[\s\S]*?```/g, "").trim());
+  const text = tidy(humanizeDates(messageText(res.message).replace(/```[\s\S]*?```/g, "").trim()));
   if (!text) throw new Error("Empty talk reply");
   if (opts.offer) {
     // Discovery comes before any plan, and the offer says so. A stray closing
     // question is dropped: discovery asks (lib/conversation/state.ts acceptedOffer).
     const answer = text.replace(/\n+[^\n]*\?\s*$/, "").trim() || text;
-    const offered = `${answer}\n\n${OFFER_LINE}`;
+    // Round 8 slip 4: the same offer is never made twice in the same words.
+    const offered = `${answer}\n\n${said.some(isPlanOffer) ? OFFER_AGAIN : OFFER_LINE}`;
     onText?.(offered);
     return { text: offered, factIds: recallable(ctx?.factsUsed ?? []).map((f) => f.id) };
   }

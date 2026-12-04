@@ -184,6 +184,35 @@ export function firstOpenTime(
   return start === null ? null : hhmm(start);
 }
 
+/** Round 8 slip 1: every open start on `date` (half-hour steps), the student's
+ *  preferred hours when any are open, else the day's usual hours. */
+export function openTimes(
+  tasks: Task[],
+  date: string,
+  earliest = 0,
+  length = STEP_BLOCK_MIN,
+  rules: { bufferMinutes?: number; preferredWindows?: { start: number; end: number }[]; avoid?: readonly AvoidWindow[] } = {}
+): string[] {
+  const { schoolEnd } = dayBusy(tasks, date);
+  const busy = busyBlocksOn(tasks, date, rules);
+  const windows = dayWindows(date, schoolEnd);
+  const size = Math.min(length, 120);
+  const open = (blocks: Block[]) => {
+    const out: string[] = [];
+    for (const [from, to] of blocks) {
+      for (let s = Math.ceil(Math.max(from, earliest) / STEP_MIN) * STEP_MIN; s + size <= to; s += STEP_MIN) {
+        if (!busy.some(([b0, b1]) => s < b1 && b0 < s + size)) out.push(hhmm(s));
+      }
+    }
+    return out;
+  };
+  const preferred = (rules.preferredWindows ?? []).flatMap(({ start, end }) =>
+    windows.map(([from, to]): Block => [Math.max(from, start), Math.min(to, end)]).filter(([from, to]) => from < to)
+  );
+  const first = open(preferred);
+  return first.length ? first : open(windows);
+}
+
 /** Bug bash K21: a time for a day with no open slot of the usual kind,
  *  instead of a flat 4:00 PM on top of whatever is there. The first free slot
  *  that fits: the whole length later in the evening (until 10 PM), then a

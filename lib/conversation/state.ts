@@ -16,10 +16,16 @@ export const OPENER = "I'll ask you a few things so I can plan this around you";
 export const READY_MARK = "Here's what I'll build for you:";
 export const READY_LEAD = `I think I have what I need. ${READY_MARK}`;
 /** Round 7 Phase 4: the one updated Ready after an extra (D56). */
-export const READY_UPDATE_LEAD = `Updated. ${READY_MARK}`;
+export const READY_CHANGE_MARK = "Here's what I'll build differently:";
+export const READY_UPDATE_LEAD = `Updated. ${READY_CHANGE_MARK}`;
+/** Round 8 slip 4: an updated Ready never repeats the lines it keeps. */
+export const READY_REST = "The rest stays the same.";
+export const READY_SAME = "What I said I'd build stays the same, with that added.";
 export const READY_TAIL = "Anything else I should know?";
 /** Added under a goal's talk answer, beside the Plan this row. */
 export const OFFER_LINE = "Want me to turn this into a plan? I'll ask a few quick things first so it fits you.";
+/** Round 8 slip 4: the offer after the first one, so it's never the same line twice. */
+export const OFFER_AGAIN = "The plan's still here whenever you want it.";
 /** The planGoal block that carries the answers (lib/pipeline/talk-route.ts reads it too). */
 export const ANSWERS_HEAD = "My answers to your questions:";
 /** The client's "skip and plan it anyway" link sends this answer (AddFlow, InlineAsk). */
@@ -71,7 +77,8 @@ export function capacityText(request: string): string {
 
 /** One answered (or skipped) discovery message. `q` is its questions, joined " / ". */
 export type QA = { q: string; a: string };
-export type GoalState = { goal: string; answers: QA[] };
+/** `kept`: the Ready lines an updated Ready kept without repeating them (slip 4). */
+export type GoalState = { goal: string; answers: QA[]; kept?: string[] };
 
 export const SKIPPED = "(skipped, use your best guess)";
 const EXTRA = "(anything else)";
@@ -82,9 +89,13 @@ const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 
 /** Reads planGoal back into the goal and the answers so far. */
 export function parseGoal(planGoal: string): GoalState {
-  const text = planGoal.replace(/\r/g, "");
+  const whole = planGoal.replace(/\r/g, "");
+  const keptAt = whole.indexOf(`\n\n${PROMISED_HEAD}`);
+  const text = keptAt < 0 ? whole : whole.slice(0, keptAt);
+  const lines = keptAt < 0 ? [] : section(whole, PROMISED_HEAD).split("\n").map((l) => l.replace(/^\s*-\s*/, "").trim()).filter(Boolean);
+  const kept = lines.length ? { kept: lines } : {};
   const at = text.indexOf(`\n\n${ANSWERS_HEAD}`);
-  if (at < 0) return { goal: text.trim(), answers: [] };
+  if (at < 0) return { goal: text.trim(), answers: [], ...kept };
   const goal = text.slice(0, at).trim();
   const answers: QA[] = [];
   for (const raw of text.slice(at + ANSWERS_HEAD.length + 2).split("\n")) {
@@ -93,16 +104,17 @@ export function parseGoal(planGoal: string): GoalState {
     const i = line.indexOf(ARROW);
     answers.push(i >= 0 ? { q: line.slice(0, i).trim(), a: line.slice(i + ARROW.length).trim() } : { q: "", a: line });
   }
-  return { goal, answers };
+  return { goal, answers, ...kept };
 }
 
 /** The planGoal (and the planner's request) for a goal and its answers. */
 export function formatGoal(state: GoalState): string {
-  if (state.answers.length === 0) return state.goal;
+  const kept = state.kept?.length ? `\n\n${PROMISED_HEAD}\n${state.kept.map((l) => `- ${squash(l)}`).join("\n")}` : "";
+  if (state.answers.length === 0) return `${state.goal}${kept}`;
   let lines = state.answers.map((x) => `- ${x.q ? `${squash(x.q)}${ARROW}` : ""}${squash(x.a)}`);
   // Very long threads keep the first answers (logistics) and the newest.
-  while (lines.length > 2 && [state.goal, ANSWERS_HEAD, ...lines].join("\n").length > MAX_GOAL_CHARS) lines = [lines[0], ...lines.slice(2)];
-  return `${state.goal}\n\n${ANSWERS_HEAD}\n${lines.join("\n")}`;
+  while (lines.length > 2 && [state.goal, ANSWERS_HEAD, ...lines, kept].join("\n").length > MAX_GOAL_CHARS) lines = [lines[0], ...lines.slice(2)];
+  return `${state.goal}\n\n${ANSWERS_HEAD}\n${lines.join("\n")}${kept}`;
 }
 
 /** The questions a discovery message asked (each paragraph's question, without its options). */
@@ -159,15 +171,15 @@ export function hasExtra(state: GoalState): boolean {
 }
 
 export function isReadyMessage(text: string): boolean {
-  return text.includes("Here's what I'll build");
+  return text.includes("Here's what I'll build") || text.includes(READY_SAME);
 }
 
 /** Ready's "- " lines: what Tangent said it would build. */
 export function readySummary(message: string): string[] {
-  const at = message.indexOf(READY_MARK);
-  if (at < 0) return [];
+  const mark = [READY_MARK, READY_CHANGE_MARK].find((m) => message.includes(m));
+  if (!mark) return [];
   return message
-    .slice(at + READY_MARK.length)
+    .slice(message.indexOf(mark) + mark.length)
     .split("\n")
     .map((l) => l.trim())
     .filter((l) => l.startsWith("- "))
@@ -177,7 +189,7 @@ export function readySummary(message: string): string[] {
 }
 
 export function isPlanOffer(text: string): boolean {
-  return text.includes(OFFER_LINE);
+  return text.includes(OFFER_LINE) || text.includes(OFFER_AGAIN);
 }
 
 type Line = { role: string; content: string };
@@ -205,7 +217,7 @@ const APPROVE =
 // A clear yes to the plan, not a bare "yes"/"no" that might lead into a change.
 const STRONG = /\b(?:sounds|looks|works|perfect|good|great|awesome|fine|go|plan it|do it|make it|build it|all set|nothing (?:else|more))\b|that'?s (?:it|all)/i;
 // After the approval, these start a change, not a detail.
-const AMEND = /^(?:but|except|though|although|however|only|actually|wait|can(?!['’]?t wait(?!.*(?:but|except|only)))|could|would|should|what|why|how|instead|maybe|change|swap|make|add|remove|drop|less|more|fewer)\b/i;
+const AMEND = /^(?:but|except|though|although|however|only|actually|wait|can(?!['’]?t wait\b(?!.*\b(?:but|except|only)\b))|could|would|should|what|why|how|instead|maybe|change|swap|make|add|remove|drop|less|more|fewer)\b/i;
 
 // Spaces, punctuation and emoji (BMP symbols, or a surrogate pair) between the approval words.
 const SEP = /^(?:[\s,.!;:~\-☀-➿️‍]|[\uD83C-\uD83E][\uDC00-\uDFFF])+/;

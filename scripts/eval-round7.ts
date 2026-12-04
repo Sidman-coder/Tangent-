@@ -40,12 +40,19 @@ const ROOT = path.resolve(opt("root") ?? process.cwd());
 const BASELINE = flag("baseline");
 const LABEL = opt("label") ?? (BASELINE ? "before" : "after");
 const ONLY = opt("only")?.split(",").map((s) => s.trim()).filter(Boolean) ?? null;
-const SAMPLES = Math.max(1, Number(opt("samples") ?? 2));
+const SAMPLES = Math.max(1, Number(opt("samples") ?? (opt("set") === "heldout" ? 3 : 2)));
 const JUDGE_ONLY = flag("judge-only");
 const NO_JUDGE = flag("no-judge");
 const CHECK = flag("check");
-const CAP_USD = 8;
-const OUT = path.join(ROOT, "docs/tangent/round7");
+// Round 8 (npm run eval:round8): the 18 cases split into tune and held-out, a
+// fixed clock (scripts/eval-clock.mjs), a temperature-0 judge whose passes are
+// taken as the median, and its own ledger: $10 cap, all AI calls stop at $9.
+const ROUND8 = flag("round8");
+const SET = opt("set");
+// Sonnet 5.5 refuses a temperature; Sonnet 4.6 takes 0 and scores the same transcript the same way every time.
+const JUDGE_MODEL = opt("judge-model");
+const CAP_USD = ROUND8 ? 9 : 8;
+const OUT = path.join(ROOT, ROUND8 ? "docs/tangent/round8" : "docs/tangent/round7");
 const LEDGER = path.join(OUT, "eval-spend.json");
 
 type SeedFact = { fact: string; category: string; factCategory: string };
@@ -144,22 +151,30 @@ function add(kind: keyof Cost, usd: number) {
 
 async function main() {
   const fixtures = JSON.parse(readFileSync(path.join(ROOT, "lib/pipeline/fixtures/round7/cases.json"), "utf8")) as { cases: Case[] };
-  const cases = fixtures.cases.filter((c) => !ONLY || ONLY.includes(c.id));
+  let heldout: string[] = [];
+  if (ROUND8) {
+    if (!(globalThis as { __realNow?: unknown }).__realNow) throw new Error("Round 8 evals need the fixed clock: use npm run eval:round8.");
+    const r8 = JSON.parse(readFileSync(path.join(ROOT, "lib/pipeline/fixtures/round8/cases.json"), "utf8")) as { heldout: string[]; cases: Case[] };
+    fixtures.cases.push(...r8.cases);
+    heldout = r8.heldout;
+  }
+  const inSet = (c: Case) => !SET || (SET === "heldout") === heldout.includes(c.id);
+  const cases = fixtures.cases.filter((c) => (!ONLY || ONLY.includes(c.id)) && inSet(c));
   if (cases.length === 0) throw new Error("No cases match --only.");
   for (const c of fixtures.cases) {
     if (!c.id || !c.goal || !c.persona || !Array.isArray(c.hidden)) throw new Error(`Bad fixture: ${c.id}`);
   }
-  const { estimateCostUsd, modelFor } = await import("@/lib/ai/models");
+  const { estimateCostUsd, modelFor, supportsEffort, supportsSampling, thinkingFor } = await import("@/lib/ai/models");
   const ledger = readLedger();
-  console.log(`Round 7 evals: ${cases.length} case(s), label "${LABEL}", ${BASELINE ? "baseline (pre-round flow)" : "current flow"}${JUDGE_ONLY ? ", judge only" : ""}.`);
+  console.log(`Round ${ROUND8 ? 8 : 7} evals: ${cases.length} case(s), label "${LABEL}", ${BASELINE ? "baseline (pre-round flow)" : "current flow"}${JUDGE_ONLY ? ", judge only" : ""}.`);
   console.log(`Spent so far this round: $${ledger.totalUsd.toFixed(3)} of $${CAP_USD}.`);
   if (CHECK) {
     console.log("Check OK: fixtures valid, modules load. No AI calls made.");
     return;
   }
-  const est = (JUDGE_ONLY ? 0 : cases.length * 0.07) + (NO_JUDGE ? 0 : cases.length * SAMPLES * 0.035);
+  const est = (JUDGE_ONLY ? 0 : cases.length * 0.07) + (NO_JUDGE ? 0 : cases.length * SAMPLES * 0.03);
   if (ledger.totalUsd + est > CAP_USD) throw new Error(`Refusing: this run (about $${est.toFixed(2)}) would pass the $${CAP_USD} cap.`);
-  if (!(await ask(`This calls the AI (about $${est.toFixed(2)}). Type y to continue: `))) {
+  if (!flag("yes") && !(await ask(`This calls the AI (about $${est.toFixed(2)}). Type y to continue: `))) {
     console.log("Stopped. Nothing was spent.");
     return;
   }
@@ -179,17 +194,27 @@ async function main() {
     } else log(...args);
   };
   const guardOver = () => {
-    if (readLedger().totalUsd + spentNow() > CAP_USD - 0.1) throw new Error("Stopping: the round's $8 eval cap is close.");
+    if (readLedger().totalUsd + spentNow() > CAP_USD - 0.1) throw new Error("Stopping: the round's eval cap is close.");
   };
 
   const ai = await import("@anthropic-ai/sdk");
   const Anthropic = ai.default;
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2 });
+  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: ROUND8 ? 8 : 2 });
   const sim = { model: modelFor("FAST") };
-  const judgeModel = modelFor("SMART");
+  const judgeModel = JUDGE_MODEL ?? (ROUND8 ? "claude-sonnet-4-6" : modelFor("SMART"));
 
   async function claude(kind: "sim" | "judge", model: string, system: string, messages: { role: "user" | "assistant"; content: string }[], maxTokens: number): Promise<string> {
-    const res = await client.messages.create({ model, max_tokens: maxTokens, system, messages });
+    const body: Record<string, unknown> = { model, max_tokens: maxTokens, system, messages };
+    if (ROUND8) {
+      // No hidden thinking, and temperature 0 where the model takes one. The
+      // judge's passes share one prompt, so it is cached.
+      if (supportsEffort(model)) body.thinking = thinkingFor(model, "disabled");
+      if (kind === "judge") {
+        if (supportsSampling(model)) body.temperature = 0;
+        body.messages = messages.map((m) => ({ role: m.role, content: [{ type: "text", text: m.content, cache_control: { type: "ephemeral" } }] }));
+      }
+    }
+    const res = (await client.messages.create(body as never)) as import("@anthropic-ai/sdk").default.Message;
     add(kind, estimateCostUsd(model, res.usage as never));
     return res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
   }
@@ -199,11 +224,13 @@ async function main() {
   try {
     if (JUDGE_ONLY) {
       const prev = JSON.parse(readFileSync(resultsPath, "utf8")) as { cases: Generated[] };
-      generated = prev.cases.filter((g) => !ONLY || ONLY.includes(g.id));
+      generated = prev.cases.filter((g) => cases.some((c) => c.id === g.id));
     } else {
       generated = await generateAll(cases, claude, sim.model, guardOver);
     }
 
+    // Saved before judging, so a dropped connection loses no paid-for conversation (--judge-only picks them up).
+    if (ROUND8 && !JUDGE_ONLY) writeOutputs(generated.map((g) => ({ ...g, scores: null, samples: [], checks: [] })), null);
     let judged: Judged[] = generated.map((g) => ({ ...g, scores: null, samples: [], checks: [] }));
     if (!NO_JUDGE) {
       const { PLAN_GUARD } = await import("@/lib/ai/plan-guard-config");
@@ -231,7 +258,7 @@ async function main() {
     const l = readLedger();
     const usd = Math.round(spentNow() * 1e4) / 1e4;
     l.totalUsd = Math.round((l.totalUsd + usd) * 1e4) / 1e4;
-    l.runs.push({ at: new Date().toISOString(), label: LABEL, usd, note: `${JUDGE_ONLY ? "judge only" : BASELINE ? "baseline" : "current"}${ONLY ? ` (${ONLY.join(",")})` : ""}; product $${(runCost.discovery + runCost.web + runCost.plan).toFixed(3)}, sim $${runCost.sim.toFixed(3)}, judge $${runCost.judge.toFixed(3)}` });
+    l.runs.push({ at: realTime(), label: LABEL, usd, note: `${JUDGE_ONLY ? "judge only" : BASELINE ? "baseline" : "current"}${ONLY ? ` (${ONLY.join(",")})` : ""}; product $${(runCost.discovery + runCost.web + runCost.plan).toFixed(3)}, sim $${runCost.sim.toFixed(3)}, judge $${runCost.judge.toFixed(3)}` });
     writeLedger(l);
     console.log(`\nThis run: $${usd.toFixed(3)}. Round total: $${l.totalUsd.toFixed(3)} of $${CAP_USD}.`);
   }
@@ -246,7 +273,7 @@ async function main() {
     }
     const order = fixtures.cases.map((c) => c.id);
     all.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-    writeFileSync(resultsPath, JSON.stringify({ label: LABEL, at: new Date().toISOString(), swap, cases: all }, null, 2) + "\n");
+    writeFileSync(resultsPath, JSON.stringify({ label: LABEL, at: realTime(), swap, cases: all }, null, 2) + "\n");
     const dir = path.join(OUT, "transcripts", LABEL);
     mkdirSync(dir, { recursive: true });
     for (const j of judged) writeFileSync(path.join(dir, `${j.id}.md`), transcriptMd(fixtures.cases.find((c) => c.id === j.id)!, j as Judged));
@@ -474,7 +501,7 @@ ${planText(g.plan)}`;
     scores.interview_feel = 6 - scores.interview_feel;
     samples.push({ scores, notes: json.notes ?? {}, falseSaid: json.false_since_you_said ?? [], summary: json.summary ?? "" });
   }
-  const scores = samples.length ? (Object.fromEntries(DIMS.map((d) => [d, mean(samples.map((s) => s.scores[d]))])) as Scores) : null;
+  const scores = samples.length ? (Object.fromEntries(DIMS.map((d) => [d, (ROUND8 ? median : mean)(samples.map((s) => s.scores[d]))])) as Scores) : null;
   return { ...g, scores, samples, checks: [] };
 }
 
@@ -484,7 +511,7 @@ type GuardMod = typeof import("@/lib/ai/plan-guard");
 type GuardCfg = import("@/lib/ai/plan-guard").GuardConfig;
 
 function ownWords(c: Case, g: Generated): string {
-  return [c.goal, ...g.transcript.filter((l) => l.who === "student" && l.kind !== "skip" && l.kind !== "just plan it").map((l) => l.text), ...(c.seedFacts ?? []).map((f) => f.fact), ...g.savedFacts].join("\n");
+  return [c.goal, ...g.transcript.filter((l) => l.who === "student" && l.kind !== "skip" && l.kind !== "just plan it").map((l) => l.text), ...(c.seedFacts ?? []).map((f) => f.fact), ...(ROUND8 ? [] : g.savedFacts)].join("\n");
 }
 
 /** "you said …" claims in the plan: the Because lines and any why that says it. */
@@ -668,6 +695,14 @@ function summarize(judged: Judged[], swap: SwapResult | null, log: (...a: unknow
 
 function mean(xs: number[]): number {
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN;
+}
+function median(xs: number[]): number {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+}
+/** The real time, also when the eval clock is fixed. */
+function realTime(): string {
+  return new Date((globalThis as { __realNow?: () => number }).__realNow?.() ?? Date.now()).toISOString();
 }
 function parseJson(text: string): unknown {
   const s = text.indexOf("{");

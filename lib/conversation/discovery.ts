@@ -9,11 +9,12 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { callClaude, messageText } from "@/lib/ai/call";
 import { addContextEntry } from "@/lib/store";
 import { FACT_CATEGORIES, type FactCategory } from "@/lib/student/facts";
+import { honestSaid, isTheirs } from "../said";
 import { VOICE_GUIDE } from "./voice";
-import { DISCOVERY, domainFor, orderedSlots, sizeHint, type GoalSize, type SlotDef } from "./discovery-config";
+import { DISCOVERY, domainFor, orderedSlots, sizeHint, turnSize, type GoalSize, type SlotDef } from "./discovery-config";
 import { countAsked, decide, questionsAllowed, SKIPPED, type Decision, type GoalState } from "./state";
-import { clip, composeMessage, gateQuestions, type DiscoveryQuestion } from "./compose";
-import { closedSlots, fillQuestions, leadForQuestions, mustLeft } from "./big-goal";
+import { clip, composeMessage, gateQuestions, keptLines, type DiscoveryQuestion } from "./compose";
+import { alreadyAnswered, enoughFor, isTimeQuestion, dateAsked, isDateQuestion, closedSlots, fillQuestions, leadForQuestions, mustLeft } from "./big-goal";
 
 export type { DiscoveryQuestion } from "./compose";
 export type SlotStatus = "known" | "answered" | "skipped" | "assume" | "open";
@@ -27,6 +28,8 @@ export type DiscoveryResult = {
   questions: DiscoveryQuestion[];
   /** Ready's 2–3 lines: what Tangent will build. */
   summary: string[];
+  /** The last Ready's lines this update keeps without repeating (slip 4). */
+  kept: string[];
   /** Defaults for what's unknown, carried into the plan request. */
   assumptions: string[];
   confidence: number;
@@ -50,6 +53,10 @@ export type DiscoveryInput = {
   afterReady: boolean;
   /** The goal is already a project: goal facts are saved on it. */
   projectId?: string | null;
+  /** Round 8 slip 4: what Tangent already said in this talk, oldest first. */
+  said?: string[];
+  /** The last Ready's lines, when this turn updates it. */
+  outline?: string[];
 };
 
 const SCHEMA = {
@@ -142,7 +149,7 @@ Return:
   A skip is only about the question they skipped: keep asking the other must-haves.
   Each question asks one thing ("When is it?", not "Which test is it, and when?"). One subject, one question: never ask about the same thing twice in different words (which units are done, then which are ahead). If they're unsure, assume it, say so in value, and move on.
   Put the options that fit THEM in choices; a shy or terse student gets choices, not an open question.`}
-- summary: 2 or 3 short lines of what you'd build for them right now, specific (what each part of round 1 is), using what they said. Round 1 is about one week: promise only what fits in it. Never name a weekday, a date, a deadline or a number of sessions they didn't give you, and never promise later weeks or rounds.
+- summary: 2 or 3 short lines of what you'd build for them right now, specific (what each part of round 1 is), using what they said. Round 1 is about one week: promise only what fits in it. Never name a weekday, a date, a deadline or a number of sessions they didn't give you, and never promise later weeks or rounds.${input.outline?.length ? `\n  You already showed them this outline. Keep a line word for word unless their last message changes it:\n${input.outline.map((l) => `  - ${l}`).join("\n")}` : ""}
 - assumptions: 0–4 short defaults for slots you'd have to assume ("45-minute sessions", "starting from the basics").
 
 WHAT YOU ALREADY KNOW ABOUT THEM (never ask any of this again):
@@ -177,25 +184,30 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
     console.warn(`[discovery] unreadable JSON (stop: ${r.message.stop_reason})`);
     return null;
   }
-  const size: GoalSize = hinted ?? (json.size === "small" || json.size === "big" ? json.size : "medium");
+  const size = turnSize({ goal, domain, asked, model: json.size === "small" || json.size === "big" ? json.size : "medium" });
   const budget = DISCOVERY.sizes[size];
   const slots = (Array.isArray(json.slots) ? json.slots : [])
     .map((s) => (s && typeof s === "object" ? (s as Record<string, unknown>) : {}))
     .map((s) => ({ key: clip(s.key, 32), status: (["known", "answered", "skipped", "assume", "open"].includes(String(s.status)) ? s.status : "open") as SlotStatus, value: clip(s.value, 160) }))
     .filter((s) => s.key);
   const slotState = new Map(slots.map((s) => [s.key, { status: s.status as string, value: s.value }]));
+  // Round 8 loop 1: a date they've answered (or been asked twice) is never asked again.
+  const dated = dateAsked(input.state.answers);
+  if (dated && slotState.get("date")?.status !== "known") slotState.set("date", { status: "answered", value: slotState.get("date")?.value ?? "" });
   const defs = orderedSlots(domain);
   // Must-haves come from config: each one known, answered, skipped or (small and medium goals) assumable.
   const mustOpen = mustLeft(size, defs, slotState);
   const confidence = typeof json.confidence === "number" ? Math.max(0, Math.min(1, json.confidence)) : 0;
-  const sufficient = mustOpen.length === 0 && confidence >= DISCOVERY.minConfidence;
+  const sufficient = enoughFor({ size, mustOpen: mustOpen.length, confidence, minConfidence: DISCOVERY.minConfidence, asked, min: budget.min });
   const askedTexts = input.state.answers.flatMap((a) => a.q.split(" / ")).filter(Boolean);
   const canAsk = Math.min(allowed, questionsAllowed(asked, budget, DISCOVERY.perMessage));
-  const own = gateQuestions(json.questions, { asked: askedTexts, closed: closedSlots(size, slotState, asked < budget.min), allowed: canAsk });
+  const timeKnown = ["time", "week"].some((k) => slotState.get(k)?.status === "known" && slotState.get(k)?.value);
+  const own = gateQuestions(json.questions, { skip: (q) => (dated && isDateQuestion(q.text)) || (timeKnown && isTimeQuestion(q.text)) || alreadyAnswered(q, input.state.answers), asked: askedTexts, closed: closedSlots(size, slotState, asked < budget.min), allowed: canAsk });
   // Round 7b FIX 2: a big goal with no model question left gets the config's own.
   const questions = fillQuestions({ size, defs, slots: slotState, askedTexts, questions: own, allowed: canAsk, asked, min: budget.min, skips: input.state.answers.filter((a) => a.a === SKIPPED).length });
   const decision = decide({ asked, budget, sufficient, questionsLeft: questions.length, firstTurn: input.firstTurn, afterReady: input.afterReady });
-  const summary = (Array.isArray(json.summary) ? json.summary : []).map((l) => clip(l, 160)).filter(Boolean).slice(0, 3);
+  const theirWords = [goal, ...input.state.answers.map((a) => a.a)].join("\n");
+  const summary = (Array.isArray(json.summary) ? json.summary : []).map((l) => honestSaid(clip(l, 160), theirWords)).filter(Boolean).slice(0, 3);
   const assumptions = (Array.isArray(json.assumptions) ? json.assumptions : []).map((l) => clip(l, 120)).filter(Boolean).slice(0, 4);
   const learned = (Array.isArray(json.learned) ? json.learned : [])
     .map((f) => (f && typeof f === "object" ? (f as Record<string, unknown>) : {}))
@@ -208,8 +220,10 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
     .slice(0, 4);
   // Saved through the fact path (sensitive and vague facts are refused there).
   // Person facts are global; goal facts only on an existing project (D11).
-  if (input.state.answers.length > 0) void saveLearned(learned, input.projectId ?? null);
-  const message = composeMessage(decision, { lead: decision === "ask" ? leadForQuestions(clip(json.lead, 240)) : clip(json.lead, 240), firstTurn: asked === 0, questions: decision === "ask" ? questions : [], summary, updated: input.afterReady });
+  if (input.state.answers.length > 0) void saveLearned(learned, input.projectId ?? null, theirWords);
+  // Round 8 slip 5: a hedged answer is "you mentioned", never "you said".
+  const reaction = honestSaid(clip(json.lead, 240), theirWords);
+  const message = composeMessage(decision, { lead: decision === "ask" ? leadForQuestions(reaction) : reaction, firstTurn: asked === 0, questions: decision === "ask" ? questions : [], summary, updated: input.afterReady, said: input.said });
   return {
     decision,
     size,
@@ -217,6 +231,7 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
     message,
     questions: decision === "ask" ? questions : [],
     summary,
+    kept: input.afterReady ? keptLines(summary, input.outline ?? []) : [],
     assumptions,
     confidence,
     sufficient,
@@ -225,7 +240,7 @@ export async function discoveryTurn(input: DiscoveryInput): Promise<DiscoveryRes
   };
 }
 
-async function saveLearned(learned: DiscoveryResult["learned"], projectId: string | null): Promise<void> {
+async function saveLearned(learned: DiscoveryResult["learned"], projectId: string | null, theirWords: string): Promise<void> {
   // One at a time (Round 7b FIX 3): saved together, two wordings of one fact
   // each looked before the other was there, and both were kept.
   for (const f of learned) {
@@ -234,7 +249,8 @@ async function saveLearned(learned: DiscoveryResult["learned"], projectId: strin
       category: f.about === "goal" ? "goal" : f.category === "schedule" ? "commitment" : "preference",
       fact: f.fact,
       source: "chat",
-      factSource: "said",
+      // Round 8: Tangent's own conclusion is a guess, so no step can say "you said" about it.
+      factSource: isTheirs(f.fact, theirWords) ? "said" : "guessed",
       factCategory: f.category,
       projectId: f.about === "goal" ? projectId : null,
     }).catch((e) => console.warn("[discovery] fact not saved:", e instanceof Error ? e.message : e));

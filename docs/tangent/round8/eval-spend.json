@@ -1,0 +1,114 @@
+{
+  "capUsd": 9,
+  "totalUsd": 8.8416,
+  "runs": [
+    {
+      "at": "2026-12-03T14:21:56.884Z",
+      "label": "jt-sonnet-5-5",
+      "usd": 0.1252,
+      "note": "judge only (calc-units,wedding,5k-spring); product $0.000, sim $0.000, judge $0.125"
+    },
+    {
+      "at": "2026-12-03T14:25:02.001Z",
+      "label": "jt-sonnet-4-6",
+      "usd": 0.1559,
+      "note": "judge only (calc-units,wedding,5k-spring); product $0.000, sim $0.000, judge $0.156"
+    },
+    {
+      "at": "2026-12-03T14:36:18.862Z",
+      "label": "main-held-1",
+      "usd": 0.6093,
+      "note": "current; product $0.323, sim $0.004, judge $0.283"
+    },
+    {
+      "at": "2026-12-03T14:59:15.732Z",
+      "label": "main-tune",
+      "usd": 1.01,
+      "note": "current; product $0.573, sim $0.006, judge $0.431"
+    },
+    {
+      "at": "2026-12-03T15:10:15.431Z",
+      "label": "main-held-2",
+      "usd": 0.5705,
+      "note": "current; product $0.292, sim $0.004, judge $0.274"
+    },
+    {
+      "at": "2026-12-03T15:31:16.619Z",
+      "label": "slips-tune",
+      "usd": 0.9685,
+      "note": "current; product $0.527, sim $0.005, judge $0.436"
+    },
+    {
+      "at": "2026-12-03T15:39:34.150Z",
+      "label": "slips-held",
+      "usd": 0.422,
+      "note": "current; product $0.328, sim $0.004, judge $0.090"
+    },
+    {
+      "at": "2026-12-03T18:28:48.882Z",
+      "label": "l1-tune",
+      "usd": 0.9882,
+      "note": "current; product $0.543, sim $0.005, judge $0.440"
+    },
+    {
+      "at": "2026-12-03T20:27:24.187Z",
+      "label": "l2-tune",
+      "usd": 0.7018,
+      "note": "current; product $0.524, sim $0.006, judge $0.172"
+    },
+    {
+      "at": "2026-12-03T20:36:20.226Z",
+      "label": "l2-tune",
+      "usd": 0.4321,
+      "note": "judge only; product $0.000, sim $0.000, judge $0.432"
+    },
+    {
+      "at": "2026-12-03T20:54:46.738Z",
+      "label": "l3-tune",
+      "usd": 0.9286,
+      "note": "current; product $0.497, sim $0.005, judge $0.427"
+    },
+    {
+      "at": "2026-12-03T21:10:46.337Z",
+      "label": "r8-live",
+      "usd": 0.1925,
+      "note": "Live UI run: sim and product (from the server log)"
+    },
+    {
+      "at": "2026-12-04T00:05:00.000Z",
+      "label": "r8-live-stopped",
+      "usd": 0.075,
+      "note": "Second live run, stopped for low memory: $0.0699 from the server log, plus an allowance for the sim and calls in flight"
+    },
+    {
+      "at": "2026-12-04T02:56:17.538Z",
+      "label": "r8-live",
+      "usd": 0.1753,
+      "note": "Live UI run: sim and product (from the server log)"
+    },
+    {
+      "at": "2026-12-04T02:57:39.540Z",
+      "label": "r8-live",
+      "usd": 0.0546,
+      "note": "Live UI run: sim and product (from the server log)"
+    },
+    {
+      "at": "2026-12-04T03:06:50.362Z",
+      "label": "final-held-1",
+      "usd": 0.5698,
+      "note": "current; product $0.299, sim $0.002, judge $0.268"
+    },
+    {
+      "at": "2026-12-04T03:16:12.574Z",
+      "label": "final-held-2",
+      "usd": 0.5751,
+      "note": "current; product $0.297, sim $0.003, judge $0.276"
+    },
+    {
+      "at": "2026-12-04T03:50:00.000Z",
+      "label": "r8-specs",
+      "usd": 0.2872,
+      "note": "gate, isolation, kitems, journeys-ai on the production build (66 rows in the app's own cost table since the server start)"
+    }
+  ]
+}

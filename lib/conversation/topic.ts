@@ -47,10 +47,19 @@ export function usualPhrase(topic: string): string {
   return t ? `based on the usual ${t}` : "based on what's usual";
 }
 
+const DATE = /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}(?:st|nd|rd|th)?\b(?:\s*[-–]\s*(?:\d{1,2}))?(?:,?\s+20\d\d)?/g;
+
+/** Round 8: a looked-up date ("May 10, 2027", an AP exam) ended up in a class
+ *  test's plan as if it were theirs. The brief's dates are never given to the
+ *  planner: theirs come from them. */
+export function withoutDates(text: string): string {
+  return text.replace(DATE, "the official date");
+}
+
 /** A brief as the prompts read it: plain lines (no markdown), at most `max`
  *  characters, cut at the end of a sentence or line, never mid-word. */
 export function tidyBrief(raw: string, max = 1600): string {
-  const text = raw
+  const text = withoutDates(raw)
     .replace(/\r/g, "")
     .replace(/\*\*|__/g, "")
     .replace(/^#{1,6}\s+/gm, "")

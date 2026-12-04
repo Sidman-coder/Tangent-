@@ -37,7 +37,7 @@ export function recallBlock(facts: readonly RecallFact[], max = 6): string {
     "WHAT THEY'VE TOLD YOU (their own words, from onboarding, daily questions and earlier chats):",
     ...picked.map((f) => `- [${f.id}] ${f.text}`),
     "",
-    "Where one of these genuinely changes your advice, say so once, in plain words, and make the advice fit it. Start that sentence with \"Since you mentioned\" or \"You said\". Example: \"Since you mentioned you're too sleepy to think in the morning, keep mornings for light review and do the hard problems after school.\" Use at most two, only when they fit. Never quote anything about health, feelings or family.",
+    "Where one of these genuinely changes your advice, say so once, in plain words, and make the advice fit it. Start that sentence with \"Since you mentioned\". Example: \"Since you mentioned you're too sleepy to think in the morning, keep mornings for light review and do the hard problems after school.\" Use at most two, only when they fit. Never quote anything about health, feelings or family.",
   ].join("\n");
 }
 

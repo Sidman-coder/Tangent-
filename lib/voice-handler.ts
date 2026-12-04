@@ -26,7 +26,7 @@ import { agentToolsFor, runVoiceAgentToolLoop } from "@/lib/voice-agent-tools";
 import { extractStructuredJson } from "@/lib/anthropic-json";
 import { generatePlan, isClearPlanRequest } from "@/lib/ai/plan";
 import { placeNewTask, placementContext, spreadPlanDates, studentStepMinutes } from "@/lib/spacing";
-import { deadlineFromNotes, deadlineNote, fitDays, planConstraints, studentSide, type Deadline } from "@/lib/plan-constraints";
+import { daysLabel, deadlineFromNotes, deadlineNote, fitDays, fitHard, pickedTimesNote, planConstraints, ruleWindows, stretchNote, studentSide, type Deadline } from "@/lib/plan-constraints";
 import { checkPlacement, dayItems, shortDate } from "@/lib/placement-check";
 import { ifThenLine, stepTitle } from "@/lib/if-then";
 import { planDeadlineCap } from "@/lib/today-steps";
@@ -40,6 +40,8 @@ import { PLAN_GUARD } from "@/lib/ai/plan-guard-config";
 import { alignSteps, claimCheck, finalReason, followBrief, generaliseTasks, isGenericTitle, plainWhy, repeatSwaps, whyMismatch, type ClaimFacts } from "@/lib/ai/plan-guard";
 import { datesBetween, weekSummary } from "@/lib/ai/week-summary";
 import { becauseLine } from "@/lib/because";
+import { freshLines, freshText, oncePerBrief } from "@/lib/conversation/repeats";
+import { groundedSaid, honestSaid } from "@/lib/said";
 import { resolvePlanTitle } from "@/lib/plan-title";
 import { perfCount, perfSpan, withPerfTrace } from "@/lib/perf";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -716,6 +718,16 @@ export function briefView(
   };
 }
 
+/** Every line of the brief that can quote them, with hedged answers reworded (slip 5). */
+function honestView(view: BriefView, own: string): void {
+  view.goalLine = honestSaid(view.goalLine, own);
+  if (view.approach) view.approach = freshText(honestSaid(view.approach, own), [view.goalLine]);
+  for (const s of view.steps) {
+    s.why = groundedSaid(honestSaid(s.why, own), own);
+    s.because = honestSaid(s.because, own);
+  }
+}
+
 export type VoiceOptions = {
   forcePlan?: boolean;
   /** Pipeline V2 (B1): the student tapped "Just add one task", so the plan
@@ -1030,7 +1042,23 @@ async function handleVoiceTextInner(
       const goalEnd = endDate;
       // Round 7 Phase 4: "Mon/Wed/Fri works for me", "soccer Tue and Thu": the
       // round lands on the days that work and never on a busy day.
-      const evenDates = fitDays(roundDates(startDate, endDate, stepMinutes, stated.perWeek), { only: cons.days, never: cons.busyDays }, lastDay ?? addDaysYMD(goalEnd, 2));
+      // Round 8 slips 2 and 3: "weekdays only" is a rule, so the round keeps to it
+      // and runs on past the week (saying so) when those days are too few.
+      const hard = cons.hardDays.length > 0 || cons.hardNever.length > 0;
+      const perWeek = cons.hardDays.length ? Math.min(stated.perWeek ?? 5, cons.hardDays.length) : stated.perWeek;
+      const wanted = roundDates(startDate, endDate, stepMinutes, perWeek);
+      const noBusy = [...cons.hardNever, ...cons.busyDays];
+      const busyFits = (cons.hardDays.length ? cons.hardDays : [0, 1, 2, 3, 4, 5, 6]).some((d) => !noBusy.includes(d));
+      const fitted = hard
+        ? fitHard(wanted, { only: cons.hardDays, never: busyFits ? noBusy : cons.hardNever }, goalEnd < addDaysYMD(startDate, 6) ? goalEnd : addDaysYMD(startDate, 6), lastDay)
+        : { dates: fitDays(wanted, { only: cons.days, never: cons.busyDays }, lastDay ?? addDaysYMD(goalEnd, 2)), until: null, left: 0 };
+      const freeOn = cons.hardDays.length ? daysLabel(cons.hardDays) : "";
+      const evenDates = fitted.dates;
+      if (evenDates.length === 0 && deadline) {
+        const response = `None of the days you said you're free come before ${deadline.label} (${shortDate(deadline.date)}). Is there another day you could use?`;
+        await addVoiceLog({ text, response, action: "chat_reply", ok: true });
+        return NextResponse.json({ ok: true, action: "chat_reply", response, message: response });
+      }
       endDate = evenDates[evenDates.length - 1] ?? startDate;
       // The spacing brain moves sessions off days that are already full and
       // gives each one a real open time (lib/spacing.ts).
@@ -1038,7 +1066,13 @@ async function handleVoiceTextInner(
       // Round 6: so do stated busy times ("I work at the bakery Wed 4-9pm").
       // Busy days are whole-day busy windows; "only evenings" is the hours they said work.
       const busyAllDay = cons.busyDays.map((weekday) => ({ weekday, start: 0, end: 24 * 60 }));
-      const spaced = await spreadPlanDates(evenDates, null, { avoid: [...cons.avoid, ...busyAllDay], lastDate: lastDay, windows: cons.windows }).catch((e) => {
+      // Days they asked for (two or more) that the whole round fits on are kept
+      // through spacing too; a rule ("only") always is.
+      const softDays = !hard && cons.days.length >= 2 && evenDates.every((d) => cons.days.includes(new Date(`${d}T12:00:00Z`).getUTCDay())) ? cons.days : [];
+      const dayRules = { hardDays: cons.hardDays.length ? cons.hardDays : softDays, hardNever: cons.hardNever, after: cons.after };
+      // Round 8 slip 1: no time given means the steps spread over the open ones.
+      const noTimes = !cons.windows?.length && cons.after.length === 0;
+      const spaced = await spreadPlanDates(evenDates, null, { avoid: [...cons.avoid, ...busyAllDay, ...ruleWindows(dayRules)], lastDate: lastDay, windows: cons.windows, vary: noTimes }).catch((e) => {
         console.warn("[api/voice] spacing failed, using even dates:", e instanceof Error ? e.message : e);
         return null;
       });
@@ -1096,8 +1130,10 @@ async function handleVoiceTextInner(
       if (stepBrief && stepBrief.steps.length > 0 && stepBrief.steps.length < dates.length) {
         dates = stepBrief.kept.map((i) => dates[i]).filter(Boolean);
       }
-      const view = stepBrief && stepBrief.steps.length > 0 ? briefView(stepBrief, facts, weekTasks) : null;
-      if (view) opts.onProgress?.({ type: "plan_brief", brief: view });
+      const view = stepBrief && stepBrief.steps.length > 0 ? briefView(stepBrief, facts.filter((f) => !f.guess), weekTasks) : null;
+      // Round 8 slip 5: "you said" only for what they said outright.
+      if (view) honestView(view, own);
+      if (view) opts.onProgress?.({ type: "plan_brief", brief: { ...view, steps: oncePerBrief(view.steps) } });
 
       const generated = await perfSpan("plan: generate", () =>
         generatePlan({
@@ -1201,12 +1237,12 @@ async function handleVoiceTextInner(
         const checked = pctx
           ? checkPlacement(
               placedTasks.map((t) => ({ ...t, minutes: minutesFromNotes(t.notes) ?? undefined })),
-              { ...pctx, rules: { ...pctx.rules, avoid: cons.avoid }, deadline }
+              { ...pctx, rules: { ...pctx.rules, avoid: [...cons.avoid, ...ruleWindows(dayRules, askedMoves.moves.map((m) => new Date(`${m.date}T12:00:00Z`).getUTCDay()))] }, deadline }
             )
           : null;
         const kept = checked?.steps ?? placedTasks.map((t, i) => ({ ...t, minutes: undefined as number | undefined, index: i }));
         if (checked && (checked.moved || checked.dropped.length)) console.log("[api/voice] placement check:", checked.moved, "moved,", checked.dropped.length, "dropped");
-        const reasons = kept.map((t, k) => {
+        const checkedReasons = kept.map((t, k) => {
           const i = t.index;
           const facts: ClaimFacts = { date: t.date, time: t.time, minutes: t.minutes, blocks: dayItems(pctx?.tasks ?? weekTasks, t.date, cons.busy), deadline, today };
           const moved = t.date !== placedTasks[i].date || t.time !== placedTasks[i].time;
@@ -1220,8 +1256,10 @@ async function handleVoiceTextInner(
           let because = becauseFor(i);
           const ref = briefStep(i)?.why_ref;
           if (because && ((ref?.kind === "calendar" && (moved || ref.ref !== t.date)) || claimCheck(because, facts))) because = "";
-          return { why, because, when };
+          return { why: groundedSaid(honestSaid(why, own), own), because, when };
         });
+        // Round 8 slip 4: one brief says each fact, and each why, once.
+        const reasons = oncePerBrief(checkedReasons);
         // One insert for every task, with plan_id already set (store.addPlanWithTasks).
         const planTasks = kept.map((t, k) => {
           const { index: _index, minutes: _minutes, ...task } = t;
@@ -1256,7 +1294,13 @@ async function handleVoiceTextInner(
           // The same tasks, saved as a draft for the student to confirm
           // (always, when previewing: Round 5A Q3).
           const planTitle = resolvePlanTitle(generated.title, text);
-          const assumptions = opts.projectId ? (opts.reviewNote ? [opts.reviewNote] : []) : [startDate === endDate && deadline ? "One session before your deadline covers it all." : ROUND_ONE_COPY];
+          const assumptions = opts.projectId ? (opts.reviewNote ? [opts.reviewNote] : []) : [startDate === endDate && deadline ? "One session before your deadline covers it all." : fitted.until ? stretchNote(freeOn, fitted.until) : ROUND_ONE_COPY];
+          if (opts.projectId && fitted.until) assumptions.push(stretchNote(freeOn, fitted.until));
+          if (fitted.left && deadline) assumptions.push(`Only ${evenDates.length} step${evenDates.length === 1 ? "" : "s"} fit on the days you're free before ${deadline.label} (${shortDate(deadline.date)})`);
+          if (noTimes) {
+            const picked = pickedTimesNote(kept.flatMap((t) => (t.time ? [t.time] : [])));
+            if (picked) assumptions.push(picked);
+          }
           assumptions.push(
             startDate === endDate ? `One session, ${friendlyWhen(startDate, undefined, today)}` : `Spread from ${friendlyWhen(startDate, undefined, today)} to ${friendlyWhen(endDate, undefined, today)}`
           );
@@ -1284,7 +1328,7 @@ async function handleVoiceTextInner(
               ops: opts.projectId
                 ? [...draftTasks.map((t) => taskOp(t, { plan_id: opts.projectId })), ...(opts.extraOps ?? [])]
                 : planOps(planTitle, draftTasks, projectNotes),
-              assumptions,
+              assumptions: freshLines(assumptions, []),
             },
             { text, today, route: "plan", extra: finalView ? { brief: finalView } : undefined }
           );
