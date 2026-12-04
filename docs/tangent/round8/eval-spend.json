@@ -1,6 +1,6 @@
 {
   "capUsd": 9,
-  "totalUsd": 7.4095,
+  "totalUsd": 8.5544,
   "runs": [
     {
       "at": "2026-12-03T14:21:56.884Z",
@@ -91,6 +91,18 @@
       "label": "r8-live",
       "usd": 0.0546,
       "note": "Live UI run: sim and product (from the server log)"
+    },
+    {
+      "at": "2026-12-04T03:06:50.362Z",
+      "label": "final-held-1",
+      "usd": 0.5698,
+      "note": "current; product $0.299, sim $0.002, judge $0.268"
+    },
+    {
+      "at": "2026-12-04T03:16:12.574Z",
+      "label": "final-held-2",
+      "usd": 0.5751,
+      "note": "current; product $0.297, sim $0.003, judge $0.276"
     }
   ]
 }
