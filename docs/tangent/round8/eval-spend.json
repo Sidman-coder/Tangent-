@@ -1,6 +1,6 @@
 {
   "capUsd": 9,
-  "totalUsd": 8.5544,
+  "totalUsd": 8.8416,
   "runs": [
     {
       "at": "2026-12-03T14:21:56.884Z",
@@ -103,6 +103,12 @@
       "label": "final-held-2",
       "usd": 0.5751,
       "note": "current; product $0.297, sim $0.003, judge $0.276"
+    },
+    {
+      "at": "2026-12-04T03:50:00.000Z",
+      "label": "r8-specs",
+      "usd": 0.2872,
+      "note": "gate, isolation, kitems, journeys-ai on the production build (66 rows in the app's own cost table since the server start)"
     }
   ]
 }
