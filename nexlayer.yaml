@@ -1,0 +1,9 @@
+application:
+  name: fast-sage-tangent
+  pods:
+    - name: app
+      image: "registry.nexlayer.io/user_01ma1894czmgj75s06tavjez6s/tangent:1a282bfa0cd"
+      path: /
+      servicePorts:
+        - 3000
+      vars: {}
