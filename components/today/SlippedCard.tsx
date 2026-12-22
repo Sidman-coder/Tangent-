@@ -9,6 +9,7 @@ import Link from "next/link";
 import { AnimatePresence } from "motion/react";
 import { RotateCcw } from "lucide-react";
 import Button from "@/components/ui/Button";
+import { canMoveStep } from "@/lib/today-steps";
 import type { Task } from "@/lib/types";
 
 type Props = {
@@ -27,6 +28,8 @@ export default function SlippedCard({ slipped, only, pastDue, older, row, onMove
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const total = pastDue.length + older;
+  // Overdue work with a set date (a Canvas assignment) is never only behind "See what".
+  const fixed = pastDue.filter((t) => !canMoveStep(t)).length;
   if (slipped === 0 && total === 0) return null;
   const move = async () => {
     setBusy(true);
@@ -39,7 +42,10 @@ export default function SlippedCard({ slipped, only, pastDue, older, row, onMove
         <RotateCcw size={18} strokeWidth={1.75} aria-hidden="true" />
         <div className="home-slipped-copy">
           <h2 id="slipped-title">{slipped > 0 ? (only ? `“${only}” slipped` : `${slipped} steps slipped`) : `${total} past due`}</h2>
-          <p>{slipped > 0 ? `It happens. Tangent can fit ${slipped === 1 ? "it" : "them"} into the days ahead.` : "These have a set date, so only you can move or finish them."}</p>
+          <p>
+            {slipped > 0 && fixed > 0 && <strong>{fixed} more past due. </strong>}
+            {slipped > 0 ? `It happens. Tangent can fit ${slipped === 1 ? "it" : "them"} into the days ahead.` : "The date is set, so these are yours to finish."}
+          </p>
         </div>
         <div className="home-slipped-actions">
           {pastDue.length > 0 && (

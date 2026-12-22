@@ -18,6 +18,7 @@ import { DAY_PARTS, nextAhead, nothingOnDay, nowLine, type DayPart, type TodayGr
 import type { Plan, Task } from "@/lib/types";
 import TodayRow, { type TodayRowActions } from "./TodayRow";
 import NextUpCard from "./NextUpCard";
+import StarterCard from "./StarterCard";
 
 const PART_ICONS: Record<DayPart, typeof Sun> = {
   morning: Sunrise,
@@ -38,6 +39,8 @@ type Props = TodayRowActions & {
   /** The row whose split preview should open (the "Too big" answer to "why not today?"). */
   splitTaskId?: string | null;
   onSplitAsked?: () => void;
+  /** Nothing has ever been added: show what to try instead of two empty lists. */
+  brandNew?: boolean;
   /** Your week and Tangent's questions: after today, before the days ahead. */
   afterDay?: React.ReactNode;
   /** A view tab (School, Projects, Personal) is hiding today's other tasks:
@@ -55,7 +58,7 @@ function NowRule({ now, timezone }: { now: Date; timezone: string }) {
   );
 }
 
-export default function TodaySections({ groups, plans, now, today, timezone, busyTaskId, questionTaskIds, splitTaskId, onSplitAsked, afterDay, filtered, ...actions }: Props) {
+export default function TodaySections({ groups, plans, now, today, timezone, busyTaskId, questionTaskIds, splitTaskId, onSplitAsked, afterDay, brandNew = false, filtered, ...actions }: Props) {
   const [comingOpen, setComingOpen] = useState(() => !(nothingOnDay(groups) && nextAhead(groups)));
   const [toggled, setToggled] = useState<Partial<Record<DayPart, boolean>>>({});
   const comingCount = groups.comingUp.reduce((n, day) => n + day.tasks.length, 0);
@@ -95,6 +98,15 @@ export default function TodaySections({ groups, plans, now, today, timezone, bus
   const nextStep = nextAhead(groups);
   const timed = groups.parts.filter((g) => g.part !== "anytime");
   const anytime = groups.parts.find((g) => g.part === "anytime");
+
+  if (brandNew) {
+    return (
+      <div className="today-sections">
+        <StarterCard />
+        {afterDay}
+      </div>
+    );
+  }
 
   return (
     <div className="today-sections">

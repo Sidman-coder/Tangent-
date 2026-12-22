@@ -70,3 +70,10 @@ export function takeHomePlan(): HomePlan | null {
 export function planRequestFor(goal: string): string {
   return `Break down plan: ${goal.trim()}`;
 }
+
+export const HOME_FILL_EVENT = "tangent:home-fill";
+
+/** Puts an example in Home's box for the student to edit and send. */
+export function fillHomeComposer(text: string): void {
+  window.dispatchEvent(new CustomEvent<string>(HOME_FILL_EVENT, { detail: text }));
+}

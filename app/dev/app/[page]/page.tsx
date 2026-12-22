@@ -47,7 +47,7 @@ import ActivitySettings from "@/app/(app)/settings/activity/page";
 import PlanSettings from "@/app/(app)/settings/plan/page";
 import DataSettings from "@/app/(app)/settings/data/page";
 import TangentsPage from "@/app/(app)/tangents/page";
-import { BIG_WEEK_STATE, DENSE_STATE, SAMPLE_STATE } from "@/lib/dev/sample-state";
+import { BIG_WEEK_STATE, DENSE_STATE, NEW_STATE, SAMPLE_STATE } from "@/lib/dev/sample-state";
 import { addDaysYMD, getUserToday } from "@/lib/time";
 
 function PreviewCalendarSample() {
@@ -207,6 +207,7 @@ function framed(Inner: React.ComponentType): React.ComponentType {
 const PAGES: Record<string, React.ComponentType> = {
   today: TodayHome,
   "today-big": TodayHome,
+  "today-new": TodayHome,
   calendar: CalendarPage,
   projects: ProjectsPage,
   project: function SampleProject() {
@@ -270,7 +271,7 @@ export default function AppPreview() {
   if (!Page) notFound();
   return (
     <PipelineFlagProvider value={false}>
-      <MockAppStateProvider state={page === "calendar-dense" ? DENSE_STATE : page === "today-big" ? BIG_WEEK_STATE : SAMPLE_STATE}>
+      <MockAppStateProvider state={page === "calendar-dense" ? DENSE_STATE : page === "today-big" ? BIG_WEEK_STATE : page === "today-new" ? NEW_STATE : SAMPLE_STATE}>
         <MotionProvider>
           <SampleNotificationsContext.Provider value={notifSample}>
             <SampleKnowsContext.Provider value={knowsSample}>

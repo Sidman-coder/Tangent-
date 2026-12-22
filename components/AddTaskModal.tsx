@@ -8,17 +8,8 @@ import { useRouter } from "next/navigation";
 import { Repeat, ListPlus } from "lucide-react";
 import { putAsk } from "@/lib/ask-handoff";
 import type { TaskCommitment } from "@/lib/types";
-import { toMinutes } from "@/lib/schedule-slots";
-import { shiftedEnd } from "@/lib/task-edit";
+import { clockLength, shiftedEnd } from "@/lib/task-edit";
 import { addDays, MIN_DURATION_MIN } from "@/lib/task-span";
-
-/** Minutes from start to end, or null with no end. An evening start with an
- *  early-morning end runs past midnight ("11 PM to 1 AM"). */
-function lengthOf(start: string, end: string): number | null {
-  const [a, b] = [toMinutes(start), toMinutes(end)];
-  if (a === null || b === null) return null;
-  return b <= a && a >= 18 * 60 && b <= 6 * 60 ? b + 24 * 60 - a : b - a;
-}
 
 /** The next half hour, so a new task doesn't land this morning. */
 function nextHalfHour(): string {
@@ -151,7 +142,7 @@ export default function AddTaskModal({ initialDate, initialTime, initialCalendar
     return "";
   };
 
-  const length = lengthOf(time, endTime);
+  const length = clockLength(time, endTime);
 
   const handleSubmit = async () => {
     if (!title.trim()) return;

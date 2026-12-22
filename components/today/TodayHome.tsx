@@ -370,6 +370,8 @@ export default function TodayHome() {
       const count = Number(moved) || 0;
       if (count > 0 && typeof actionId === "string") {
         showReceipt(`${count} step${count === 1 ? " has a new time" : "s have new times"}`, () => void undoAction(actionId));
+      } else {
+        showReceipt("There's no open room before they're due. Try splitting one or making it shorter.");
       }
       return true;
     } catch {
@@ -436,7 +438,9 @@ export default function TodayHome() {
   );
   // The view tabs earn their row only on a day long enough to need narrowing.
   const showFilter = view !== "all" || (leftToday >= 6 && TASK_VIEWS.filter((v) => v.id !== "all" && onToday.some((t) => t.date === today && inView(t, v.id))).length > 1);
-  const [welcome, skipWelcome] = useWelcome();
+  // Someone who has finished a few things isn't new, whatever this device remembers.
+  const [offerTour, skipWelcome] = useWelcome();
+  const welcome = offerTour && tasks.filter((t) => t.completed).length < 5;
 
   const rowActions = { onDone, onUndone, onNotToday, onSplit, onDismiss };
 
@@ -532,6 +536,7 @@ export default function TodayHome() {
             timezone={tz}
             busyTaskId={busyTaskId}
             questionTaskIds={questionTaskIds}
+            brandNew={Boolean(state) && plans.length === 0 && !tasks.some((t) => !isOnboardingSchoolTask(t))}
             splitTaskId={splitAsk}
             onSplitAsked={() => setSplitAsk(null)}
             filtered={

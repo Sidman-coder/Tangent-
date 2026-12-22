@@ -41,11 +41,22 @@ function hhmm(min: number): string {
   return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 }
 
+/** Minutes from start to end; null when either is missing. An evening start with
+ *  an early-morning end runs past midnight ("11 PM to 1 AM"). */
+export function clockLength(start: string, end: string): number | null {
+  const [a, b] = [toMinutes(start), toMinutes(end)];
+  if (a === null || b === null) return null;
+  return b <= a && a >= 18 * 60 && b <= 6 * 60 ? b + 24 * 60 - a : b - a;
+}
+
 /** The end to suggest when only the start moves: the same length as before. */
 export function shiftedEnd(oldStart: string, oldEnd: string | null, newStart: string): string | null {
-  const [a, b, c] = [toMinutes(oldStart), toMinutes(oldEnd ?? undefined), toMinutes(newStart)];
-  if (a === null || b === null || c === null || b <= a) return oldEnd;
-  return hhmm(Math.min(c + (b - a), 24 * 60 - 1));
+  const length = oldEnd ? clockLength(oldStart, oldEnd) : null;
+  const start = toMinutes(newStart);
+  if (length === null || start === null || length <= 0) return oldEnd;
+  const end = start + length;
+  // Only an evening start may run into the next morning.
+  return end >= 24 * 60 && (start < 18 * 60 || end - 24 * 60 > 6 * 60) ? "23:59" : hhmm(end % (24 * 60));
 }
 
 /**
@@ -75,14 +86,14 @@ export function editFields(task: Task, edit: TaskEdit, scope: EditScope = "one")
   const wasEnd = taskEndTime(task);
   const end = edit.endTime === undefined ? (hasNoteEnd ? wasEnd : undefined) : edit.endTime;
   if (end) {
-    const [from, to] = [toMinutes(time), toMinutes(end)];
-    if (from === null) return { error: "Pick a start time first." };
-    if (to === null || to <= from) return { error: "The end has to be after the start." };
-    if (to - from < MIN_DURATION_MIN) return { error: `Make it at least ${MIN_DURATION_MIN} minutes.` };
+    if (toMinutes(time) === null) return { error: "Pick a start time first." };
+    const length = clockLength(time, end);
+    if (length === null || length <= 0) return { error: "The end has to be after the start." };
+    if (length < MIN_DURATION_MIN) return { error: `Make it at least ${MIN_DURATION_MIN} minutes.` };
     if (hasNoteEnd) {
       if (end !== wasEnd) fields.notes = (task.notes ?? "").replace(UNTIL, `Until ${formatTime12(end)}`);
-    } else if (to - from !== task.durationMin && (end !== wasEnd || fields.time !== undefined)) {
-      fields.durationMin = to - from;
+    } else if (length !== task.durationMin && (end !== wasEnd || fields.time !== undefined)) {
+      fields.durationMin = length;
     }
   } else if (end === null && !hasNoteEnd && task.durationMin) {
     fields.durationMin = null;

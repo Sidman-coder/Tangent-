@@ -19,7 +19,7 @@ type Resolve = (specifier: string, context: unknown, next: (s: string, c: unknow
 });
 
 type Mod = typeof import("./task-edit");
-void (import("./task-edit.ts" as string) as Promise<Mod>).then(({ editFields, priorGroups, shiftedEnd }) => {
+void (import("./task-edit.ts" as string) as Promise<Mod>).then(({ clockLength, editFields, priorGroups, shiftedEnd }) => {
   const base: Task = { id: "a", title: "Robotics", date: "2026-12-21", time: "08:00", completed: false };
   const practice: Task = {
     ...base,
@@ -63,6 +63,12 @@ void (import("./task-edit.ts" as string) as Promise<Mod>).then(({ editFields, pr
   test("moving the start keeps the length", () => {
     assert.equal(shiftedEnd("15:30", "17:30", "16:30"), "18:30");
     assert.equal(shiftedEnd("15:30", null, "16:30"), null);
+  });
+  test("a late start can end after midnight; an afternoon one can't", () => {
+    assert.equal(shiftedEnd("22:00", "23:30", "23:00"), "00:30");
+    assert.equal(shiftedEnd("15:00", "17:00", "16:00"), "18:00");
+    assert.equal(clockLength("23:00", "01:00"), 120);
+    assert.ok((clockLength("16:00", "15:00") ?? 0) <= 0);
   });
   test("undo restores a one-off exception inside the series", () => {
     const odd = { ...practice, id: "odd", time: "14:00" };

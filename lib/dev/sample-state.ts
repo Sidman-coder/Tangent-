@@ -72,3 +72,6 @@ export const BIG_WEEK_STATE = {
     t("b12", "Read Hamlet act 3", 0, "17:00", { kind: "personal", commitment: "flexible", completed: true }),
   ],
 } as unknown as AppState;
+
+/** /dev/app/today-new: a student's first look at Home, nothing added yet. */
+export const NEW_STATE = { ...SAMPLE_STATE, tasks: [], plans: [] } as unknown as AppState;

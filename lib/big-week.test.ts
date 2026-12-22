@@ -33,14 +33,18 @@ void Promise.all([import("./big-week.ts" as string) as Promise<Big>, import("./w
     const ctx = { now: { date: MON, minutes: 15 * 60 }, cap: { weekday: 120, weekend: 180 } } as Parameters<typeof planLighten>[1];
     const midterms = () => [canvas("Chem midterm", "2026-12-16"), canvas("Calc midterm", FRI), canvas("Lit essay", "2026-12-17")];
 
-    test("two exams, or an exam with two due dates, make a big week", () => {
+    test("exams stacking up make a big week; ordinary homework doesn't", () => {
       assert.equal(bigWeek([canvas("Chem midterm", FRI)], MON), null);
       assert.equal(bigWeek([canvas("Lab 1", FRI), canvas("Lab 2", FRI)], MON), null);
       const week = bigWeek(midterms(), MON);
       assert.equal(week?.exams, 2);
       assert.equal(week?.until, FRI);
       assert.deepEqual(week?.anchors.map((t) => t.title), ["Chem midterm", "Lit essay", "Calc midterm"]);
-      assert.ok(bigWeek([canvas("Chem quiz", FRI), canvas("Lab 1", FRI), canvas("Lab 2", FRI)], MON));
+      const homework = (k: number) => Array.from({ length: k }, (_, i) => canvas(`Homework ${i}`, FRI));
+      assert.equal(bigWeek([canvas("Chem quiz", FRI), ...homework(5)], MON), null, "a quiz and homework is a normal week");
+      assert.equal(bigWeek([canvas("Chem test", FRI), ...homework(3)], MON), null);
+      assert.ok(bigWeek([canvas("Chem test", FRI), ...homework(4)], MON));
+      assert.ok(bigWeek(homework(8), MON));
     });
 
     test("done work and work a week out don't count", () => {
@@ -54,7 +58,7 @@ void Promise.all([import("./big-week.ts" as string) as Promise<Big>, import("./w
         ...midterms(),
         poster,
         task("Study for history", "2026-12-15"), // study is never in the way
-        task("Chem formula sheet", "2026-12-15"), // shares "chem" with an exam
+        task("Chemistry formula sheet", "2026-12-15"), // same subject as an exam
         task("Dentist", "2026-12-15", { kind: "commitment", commitment: "fixed" }),
         task("Mow the lawn", "2026-12-20"), // already after it
       ];
