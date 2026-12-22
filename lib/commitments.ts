@@ -324,13 +324,27 @@ export function commitmentTasks(list: Commitment[], today: string, stamp: string
 
 /** The commitments the calendar holds, in the order they were saved. */
 export function commitmentsFromTasks(tasks: Task[]): Commitment[] {
-  const series = new Map<string, { parts: SeriesParts; sample: Task }>();
+  // The usual hours speak for the series: one day moved on its own ("just this
+  // one" in the task sheet) isn't the commitment's new time.
+  const bySeries = new Map<string, { parts: SeriesParts; usual: Map<string, { n: number; sample: Task }> }>();
   for (const t of tasks) {
     const id = t.recurring?.parentId;
     const parts = parseSeriesId(id);
     if (!id || !parts) continue;
-    const seen = series.get(id);
-    if (!seen || t.date < seen.sample.date) series.set(id, { parts, sample: t });
+    const entry = bySeries.get(id) ?? { parts, usual: new Map() };
+    bySeries.set(id, entry);
+    const key = `${t.title}|${t.time}|${t.notes ?? ""}`;
+    const seen = entry.usual.get(key);
+    if (!seen) entry.usual.set(key, { n: 1, sample: t });
+    else {
+      seen.n += 1;
+      if (t.date < seen.sample.date) seen.sample = t;
+    }
+  }
+  const series = new Map<string, { parts: SeriesParts; sample: Task }>();
+  for (const [id, { parts, usual }] of Array.from(bySeries.entries())) {
+    const [top] = Array.from(usual.values()).sort((a, b) => b.n - a.n || a.sample.date.localeCompare(b.sample.date));
+    series.set(id, { parts, sample: top.sample });
   }
   const byKey = new Map<string, { index: number; c: Commitment; blocks: { i: number; b: TimeBlock }[] }>();
   for (const { parts, sample } of Array.from(series.values())) {

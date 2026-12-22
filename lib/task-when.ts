@@ -69,11 +69,12 @@ export function formatTaskWhen(
 
 /** Tasks have no end-time column. A School Block's end is in its note and a
  *  step's length is in its TIME: note; anything else has only a start. */
-export function taskEndTime(task: Pick<Task, "time" | "notes">): string | null {
+export function taskEndTime(task: Pick<Task, "time" | "notes"> & { durationMin?: number | null }): string | null {
   const start = parseClock(task.time);
   if (start === null) return null;
   const school = schoolEndFromNotes(task.notes);
-  const length = minutesFromNotes(task.notes);
+  // A length the student set (the sheet, the resize handle) beats the estimate in the notes.
+  const length = task.durationMin && task.time !== "23:59" ? task.durationMin : minutesFromNotes(task.notes);
   const end = school ?? (length === null ? null : (start + length) % 1440);
   if (end === null) return null;
   return `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`;

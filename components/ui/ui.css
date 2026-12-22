@@ -498,6 +498,8 @@ button.ui-chip--filter::after {
   gap: 6px;
   min-width: 0;
   overflow: hidden;
+  /* Room for g, j and y: a 1.0 line box clipped them. */
+  line-height: 1.5;
   text-overflow: ellipsis;
 }
 

@@ -47,5 +47,5 @@ export function useCanvasStatus() {
       .finally(() => setLoaded(true));
   }, []);
   useEffect(reload, [reload]);
-  return { connected: Boolean(feed), loaded, reload, syncFailed: Boolean(feed) && syncFailed, itemCount: feed?.itemCount ?? 0 };
+  return { connected: Boolean(feed), loaded, reload, syncFailed: Boolean(feed) && syncFailed, itemCount: feed?.itemCount ?? 0, homeUrl: feed?.homeUrl ?? null };
 }

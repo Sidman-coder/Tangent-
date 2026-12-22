@@ -15,6 +15,7 @@ import { QUESTIONS_EVENT } from "@/lib/questions-client"
 import { claimPopups, getInAppPopupsEnabled, planToasts, popupCandidates, type Toast } from "@/lib/notification-popups"
 import NotificationToasts from "@/components/NotificationToasts"
 import Sheet from "@/components/ui/Sheet"
+import DesktopAlertsOffer from "@/components/DesktopAlertsOffer"
 import Button from "@/components/ui/Button"
 import { humanizeTimestamps } from "@/lib/humanize"
 import { sayPastDue } from "@/lib/past-due"
@@ -321,6 +322,7 @@ export default function NotificationBell({ open, onOpenChange, onUnreadChange }:
           </Button>
         )}
       >
+        <DesktopAlertsOffer />
         {TODAYS_SUMMARY_ENABLED && !pinnedBrief && (
           <div className="notif-actions">
             <Button

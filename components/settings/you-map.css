@@ -1,4 +1,4 @@
-/* "You, mapped" (Settings › What Tangent knows). Round 5B: the map is an
+/* "Your Map" (Settings › What Tangent knows). Round 5B: the map is an
    ivory constellation in its own pastel palette (--map-* in tokens.css, no
    purple); the area cards below are the accessible list. */
 
@@ -602,10 +602,21 @@
 }
 
 @media (max-width: 767px) {
-  .you-hero-stage { height: 380px; border-radius: var(--r-lg, 16px); }
-  .you-hero-intro { padding: 18px 18px 0; }
-  .you-hero-title { font-size: 30px; }
-  .you-hero-summary { font-size: 14px; max-width: 26ch; }
+  /* Beta feedback, Dec 2026: the title, the summary and every name were stacked
+     on one small map. Now the words sit above the map, and only the area
+     facing you is named; the chips below name them all. */
+  .you-hero-stage { height: auto; grid-template-rows: auto 300px; border-radius: var(--r-lg, 16px); }
+  .you-hero-stage > * { grid-area: 2 / 1; }
+  .you-hero-stage > .you-hero-intro { grid-area: 1 / 1; padding: 18px 18px 0; }
+  .you-hero-title { font-size: 26px; }
+  .you-hero-summary { font-size: 14px; }
+  .you-hero-intro.is-away { opacity: 1; transform: none; }
+  /* One surface behind the words and the map: no seam between them. */
+  .you-map-grain { display: none; }
+  .you-map-stage { background: none; }
+  .you-map-node[data-front=""] .you-map-pill { gap: 0; width: 24px; height: 24px; padding: 0; justify-content: center; }
+  .you-map-node[data-front=""] .you-map-pill-label,
+  .you-map-sat-name { display: none; }
   .you-map-core { width: 76px; height: 76px; }
   .you-map-core span { font-size: 24px; }
   .you-map-core small { font-size: 12px; }
@@ -614,8 +625,10 @@
   .you-map-sat { font-size: 12px; }
   .you-map-flabel { max-width: 132px; font-size: 13px; }
   /* Six full-width pills cost ~300px before the first fact; two across halves it. */
-  .you-hero-areas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .you-hero-areas button { padding: 0 14px; font-size: 14px; }
+  .you-hero-areas { display: flex; flex-wrap: wrap; gap: 6px; }
+  .you-hero-areas button { width: auto; padding: 0 12px; font-size: 14px; }
+  .you-hero-area-label { flex: none; overflow-wrap: normal; white-space: nowrap; }
+  .you-hero-area-none { display: none; }
 }
 
 /* Reduced motion: no drift, no glow, no easing (the frame loop also stops). */

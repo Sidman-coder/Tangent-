@@ -422,7 +422,7 @@ void load.then(([ob, px, sb, facts]) => {
     assert.deepEqual(px.homeLayout(prefs), px.DEFAULT_HOME);
     assert.deepEqual(px.captureCopy(prefs), { placeholder: px.DEFAULT_CAPTURE_PLACEHOLDER, quickActions: px.DEFAULT_QUICK_ACTIONS });
     assert.equal(px.aiFirstSuggestion(prefs), null);
-    assert.equal(px.initialCalendarView(prefs, null, true), "agenda");
+    assert.equal(px.initialCalendarView(prefs, null, true), "week");
     assert.equal(px.initialCalendarView(prefs, null, false), "week");
     assert.deepEqual(px.pathsEmptyCopy(prefs), px.DEFAULT_PATHS_EMPTY);
     assert.equal(px.initialPathKind(prefs), null);
@@ -499,12 +499,12 @@ void load.then(([ob, px, sb, facts]) => {
     assert.equal(px.pathsEmptyCopy({ ...ob.EMPTY_PREFERENCES, workingToward: "organized" }), px.DEFAULT_PATHS_EMPTY);
   });
 
-  test("calendar: a saved view always wins; 'This week' only fills an unsaved default", () => {
+  test("calendar: a saved view always wins; everyone else starts on the week, phones too", () => {
     const week = { ...ob.EMPTY_PREFERENCES, dayView: "week" as const };
     assert.equal(px.initialCalendarView(week, null, true), "week");
     assert.equal(px.initialCalendarView(week, "month", false), "month");
     assert.equal(px.initialCalendarView(week, "agenda", true), "agenda");
-    assert.equal(px.initialCalendarView({ ...ob.EMPTY_PREFERENCES, dayView: "day" }, null, true), "agenda");
+    assert.equal(px.initialCalendarView({ ...ob.EMPTY_PREFERENCES, dayView: "day" }, null, true), "week");
   });
 
   // ─── School block ────────────────────────────────────────────────────────

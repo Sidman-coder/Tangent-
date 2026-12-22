@@ -7,11 +7,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, MessageSquareText, Trash2 } from "lucide-react";
+import { Check, MessageSquareText, Pencil, Trash2 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import Sheet from "@/components/ui/Sheet";
 import ActionReceipt from "@/components/ActionReceipt";
+import OpenCanvasLink from "@/components/OpenCanvasLink";
 import InlineAsk, { type InlineAskHandle } from "@/components/chat/InlineAsk";
 import { noteParts, whenPart } from "@/lib/note-parts";
 import { ifThenFor } from "@/lib/if-then";
@@ -19,10 +20,11 @@ import { useAppState, useUserTimezone } from "@/components/AppStateProvider";
 import { splitCourse } from "@/lib/course";
 import { generateQuestions } from "@/lib/questions-client";
 import { categoryLabel, seriesColor, taskSeries } from "@/lib/task-colors";
-import { COMMITMENT_OPTIONS, commitmentOf } from "@/lib/task-kind";
+import TaskEditor from "@/components/TaskEditor";
+import { canEditTask } from "@/lib/task-edit";
 import { formatTaskDay, formatTaskWhen, taskEndTime } from "@/lib/task-when";
 import { isAllDayTask } from "@/lib/dates";
-import type { Task, TaskCommitment } from "@/lib/types";
+import type { Task } from "@/lib/types";
 import StepFollowUp, { type FollowUp } from "@/components/today/StepFollowUp";
 import "./task-detail.css";
 import { usableResources } from "@/lib/task-utils";
@@ -30,8 +32,8 @@ import { usableResources } from "@/lib/task-utils";
 export const OPEN_TASK_EVENT = "tangent:open-task";
 
 /** Open a task in the task sheet. */
-export function openTask(taskId: string) {
-  window.dispatchEvent(new CustomEvent(OPEN_TASK_EVENT, { detail: { taskId } }));
+export function openTask(taskId: string, opts: { edit?: boolean } = {}) {
+  window.dispatchEvent(new CustomEvent(OPEN_TASK_EVENT, { detail: { taskId, edit: opts.edit === true } }));
 }
 
 /** Tasks already given steps this session, so a card never asks twice. */
@@ -46,7 +48,8 @@ export default function TaskDetail() {
   const [busy, setBusy] = useState(false);
   const [moreNotes, setMoreNotes] = useState(false);
   const [removed, setRemoved] = useState<{ actionId: string; title: string } | null>(null);
-  const [typeChange, setTypeChange] = useState<{ actionId: string } | { note: string } | null>(null);
+  const [editing, setEditing] = useState<"title" | "time" | null>(null);
+  const [changed, setChanged] = useState<{ actionId: string | null; note: string | null } | null>(null);
 
   const task = taskId ? state?.tasks.find((t) => t.id === taskId) ?? null : null;
   const [planning, setPlanning] = useState(false);
@@ -72,7 +75,8 @@ export default function TaskDetail() {
       const id = (e as CustomEvent<{ taskId: string }>).detail?.taskId;
       if (!id) return;
       setRemoved(null);
-      setTypeChange(null);
+      setChanged(null);
+      setEditing((e as CustomEvent<{ edit?: boolean }>).detail?.edit ? "time" : null);
       setMoreNotes(false);
       setTaskId(id);
     };
@@ -105,16 +109,6 @@ export default function TaskDetail() {
     }
   };
 
-  const changeType = async (commitment: TaskCommitment) => {
-    if (!task) return;
-    setBusy(true);
-    const data = await post({ action: "set_commitment", id: task.id, commitment });
-    setBusy(false);
-    if (data.saved && data.actionId) setTypeChange({ actionId: data.actionId });
-    else setTypeChange({ note: data.ok ? "This can't be saved yet." : "Couldn't change the type. Try again." });
-    void refresh();
-  };
-
   const remove = async () => {
     if (!task) return;
     setBusy(true);
@@ -128,6 +122,10 @@ export default function TaskDetail() {
   const open = Boolean(taskId && (task || removed));
   const { title, course } = task ? splitCourse(task) : { title: removed?.title ?? "", course: null };
   const due = task ? task.source === "canvas" || task.time === "23:59" : false;
+  // A Canvas item's own page gets a button up top, not a line in Links.
+  const resources = usableResources(task?.resources);
+  const canvasLink = task?.source === "canvas" ? resources[0] ?? null : null;
+  const links = resources.filter((r) => r !== canvasLink);
   const color = task ? seriesColor(taskSeries(task, state?.plans ?? [])) : "var(--accent)";
 
   return (
@@ -139,7 +137,7 @@ export default function TaskDetail() {
       variant="modal"
       className="td-sheet"
       footer={
-        task ? (
+        task && !editing ? (
           <Button
             variant={task.completed ? "secondary" : "primary"}
             icon={<Check size={16} strokeWidth={2.4} aria-hidden="true" />}
@@ -151,7 +149,7 @@ export default function TaskDetail() {
         ) : undefined
       }
     >
-      {task && (
+      {task && !editing && (
         <div className="td-toolbar">
           <IconButton
             label="Ask about this"
@@ -181,26 +179,61 @@ export default function TaskDetail() {
         </div>
       ) : (
         task && (
-          <div className="td-body">
+          <div className={`td-body${editing ? " is-editing" : ""}`}>
             <div className="td-head">
               <span className="td-swatch" style={{ background: color }} aria-hidden="true" />
               <div>
                 <h2 id="td-title" className={task.completed ? "is-done" : ""}>
                   {title}
                 </h2>
-                <p className="td-when">
-                  {due
+                {!editing && (() => {
+                  const when = due
                     ? `Due ${formatTaskDay(task.date, new Date(), timezone)}`
                     : isAllDayTask(task)
                       ? `${formatTaskDay(task.date, new Date(), timezone)} · All day`
-                      : formatTaskWhen({ date: task.date, time: task.time, endTime: taskEndTime(task) }, new Date(), timezone)}
-                </p>
+                      : formatTaskWhen({ date: task.date, time: task.time, endTime: taskEndTime(task) }, new Date(), timezone);
+                  return canEditTask(task) ? (
+                    <button type="button" className="td-when is-editable" onClick={() => setEditing("time")} aria-label={`${when}. Change the day or time`}>
+                      <span>{when}</span>
+                      <span className="td-when-edit">
+                        <Pencil size={14} strokeWidth={1.75} aria-hidden="true" /> Change
+                      </span>
+                    </button>
+                  ) : (
+                    <>
+                      <p className="td-when">{when} · from Canvas</p>
+                      {canvasLink && <OpenCanvasLink href={canvasLink.url} label="Open in Canvas" variant="soft" />}
+                    </>
+                  );
+                })()}
                 {/* Round 6: the step's if-then line; a moved step gets the plain time line for where it is now. */}
-                {whenPart(task.notes) && !task.completed && (
+                {!editing && whenPart(task.notes) && !task.completed && (
                   <p className="td-ifthen">{ifThenFor(whenPart(task.notes), { title: task.title, date: task.date, time: task.time })}</p>
                 )}
               </div>
             </div>
+
+            {editing && (
+              <TaskEditor
+                key={`${task.id}-${editing}`}
+                task={task}
+                focus={editing}
+                onCancel={() => setEditing(null)}
+                onSaved={(saved) => {
+                  setEditing(null);
+                  setChanged(saved);
+                  void refresh();
+                }}
+              />
+            )}
+            {!editing && changed && (changed.actionId || changed.note) && (
+              <div className="td-section td-changed">
+                {changed.actionId && (
+                  <ActionReceipt key={changed.actionId} actionId={changed.actionId} label="Saved" onUndone={() => void refresh()} />
+                )}
+                {changed.note && <p role="status">{changed.note}</p>}
+              </div>
+            )}
 
             <div className="td-meta">
               {course && <span className="td-chip">{course}</span>}
@@ -217,32 +250,6 @@ export default function TaskDetail() {
                 </Link>
               )}
             </div>
-
-            <fieldset className="td-section td-type" disabled={busy}>
-              <legend>Type</legend>
-              <div className="td-type-options">
-                {COMMITMENT_OPTIONS.map((option) => (
-                  <label key={option.value} className="td-type-option">
-                    <input
-                      type="radio"
-                      name="td-type"
-                      checked={commitmentOf(task) === option.value}
-                      onChange={() => void changeType(option.value)}
-                    />
-                    <span>{option.label}</span>
-                  </label>
-                ))}
-              </div>
-              {typeChange && "actionId" in typeChange && (
-                <ActionReceipt
-                  key={typeChange.actionId}
-                  actionId={typeChange.actionId}
-                  label="Type changed"
-                  onUndone={() => void refresh()}
-                />
-              )}
-              {typeChange && "note" in typeChange && <p role="status">{typeChange.note}</p>}
-            </fieldset>
 
             {task.startAction && (
               <div className="td-section">
@@ -276,11 +283,11 @@ export default function TaskDetail() {
               </div>
             )}
 
-            {usableResources(task.resources).length > 0 && (
+            {links.length > 0 && (
               <div className="td-section">
                 <h3>Links</h3>
                 <ul className="td-links">
-                  {usableResources(task.resources).map((r, i) => (
+                  {links.map((r, i) => (
                     <li key={`${r.url}-${i}`}>
                       <a href={r.url} target="_blank" rel="noreferrer">
                         {r.label}

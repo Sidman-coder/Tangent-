@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo, type ReactNode } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { m, useReducedMotion } from "motion/react";
 import { useAppState, useUserTimezone } from "@/components/AppStateProvider";
@@ -13,18 +13,18 @@ import type { ChangeSet } from "@/lib/pipeline/changeset";
 import type { PreviewPayload } from "@/lib/pipeline/draft";
 import { PENDING_QUESTION_ID, type PendingQuestion } from "@/lib/pending-question";
 import { openTask as openTaskById } from "@/components/TaskDetail";
+import { canEditTask } from "@/lib/task-edit";
 import { draftTasks, isDraftTask, type DraftStep } from "@/lib/calendar-draft";
 import type { ChangeOp } from "@/lib/pipeline/changeset";
 import { addedColor, opDates } from "@/lib/preview-week";
 import Button from "@/components/ui/Button";
-import Chip from "@/components/ui/Chip";
 import IconButton from "@/components/ui/IconButton";
 import SegmentedTabs from "@/components/ui/SegmentedTabs";
 import SidePeek from "@/components/ui/SidePeek";
 import { handleResourceClick, usableResources } from "@/lib/task-utils";
 import { toYMD, formatTime12 } from "@/lib/dates";
 import { isCanvasCleared } from "@/lib/canvas-clear";
-import { CATEGORY_LABEL, TASK_GROUPS, planSeriesColor, schoolSeries, seriesColor, taskCategory, taskGroup, taskSeries, type TaskGroup } from "@/lib/task-colors";
+import { CATEGORY_LABEL, TASK_GROUPS, planSeriesColor, seriesColor, taskCategory, taskGroup, taskSeries, type TaskGroup } from "@/lib/task-colors";
 import { noteParts } from "@/lib/note-parts";
 import { canDragTask } from "@/lib/calendar-drag";
 import { coversDay, formatDuration, shiftedEndDate } from "@/lib/task-span";
@@ -36,7 +36,7 @@ import "./calendar.css";
 import { initialCalendarView, prefsOf } from "@/lib/personalize";
 import { announceUndo, openRecentChanges } from "@/lib/undo-events";
 import type { Plan, Task } from "@/lib/types";
-import { X, Check, ChevronLeft, ChevronRight, Plus, PlusCircle, Repeat, Pencil, History, Trash2 } from "lucide-react";
+import { X, Check, ChevronLeft, ChevronRight, Plus, PlusCircle, Repeat, Pencil, History, MessageSquareText, SlidersHorizontal, Trash2 } from "lucide-react";
 import WeekView from "@/components/calendar/WeekView";
 import StepFollowUp, { type FollowUp } from "@/components/today/StepFollowUp";
 import AgendaView from "@/components/calendar/AgendaView";
@@ -54,8 +54,7 @@ const VIEWS: { id: CalView; label: string }[] = [
   { id: "agenda", label: "Agenda" },
 ];
 const VIEW_KEY = "tangent-cal-view";
-/** On a phone the week grid shows this many days. */
-const PHONE_DAYS = 3;
+const ASK_KEY = "tangent-cal-ask-open";
 const AGENDA_DAYS = 21;
 
 function startOfWeek(d: Date, firstDay: number): Date {
@@ -105,7 +104,6 @@ function recurringLabel(task: Task): string {
 }
 
 type RecurDeleteTarget = { taskId: string; parentId: string; title: string };
-type RecurEditTarget = { taskId: string; parentId: string; task: Task };
 
 
 /** One day-chat message, with the cards a reply can carry (master fix B3). */
@@ -131,7 +129,7 @@ export default function CalendarPage() {
   const [month, setMonth] = useState(now.getMonth());
   const [group, setGroup] = useState<TaskGroup | "all">("all");
   const [view, setView] = useState<CalView>("month");
-  // A phone gets three days in the time grid instead of seven.
+  // Beta feedback (Dec 2026): a week is seven days on a phone too.
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 720px)");
@@ -141,8 +139,22 @@ export default function CalendarPage() {
     return () => mq.removeEventListener("change", sync);
   }, []);
   const [weekAnchor, setWeekAnchor] = useState(now);
-  const weekStart = narrow ? addDays(weekAnchor, 0) : startOfWeek(weekAnchor, firstDay);
-  const weekLength = narrow ? PHONE_DAYS : 7;
+  const weekStart = startOfWeek(weekAnchor, firstDay);
+  const weekLength = 7;
+  // "Ask about your week" sits beside the calendar only when it's wanted.
+  const [askOpen, setAskOpen] = useState(false);
+  useEffect(() => {
+    try {
+      setAskOpen(window.localStorage.getItem(ASK_KEY) === "1");
+    } catch {}
+  }, []);
+  const toggleAsk = () =>
+    setAskOpen((open) => {
+      try {
+        window.localStorage.setItem(ASK_KEY, open ? "0" : "1");
+      } catch {}
+      return !open;
+    });
   const [agendaStart, setAgendaStart] = useState(() => new Date(now.getFullYear(), now.getMonth(), now.getDate()));
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   // Clicking one event opens just that event; clicking the date opens the day.
@@ -163,7 +175,6 @@ export default function CalendarPage() {
   const [duplicateToast, setDuplicateToast] = useState(false);
   const [planFilter, setPlanFilter] = useState<string | null>(null);
   const [recurDeleteTarget, setRecurDeleteTarget] = useState<RecurDeleteTarget | null>(null);
-  const [recurEditTarget, setRecurEditTarget] = useState<RecurEditTarget | null>(null);
   const [recurDeleting, setRecurDeleting] = useState(false);
   const [dayChatMessages, setDayChatMessages] = useState<DayChatMessage[]>([]);
   const [dayChatInput, setDayChatInput] = useState("");
@@ -259,7 +270,7 @@ export default function CalendarPage() {
       if (!res.ok || !data.ok) throw new Error(data.error ?? "resize failed");
       await refresh();
       if (data.saved === false) {
-        setMoveError("Task lengths and multi-day tasks need a database update first (docs/MANUAL-STEPS.md).");
+        setMoveError("Tangent can't save task lengths yet. The start time still moves.");
       } else if (data.actionId) {
         const until = span.endDate ? `, until ${new Date(`${span.endDate}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" })}` : "";
         announceUndo({ actionId: data.actionId, label: `“${t.title}” now takes ${formatDuration(span.durationMin)}${until}` });
@@ -555,7 +566,7 @@ export default function CalendarPage() {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      setSelectedDay(null); setRemoved(null); setShowAddModal(false); setRecurDeleteTarget(null); setRecurEditTarget(null);
+      setSelectedDay(null); setRemoved(null); setShowAddModal(false); setRecurDeleteTarget(null);
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
@@ -600,42 +611,35 @@ export default function CalendarPage() {
   const labelFor = (t: Task) => shortLabels[t.id] ?? baseTitle(t);
   // The heading follows the view: the month, or the span a week/agenda covers.
   const headingDate = view === "month" ? new Date(year, month, 1) : view === "week" ? weekStart : agendaStart;
-  const headingMonth = headingDate.toLocaleString(undefined, { month: "long" });
   const headingYear = String(headingDate.getFullYear());
   const spanEnd = view === "week" ? weekDays[weekDays.length - 1] : agendaDays[agendaDays.length - 1];
-  const headingSpan = view === "month"
-    ? null
-    : `${headingDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${spanEnd.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
-  const unitLabel = view === "month" ? "month" : view === "week" ? (narrow ? "three days" : "week") : "three weeks";
+  const shortDate = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  // One line that names what's on screen: "December", "Dec 20 – 26", "Dec 28 – Jan 3".
+  const heading = view === "month"
+    ? headingDate.toLocaleString(undefined, { month: "long" })
+    : `${shortDate(headingDate)} – ${spanEnd.getMonth() === headingDate.getMonth() ? spanEnd.getDate() : shortDate(spanEnd)}`;
+  const unitLabel = view === "month" ? "month" : view === "week" ? "week" : "three weeks";
   // The time grid opens at the start of the school day, or 7 AM.
   const schoolStart = Number.parseInt(state?.user.schoolHours?.start ?? "", 10);
   const startHour = Number.isFinite(schoolStart) ? Math.min(20, Math.max(0, schoolStart)) : 7;
   const viewPanel = { id: "calendar-view-panel", role: "tabpanel", "aria-labelledby": `cal-view-tab-${view}` } as const;
   const openAddAt = (ymd: string, time?: string) => { setAddModalDate(ymd); setAddModalTime(time); setShowAddModal(true); };
   const activePlan = planFilter ? getPlan(planFilter) : null;
-  const legendDot = (color: string, key?: string) => <span key={key} className="cal-legend-dot" style={{ background: color }} aria-hidden="true" />;
-  const projectDots = plans.filter((p) => !p.kind).slice(0, 3);
-  const legendDots: Partial<Record<TaskGroup | "all", ReactNode>> = {
-    school: legendDot(seriesColor(schoolSeries(plans))),
-    projects: projectDots.length ? <span className="cal-legend-stack" aria-hidden="true">{projectDots.map((p) => legendDot(planSeriesColor(p), p.id))}</span> : undefined,
-    short: legendDot(seriesColor("personal")),
-  };
 
   return (
     <>
       <TaskTip tasks={state?.tasks ?? []} plans={plans} colorFor={getTaskCategoryColor} />
-      <div className="calendar-layout">
+      <div className={`calendar-layout${askOpen ? " has-rail" : ""}`}>
       <div className="calendar-page">
         <header className="cal-bar">
           <h1 className="cal-title">
-            <span className="cal-title-month">{headingMonth}</span> <span className="cal-title-year">{headingYear}</span>
-            {headingSpan && <span className="cal-title-span">{headingSpan}</span>}
+            <span className="cal-title-month">{heading}</span> <span className="cal-title-year">{headingYear}</span>
           </h1>
           <div className="cal-bar-nav" role="group" aria-label="Move through the calendar">
-            <Button variant="secondary" size="sm" onClick={goToday}>
+            <IconButton label={`Previous ${unitLabel}`} icon={<ChevronLeft size={18} strokeWidth={1.75} />} onClick={() => step(-1)} />
+            <Button variant="ghost" size="sm" onClick={goToday}>
               Today
             </Button>
-            <IconButton label={`Previous ${unitLabel}`} icon={<ChevronLeft size={18} strokeWidth={1.75} />} onClick={() => step(-1)} />
             <IconButton label={`Next ${unitLabel}`} icon={<ChevronRight size={18} strokeWidth={1.75} />} onClick={() => step(1)} />
           </div>
           <div className="cal-bar-views">
@@ -644,22 +648,30 @@ export default function CalendarPage() {
               idPrefix="cal-view"
               value={view}
               onChange={chooseView}
-              options={VIEWS.map((v) => ({ value: v.id, label: v.id === "week" && narrow ? "3 days" : v.label, controls: "calendar-view-panel" }))}
+              options={VIEWS.map((v) => ({ value: v.id, label: v.label, controls: "calendar-view-panel" }))}
               className="cal-bar-tabs"
             />
-            <Button variant="quiet" size="sm" className="cal-recent" onClick={openRecentChanges} icon={<History size={16} strokeWidth={1.75} aria-hidden="true" />}>
-              {/* On a phone the views need the room: "Changes", same name for screen readers. */}
-              <span className="cal-recent-long">Recent changes</span>
-              <span className="cal-recent-short" aria-hidden="true">Changes</span>
-            </Button>
           </div>
-          {/* The filter chips are also the colour key: the same colours as the blocks (overnight 2, Phase 5). */}
-          <div className="cal-bar-filters" role="group" aria-label="Show">
-            {[{ id: "all" as const, label: "All" }, ...TASK_GROUPS].map((g) => (
-              <Chip key={g.id} variant="filter" selected={group === g.id} onClick={() => setGroup(g.id)} icon={legendDots[g.id]}>
-                {g.label}
-              </Chip>
-            ))}
+          {/* One quiet menu, not a row of chips: most days it stays on Everything. */}
+          <div className="cal-bar-tools">
+            <label className={`cal-filter${group === "all" ? "" : " is-on"}`}>
+              <SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />
+              <span className="cal-filter-label" aria-hidden="true">{group === "all" ? "Everything" : TASK_GROUPS.find((g) => g.id === group)?.label}</span>
+              <select aria-label="Show on the calendar" value={group} onChange={(e) => setGroup(e.target.value as TaskGroup | "all")}>
+                <option value="all">Everything</option>
+                {TASK_GROUPS.map((g) => (
+                  <option key={g.id} value={g.id}>{g.label}</option>
+                ))}
+              </select>
+            </label>
+            <IconButton label="Recent changes" icon={<History size={18} strokeWidth={1.75} aria-hidden="true" />} onClick={openRecentChanges} />
+            <IconButton
+              className="cal-ask-toggle"
+              label={askOpen ? "Close Ask about your week" : "Ask about your week"}
+              aria-pressed={askOpen}
+              icon={<MessageSquareText size={18} strokeWidth={1.75} aria-hidden="true" />}
+              onClick={toggleAsk}
+            />
           </div>
         </header>
 
@@ -700,6 +712,7 @@ export default function CalendarPage() {
             onResizeTask={(t, span) => void resizeTask(t, span)}
             toYMD={toYMD}
             startHour={startHour}
+            compact={narrow}
           />
           {moveError && <p className="calendar-move-error" role="alert">{moveError}</p>}
         </m.section>
@@ -812,7 +825,8 @@ export default function CalendarPage() {
                               setSelectedDay(ymd);
                             }}
                           >
-                            +{more} more
+                            +{more}
+                            <span className="cal-more-word"> more</span>
                           </span>
                         )}
                       </span>
@@ -854,7 +868,7 @@ export default function CalendarPage() {
         );
       })()}
       </div>
-      <CalendarRail tasks={state?.tasks ?? []} today={todayYmd} onDraftOps={setRailOps} />
+      {askOpen && <CalendarRail tasks={state?.tasks ?? []} today={todayYmd} onDraftOps={setRailOps} />}
       </div>
 
       <SidePeek open={!!selectedDay} titleId="calendar-day-title" className="calendar-day-sheet" onClose={() => { setSelectedDay(null); setRemoved(null); }}>
@@ -991,35 +1005,19 @@ export default function CalendarPage() {
                         </div>
                       )}
                       <div className="calendar-task-actions">
-                        {t.recurring?.enabled ? (
-                          <button
-                            onClick={() => setRecurEditTarget({ taskId: t.id, parentId: t.recurring!.parentId!, task: t })}
-                            style={{ background: "none", border: "none", color: "var(--muted)", cursor: "pointer", fontSize: "0.8rem", padding: "0 0.2rem", lineHeight: 1, flexShrink: 0 }}
-                            aria-label={`Edit ${t.title}`}
-                            title="Edit recurring"
-                          >
-                            <Pencil size={14} strokeWidth={1.75} />
-                          </button>
-                        ) : null}
-                        {/* Round 4 Phase 4.1: the keyboard way to move a task to another day. */}
-                        {canDragTask(t) && (
-                          <form
-                            className="calendar-task-move"
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              const to = new FormData(e.currentTarget).get("date");
-                              if (typeof to === "string" && /^\d{4}-\d{2}-\d{2}$/.test(to) && to !== t.date) {
-                                void moveTask(t, to, t.time);
-                                setSelectedDay(to);
-                              }
+                        {canEditTask(t) && !isDraftTask(t) && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            icon={<Pencil size={14} strokeWidth={1.75} aria-hidden="true" />}
+                            onClick={() => {
+                              setSelectedDay(null);
+                              openTaskById(t.id, { edit: true });
                             }}
+                            aria-label={`Change time or details: ${t.title}`}
                           >
-                            <label>
-                              <span>Move to</span>
-                              <input type="date" name="date" defaultValue={t.date} aria-label={`Move ${t.title} to`} />
-                            </label>
-                            <Button type="submit" variant="ghost" size="sm">Move</Button>
-                          </form>
+                            Change
+                          </Button>
                         )}
                         {/* Quiet: removing comes with Undo, so it needs no warning colour. */}
                         <Button
@@ -1191,54 +1189,6 @@ export default function CalendarPage() {
           </div>
         </div>
       )}
-
-      {/* Recurring edit modal */}
-      {recurEditTarget && (
-        <div className="modal-overlay" onClick={() => setRecurEditTarget(null)}>
-          <div className="modal" style={{ maxWidth: 380 }} onClick={(e) => e.stopPropagation()}>
-            <h3>Edit recurring task</h3>
-            <p style={{ color: "var(--muted)", fontSize: "0.9rem", margin: "0.5rem 0 1.25rem" }}>
-              <strong style={{ color: "var(--text)" }}>{recurEditTarget.task.title}</strong> — mark as complete for which occurrences?
-            </p>
-            <div className="modal-actions">
-              <button className="btn-ghost surface-action-secondary" onClick={() => setRecurEditTarget(null)}>Cancel</button>
-              <button
-                className="btn-ghost"
-                onClick={() => {
-                  void (async () => {
-                    await fetch("/api/tasks", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ action: "toggle_task", id: recurEditTarget.taskId }),
-                    });
-                    setRecurEditTarget(null);
-                    await refresh();
-                  })();
-                }}
-              >
-                Just this one
-              </button>
-              <button
-                className="btn"
-                onClick={() => {
-                  void (async () => {
-                    await fetch("/api/tasks", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ action: "update_recurring", id: recurEditTarget.taskId, updateAll: true, patch: { completed: !recurEditTarget.task.completed } }),
-                    });
-                    setRecurEditTarget(null);
-                    await refresh();
-                  })();
-                }}
-              >
-                All occurrences
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
     </>
   );
 }

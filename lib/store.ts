@@ -13,6 +13,7 @@ import { commitmentFromSchool, commitmentTasks, commitmentsFromTasks, isCommitme
 import { CALENDARS, calendarGroupOf } from "./calendars";
 import { DEFAULT_CAPACITY, type Capacity } from "./load";
 import { changesPlan, factCategory, factFromAnswer, isStale, pickGrillQuestions, rankQueue, type GrillItem, type GrillStatus } from "./grill-queue";
+import { canvasHomeUrl } from "./canvas-home-url";
 import { decryptFeedUrl, encryptFeedUrl, maskCanvasFeedUrl as maskFeedUrl } from "./canvas-feed-security";
 import type {
   Task,
@@ -536,6 +537,34 @@ export async function updateTask(id: string, patch: Partial<Omit<Task, "id">>): 
     return null;
   }
   return taskFromRow(data as unknown as TaskRow);
+}
+
+/** One set of values written to several of the student's tasks (a whole series
+ *  edited or undone together). Returns how many changed. */
+export async function updateTasksByIds(ids: string[], patch: Partial<Omit<Task, "id">>): Promise<number> {
+  const valid = ids.filter(isUuid);
+  const row = taskPatchToRow(patch);
+  if (valid.length === 0 || Object.keys(row).length === 0) return 0;
+  const { db, userId } = ctx();
+  let changed = 0;
+  for (let i = 0; i < valid.length; i += 200) {
+    const chunk = valid.slice(i, i + 200);
+    const { data, error } = await taskQuery(() => {
+      const kept = withoutMissingColumns(row);
+      if (Object.keys(kept).length === 0) return db.from("tasks").select("id").eq("user_id", userId).in("id", []);
+      return db.from("tasks").update(kept).eq("user_id", userId).in("id", chunk).select("id");
+    });
+    if (error) fail("updateTasksByIds", error);
+    changed += data?.length ?? 0;
+  }
+  return changed;
+}
+
+/** Every task in the same repeating series, this one included. */
+export async function getSeriesTasks(task: Pick<Task, "recurring">): Promise<Task[]> {
+  const parentId = task.recurring?.parentId;
+  if (!parentId) return [];
+  return selectTasks("getSeriesTasks", (q) => q.eq("recurring_parent_id", parentId));
 }
 
 // ─── Recurring task functions ─────────────────────────────────────────────────
@@ -3218,6 +3247,7 @@ async function applyUndo(record: ActionRecord): Promise<void> {
       for (const r of snap.restoredFields ?? []) {
         await updateTask(r.taskId, r.fields as Partial<Omit<Task, "id">>);
       }
+      for (const g of snap.restoredGroups ?? []) await updateTasksByIds(g.ids, g.fields as Partial<Omit<Task, "id">>);
       if (snap.planColor) await updatePlan(snap.planColor.planId, { color: snap.planColor.from });
       break;
     }
@@ -3618,6 +3648,7 @@ export async function getCanvasFeedStatus(): Promise<CanvasFeedStatus | null> {
   if (!feed) return null;
   return {
     maskedUrl: maskCanvasFeedUrl(feed.icsUrl),
+    homeUrl: canvasHomeUrl(feed.icsUrl),
     connectedAt: feed.connectedAt,
     lastSyncedAt: feed.lastSyncedAt,
     lastSyncCount: feed.lastSyncCount,

@@ -17,6 +17,7 @@ import { SampleKnowsContext } from "@/components/settings/WhatTangentKnows";
 import { SAMPLE_KNOWS, denseKnows } from "@/lib/dev/sample-knows";
 import type { Notification } from "@/lib/types";
 import TaskDetail from "@/components/TaskDetail";
+import RecentChanges from "@/components/RecentChanges";
 import DraftDock from "@/components/drafts/DraftDock";
 import PreviewCard from "@/components/PreviewCard";
 import FirstRun from "@/components/FirstRun";
@@ -278,6 +279,7 @@ export default function AppPreview() {
             </SampleKnowsContext.Provider>
           </SampleNotificationsContext.Provider>
           <TaskDetail />
+          <RecentChanges />
           <DraftDock />
         </MotionProvider>
       </MockAppStateProvider>

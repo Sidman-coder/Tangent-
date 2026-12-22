@@ -699,6 +699,49 @@
 }
 .notif-actions:empty { display: none; }
 
+/* Turn on desktop alerts: offered here, not as a popup over the page. */
+.notif-offer {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0 var(--s-3) var(--s-3);
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--elev-2);
+}
+.notif-offer p {
+  margin: 0;
+  color: var(--text-2);
+  font: 450 14px/1.45 var(--font-body);
+}
+.notif-offer > div { display: flex; gap: var(--s-1); }
+
+/* Recent changes (components/RecentChanges.tsx). */
+.changes-sheet .ui-sheet-body { padding: var(--s-3) var(--s-5) var(--s-5); }
+.changes-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+.changes-note {
+  margin: 0;
+  color: var(--text-2);
+  font: 450 14px/1.45 var(--font-body);
+}
+.changes-list {
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.changes-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.changes-list .action-receipt { flex: 1; min-width: 0; }
+
 /* Phone sheet: the same list; Clear all sits above it. */
 .notif-sheet-tools {
   display: flex;
@@ -859,7 +902,9 @@ body:has(.projects-new) .app-fab { display: none; }
 /* Touch targets on phones: 44px for everything you press (Round 4.1).
    Small marks keep their look and get an invisible hit area. */
 @media (max-width: 899px) {
-  .ui-tabs .ui-tab,
+  /* Pill tabs already fill a 44px track (ui.css); forcing 44px inside it pushed
+     the selected pill below its track and cut off the g in "Agenda". */
+  .ui-tabs--underline .ui-tab,
   .cal-bar-nav .ui-button,
   .action-receipt-undo,
   .ag-day-head,

@@ -216,6 +216,8 @@ export interface CanvasFeedConfig {
  *  .ics link itself grants read access to the student's calendar. */
 export interface CanvasFeedStatus {
   maskedUrl: string;
+  /** The school's Canvas home page: host only, never the feed link. */
+  homeUrl?: string | null;
   connectedAt: string;
   lastSyncedAt: string | null;
   lastSyncCount: number;
@@ -269,6 +271,7 @@ export type RestoredTaskFields = {
   kind?: TaskKind | null;
   commitment?: TaskCommitment | null;
   overdueDismissedAt?: string | null;
+  allDay?: boolean;
 };
 
 /** One step that reverses part of an applied ChangeSet. Steps are recorded in
@@ -317,6 +320,8 @@ export type ActionSnapshot = {
   batch?: { changeSetId: string; steps: BatchUndoStep[] };
   /** Prior field values of tasks changed in place (Type selector, Dismiss). */
   restoredFields?: { taskId: string; fields: RestoredTaskFields }[];
+  /** Prior values of a repeating item edited all at once: tasks that held the same values share a group. */
+  restoredGroups?: { ids: string[]; fields: RestoredTaskFields }[];
   /** A project's color before the picker changed it. */
   planColor?: { planId: string; from: string };
 };

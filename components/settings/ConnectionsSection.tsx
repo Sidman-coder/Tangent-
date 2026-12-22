@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import Button from "@/components/ui/Button";
+import OpenCanvasLink from "@/components/OpenCanvasLink";
 import CalendarImport from "@/components/settings/CalendarImport";
 
 export default function ConnectionsSection({
@@ -14,6 +15,7 @@ export default function ConnectionsSection({
   canvasConnected,
   canvasSyncFailed = false,
   canvasItemCount = 0,
+  canvasHomeUrl = null,
   onConnectCanvas,
   onCanvasDisconnected,
 }: {
@@ -22,6 +24,8 @@ export default function ConnectionsSection({
   canvasSyncFailed?: boolean;
   /** Canvas items in the calendar now, for the Disconnect question. */
   canvasItemCount?: number;
+  /** The school's Canvas home page, once connected. */
+  canvasHomeUrl?: string | null;
   onConnectCanvas: () => void;
   onCanvasDisconnected?: () => void;
 }) {
@@ -87,6 +91,7 @@ export default function ConnectionsSection({
             )}
           </div>
           <div className="settings-row-control">
+            {canvasConnected && canvasHomeUrl && !asking && <OpenCanvasLink href={canvasHomeUrl} />}
             {canvasConnected && !asking && (
               <Button
                 size="sm"
@@ -99,7 +104,7 @@ export default function ConnectionsSection({
                 Disconnect
               </Button>
             )}
-            <Button size="sm" variant={canvasConnected && !canvasSyncFailed ? "secondary" : "primary"} onClick={onConnectCanvas} disabled={!canvasLoaded}>
+            <Button size="sm" variant={canvasConnected && !canvasSyncFailed ? "ghost" : "primary"} onClick={onConnectCanvas} disabled={!canvasLoaded}>
               {canvasConnected ? "Reconnect" : "Connect"}
             </Button>
           </div>
