@@ -7,6 +7,7 @@
 import { parseChangeSet, AddTaskOp, type ChangeOp, type ChangeSet, type Intent } from "./changeset";
 import { cleanTitle } from "../quick-add";
 import { CLASSIFY_CONFIDENCE_FLOOR, classifyTaskKind } from "../task-kind";
+import { MAX_DURATION_MIN, MIN_DURATION_MIN } from "../task-span";
 import type { TaskCommitment } from "../types";
 
 /** A task as the plan generator or the single-task command returns it. */
@@ -20,6 +21,8 @@ export type DraftTask = {
   /** Fixed, reminder or flexible, when the caller already knows. */
   commitment?: TaskCommitment;
   startAction?: string;
+  /** How long it runs, when the student gave a range. */
+  durationMin?: number;
   resources?: ReadonlyArray<{ label: string; url: string }>;
   /** A recurring task: `date` is the first one (master fix B1). */
   repeat?: { frequency: "daily" | "weekly" | "monthly" | "yearly"; daysOfWeek?: number[]; endDate?: string };
@@ -57,6 +60,7 @@ export function taskOp(t: DraftTask, link: { plan_ref?: string; plan_id?: string
   op.commitment = draftCommitment(t, link);
   const start = t.startAction?.trim();
   if (start) op.startAction = clip(start, 300);
+  if (t.durationMin && t.durationMin >= MIN_DURATION_MIN && t.durationMin <= MAX_DURATION_MIN) op.durationMin = t.durationMin;
   const resources = (t.resources ?? [])
     .map((r) => ({ label: clip(r.label.trim(), 200), url: r.url.trim() }))
     .filter((r) => r.label && AddTaskOp.safeParse({ op: "add_task", title: "x", date: "2000-01-01", resources: [r] }).success)

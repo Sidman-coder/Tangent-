@@ -57,6 +57,8 @@ export const AddTaskOp = z
     commitment: Commitment.optional(),
     /** The first concrete step, as the plan generator writes it. */
     startAction: z.string().trim().min(1).max(300).optional(),
+    /** How long it runs, when the student gave a range ("4:30 to 6:30"). */
+    durationMin: z.int().min(5).max(1440).optional(),
     resources: z.array(z.strictObject({ label: z.string().trim().min(1).max(200), url: z.url().max(2000) })).max(10).optional(),
     /** An existing plan to add to. */
     plan_id: Id.optional(),

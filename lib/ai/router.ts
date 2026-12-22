@@ -18,6 +18,7 @@
 import { addDaysYMD, getUserToday, resolveRelativeDate, singleRelativeDay, weekRange, currentInstant } from "@/lib/time";
 import { isPlanningRequest } from "@/lib/pipeline/planning-intent";
 import { isDatedExam } from "@/lib/exam-title";
+import { clockMinutes, statedClocks } from "@/lib/clock";
 
 export type FastRoute =
   | { op: "complete"; title: string }
@@ -45,12 +46,13 @@ const SLASH_RE = /\b(\d{1,2})\/(\d{1,2})\b/;
 const MONTH_DAY_RE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/i;
 const RELATIVE_RE = /\b(day after tomorrow|tomorrow|tmrw|tmr|today|tonight|this (?:morning|afternoon|evening)|in \d{1,3} days?|(?:next|this|on|coming)\s+(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/gi;
 
-/** "3pm", "3:30 pm", "15:30", "noon" → "HH:MM". A bare "at 3" is ambiguous → null. */
+/** "3pm", "3:30 pm", "15:30", "4:30" (afternoon, lib/clock.ts), "noon" → "HH:MM".
+ *  A bare "at 3" is ambiguous → null. */
 export function parseTime(text: string): string | null {
   const m = text.match(TIME_RE);
   if (!m) return null;
   if (m[6]) return m[6].toLowerCase() === "noon" ? "12:00" : "00:00";
-  if (m[4]) return `${m[4].padStart(2, "0")}:${m[5]}`;
+  if (m[4]) return statedClocks(text).find((c) => !c.end)?.start ?? `${m[4].padStart(2, "0")}:${m[5]}`;
   let h = Number(m[1]);
   const min = m[2] ? Number(m[2]) : 0;
   if (h < 1 || h > 12 || min > 59) return null;
@@ -271,12 +273,12 @@ export function matchTask<T extends Matchable>(
 // that might be a command, a question, a plan or several things at once
 // returns null and goes through the full pipeline instead.
 
-export type QuickCapture = { title: string; date?: string; time?: string; deadline?: string };
+export type QuickCapture = { title: string; date?: string; time?: string; /** Set when they gave a range ("4:30 to 6:30"). */ durationMin?: number; deadline?: string };
 
 const NOT_A_TODO =
   /^(?:what|when|where|why|how|who|which|is|are|do|does|did|can|could|should|show|list|find|tell|summari[sz]e|delete|remove|cancel|clear|wipe|move|reschedule|push|shift|mark|check off|uncheck|reopen|complete|finish(?:ed)?|done|undo|plan|make (?:me )?a plan|create a plan|help me|give me)\b/i;
 const MULTI_OR_PLAN =
-  /\b(plan|schedule for|every|each|daily|weekly|monthly|recurring|routine|and then|calendar|week of|for the next)\b|[,;]|\n/i;
+  /\b(plan|schedule for|every|each|daily|weekly|monthly|recurring|routine|and then|calendar|week of|for the next|(?:mon|tues|wednes|thurs|fri|satur|sun)days|weekdays|weekends)\b|[,;]|\n/i;
 const CAPTURE_LEAD =
   /^(?:please\s+)?(?:add|schedule|put|create|book|remind me to|remember to|i need to|i have to|i gotta|i should|need to|have to|gotta|don'?t forget to|todo:?|to do:?)\s+/i;
 const DUE_CLAUSE = /\s+(?:due|by|before)\s+(.+)$/i;
@@ -335,9 +337,14 @@ export function quickCapture(text: string, tz: string, at: Date = currentInstant
     }
   }
 
-  const timeHits = (body.match(new RegExp(TIME_RE.source, "gi")) ?? []).length;
-  if (timeHits > 1) return null;
-  const time = timeHits === 1 ? parseTime(body) ?? undefined : undefined;
+  // One time, or one range ("robotics 4:30 to 6:30"), read by lib/clock.ts.
+  const clocks = statedClocks(body);
+  if (clocks.length > 1) return null;
+  const clock = clocks[0];
+  if (clock) body = `${body.slice(0, clock.index)} ${body.slice(clock.index + clock.length)}`.replace(/\s+/g, " ").trim();
+  if (new RegExp(TIME_RE.source, "i").test(body)) return null;
+  const time = clock?.start;
+  const durationMin = clockMinutes(clock ?? null) ?? undefined;
   const dayHits =
     (body.match(RELATIVE_RE) ?? []).length + [ISO_RE, SLASH_RE, MONTH_DAY_RE].filter((re) => re.test(body)).length;
   if (dayHits > 1) return null;
@@ -352,7 +359,7 @@ export function quickCapture(text: string, tz: string, at: Date = currentInstant
   if (date && !time && !deadline && PREP_FOR_EXAM.test(title)) {
     return { title: title.charAt(0).toUpperCase() + title.slice(1), deadline: date };
   }
-  return { title: title.charAt(0).toUpperCase() + title.slice(1), date, time, deadline };
+  return { title: title.charAt(0).toUpperCase() + title.slice(1), date, time, ...(durationMin ? { durationMin } : {}), deadline };
 }
 
 /** Getting ready for an exam: "study for chem test", "review for the AP Bio

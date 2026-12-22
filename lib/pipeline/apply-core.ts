@@ -58,6 +58,7 @@ function newTask(op: AddTaskOp): Omit<Task, "id" | "planId"> {
   if (op.calendarId !== undefined) t.calendarId = op.calendarId;
   if (op.notes !== undefined) t.notes = op.notes;
   if (op.startAction !== undefined) t.startAction = op.startAction;
+  if (op.durationMin !== undefined) t.durationMin = op.durationMin;
   if (op.resources !== undefined) t.resources = op.resources;
   return t;
 }
