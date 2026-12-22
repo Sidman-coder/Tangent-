@@ -12,8 +12,14 @@
 - Product, strategy, hardware, marketing, funding, or presentation work: read `docs/tangent/PROJECT.md` first.
 - Terminology or domain-model work: also read `CONTEXT.md`.
 - Competitor, market, grant, trend, pricing, legal, or other time-sensitive work: also read `docs/tangent/RESEARCH-LEDGER.md` and verify the current facts.
-- Material decisions: read and follow `docs/tangent/COUNCIL.md` before recommending commitment.
 - Routine implementation and easily reversible choices: work directly without a Council Review.
+
+## Checks
+
+- `npm run lint`, `npm run typecheck`, `npm test` (seconds, no keys needed) and `npm run build`.
+- Typecheck errors inside `.next/types` for pages that no longer exist are stale output; run the build, then typecheck again.
+- `npm run eval:*` calls paid models. Get a yes before running one.
+- Dev and Preview share the production Supabase project, so local writes with real keys touch real student data. SQL migrations are run by hand.
 
 ## Product guardrails
 
@@ -31,7 +37,7 @@
 
 ## Council trigger
 
-Use a Council Review for decisions that materially affect target users, positioning, product scope, roadmap order, architecture, hardware, privacy, integrations, funding strategy, business model, external reputation, or a costly commitment. Use it whenever the user explicitly requests the Council. Preserve independent reasoning and meaningful dissent.
+Run a Council Review (`docs/tangent/COUNCIL.md`) when the user asks for one or a decision would be costly or hard to reverse: target users, positioning, scope, architecture, hardware, privacy, funding or business model.
 
 ## Resource Preparation exemption
 
@@ -46,7 +52,5 @@ Use a Council Review for decisions that materially affect target users, position
 
 ## Workspace safety
 
-- Preserve unrelated and pre-existing changes.
-- Inspect current code before describing implementation state or editing it.
 - Keep credentials, access tokens, private student data, and private calendar or school data out of documentation.
 - Research and advice are read-only by default. Modify code, files, external systems, or messages only when the user requests that action.
