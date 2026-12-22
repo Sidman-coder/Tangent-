@@ -19,6 +19,7 @@ export const PILOT_EVENTS = [
   "step_check_in",
   "round_reviewed",
   "fresh_start",
+  "lighten_week",
   "auto_replan",
   "grill_answered",
   "grill_skipped",

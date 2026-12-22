@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { splitStep } from "@/lib/ai/split";
 import { isMovable } from "@/lib/load";
+import { planLighten } from "@/lib/big-week";
 import { isDueOnly } from "@/lib/dates";
 import { studentCapacity, studentNow } from "@/lib/spacing";
 import {
@@ -85,9 +86,18 @@ export const POST = withUser(async (request: Request) => {
 
   if (action === "fresh_start") {
     const moves = planFreshStart(tasks, ctx);
-    const actionId = await applyMoves(moves, `Fresh start: moved ${plural(moves.length)}`);
+    const actionId = await applyMoves(moves, `Found new times for ${plural(moves.length)}`);
     trackEvent("fresh_start", { count: moves.length });
     return NextResponse.json({ ok: true, moved: moves.length, actionId });
+  }
+
+  // Big week: move what isn't for the exams and due dates past the last one.
+  if (action === "lighten") {
+    const plan = planLighten(tasks, ctx);
+    const moves = plan?.moves ?? [];
+    const actionId = await applyMoves(moves, `Cleared a big week: moved ${plural(moves.length)}`);
+    trackEvent("lighten_week", { count: moves.length });
+    return NextResponse.json({ ok: true, moved: moves.length, actionId, until: plan?.until ?? null });
   }
 
   const task: Task | undefined = tasks.find((t) => t.id === taskId);

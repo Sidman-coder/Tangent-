@@ -351,6 +351,7 @@ export const POST = withUser(async (req: Request) => {
           notes: body.notes?.trim() || undefined,
           ...(addPlanId ? { planId: addPlanId } : {}),
           ...(addCommitment ? { commitment: addCommitment } : {}),
+          ...(body.durationMin ? { durationMin: body.durationMin } : {}),
         },
         {
           frequency: freq,

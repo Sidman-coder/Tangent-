@@ -210,7 +210,7 @@ export function groupTodayTasks(tasks: Task[], now: Date, tz: string, plans: rea
       if (block) block.tasks.push(task);
       else blocks.push({ ...b, tasks: [task] });
     }
-    parts.push({ part: id, tasks: blocks.flatMap((b) => b.tasks), blocks, open: inPart.filter((t) => !t.completed).length });
+    parts.push({ part: id, tasks: inPart, blocks, open: inPart.filter((t) => !t.completed).length });
   }
 
   const openToday = onDay.filter((t) => !t.completed);

@@ -112,7 +112,7 @@ export function planDeadlineCap(tasks: readonly Task[], planId: string, from: st
  *  a project gets at most one moved step a day, and a later step is pushed
  *  only when a moved one lands on or past it. A step never moves past its
  *  project's deadline (planDeadlineCap); with no room before it, it stays. */
-function rebuild(
+export function rebuild(
   tasks: Task[],
   chosen: (t: Task) => boolean,
   floor: string,

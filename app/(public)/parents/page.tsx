@@ -19,7 +19,7 @@ export default function ParentsPage() {
       <h2>Tangent helps your teen follow through</h2>
       <p>
         Teens have a lot going on: classes, tests, practice, clubs, jobs. Tangent turns what they need to do (&ldquo;chem final Dec 12&rdquo;, &ldquo;start a robotics
-        club&rdquo;) into small, realistic steps on their calendar, planned around their real schedule. Then it checks in until the work is done.
+        club&rdquo;) into small, realistic steps on their calendar, planned around their real schedule. Then it checks in until the work is done, and when a step gets missed it helps them find a new time instead of letting it drop.
       </p>
 
       <h2>What Tangent does</h2>
@@ -49,7 +49,7 @@ export default function ParentsPage() {
       </ul>
 
       <h2>Cost</h2>
-      <p>Free during the invite-only pilot.</p>
+      <p>Free during the invite-only pilot, and we don&apos;t ask for a card.</p>
 
       <h2>Questions or deletion requests</h2>
       <p>

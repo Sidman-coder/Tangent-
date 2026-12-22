@@ -17,8 +17,9 @@ export const GET = withUser(async (req: Request) => {
     ids !== null
       ? await getActionsByIds(ids.split(",").map((s) => s.trim()).filter((s) => UUID.test(s)))
       : await getRecentActions(Number(params.get("limit")) || 20);
-  // Snapshots hold copies of task data the client never needs.
-  return NextResponse.json({ ok: true, actions: actions.map(({ snapshot: _snapshot, ...rest }) => rest) });
+  // Snapshots hold copies of task data the client never needs, only how many
+  // steps one gave a new time (Your week on Home).
+  return NextResponse.json({ ok: true, actions: actions.map(({ snapshot, ...rest }) => ({ ...rest, moved: snapshot?.rescheduledMany?.length ?? 0 })) });
 });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

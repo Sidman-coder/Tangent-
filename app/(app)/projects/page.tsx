@@ -120,17 +120,9 @@ export default function ProjectsPage() {
     <div className="projects-page">
       <PageHeader
         title="Projects"
-        description="Bigger goals, broken into steps Tangent spaces out on your calendar."
+        description="Bigger things, broken into steps on your calendar."
         actions={
           <>
-            <Button
-              variant="secondary"
-              className="projects-new-tangent"
-              icon={<Route size={16} strokeWidth={1.75} aria-hidden="true" />}
-              onClick={() => startTangent(null)}
-            >
-              New Tangent
-            </Button>
             {!showComposer && (
               <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => setComposing(true)}>
                 New project
@@ -199,7 +191,13 @@ export default function ProjectsPage() {
           {/* If the list can't load, the section stays out rather than claim there are none. */}
           {paths !== null && !tangentsError && (
             <section id="projects-tangents" className="projects-section tangents-light" aria-labelledby="projects-tangents-heading">
-              <h2 id="projects-tangents-heading">Tangents</h2>
+              <div className="projects-section-head">
+                <h2 id="projects-tangents-heading">Tangents</h2>
+                <Button variant="ghost" size="sm" className="projects-new-tangent" icon={<Route size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={() => startTangent(null)}>
+                  New Tangent
+                </Button>
+              </div>
+              <p className="projects-section-note">Goals a year or more out. Projects branch off them.</p>
               {paths.length > 0 ? (
                 <TangentCards paths={paths} />
               ) : (

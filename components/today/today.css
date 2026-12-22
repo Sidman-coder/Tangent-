@@ -99,7 +99,7 @@
 .today-views { justify-self: start; max-width: 100%; }
 
 /* ─── Sections ────────────────────────────────────────────────────────── */
-.today-sections { display: grid; gap: 24px; }
+.today-sections { display: grid; gap: 16px; }
 .today-section { display: grid; gap: 8px; min-width: 0; scroll-margin-top: 16px; outline: none; }
 .today-section-head {
   display: flex;
@@ -256,19 +256,11 @@
 }
 .today-receipt button:hover { background: var(--accent-soft); }
 
-/* R3 3.2: Past due bar, time groups, project blocks, Now line */
-.today-section-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
-.today-fresh:has(.today-step-split) { flex-basis: 100%; }
-/* B18: a grid item; without min-width 0 a long title's nowrap header widened
-   the whole day past the phone's edge instead of ellipsizing. */
-.today-block { min-width: 0; }
-.today-block + .today-block { margin-top: var(--s-2); }
+/* The Now line, between what has passed and what is next. */
 .today-now { position: relative; display: flex; align-items: center; gap: var(--s-2); margin: var(--s-1) 0; color: var(--red); font-size: 12px; font-variant-numeric: tabular-nums; }
 .today-now::after { content: ""; flex: 1; height: 1px; background: var(--red); order: 1; }
 .today-now-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); flex: none; }
 .today-now-time { order: 2; }
-.today-section-bar .today-fresh { margin-top: 0; padding-top: 0; border-top: 0; }
-.today-section-bar.is-fresh-only { justify-content: flex-end; }
 
 /* Round 4 §3.4: the check-in after Done and the why behind Not today. Sits
    above the receipt, one tap, always skippable. */
@@ -321,68 +313,6 @@
 .step-follow-failed { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0; font-size: 13px; line-height: 1.4; color: var(--red); }
 .step-follow-failed svg { flex: none; margin-top: 1px; }
 
-/* Round 4 §5.1: the day on a timeline rail. A thin line runs down the left
-   with a marker and start time per part; a faint full-width divider separates
-   the parts. Empty parts stay as one faint row so the day's shape is always
-   the same; the part the clock is in gets a filled marker and the Now line. */
-.today-timeline {
-  --rail-gutter: 56px;
-  --rail-x: 44px;
-  position: relative;
-  display: grid;
-  padding-left: var(--rail-gutter);
-}
-.today-timeline::before {
-  content: "";
-  position: absolute;
-  top: 26px;
-  bottom: 26px;
-  left: var(--rail-x);
-  width: 1px;
-  background: var(--line);
-}
-.today-timeline .today-part {
-  position: relative;
-  gap: 4px;
-  padding-block: 4px 12px;
-}
-.today-timeline .today-part.is-empty { padding-bottom: 4px; }
-.today-timeline .today-part + .today-part::before,
-.today-timeline .today-after-first + .today-part::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: calc(-1 * var(--rail-gutter));
-  height: 1px;
-  background: color-mix(in srgb, var(--line) 70%, transparent);
-}
-.today-rail-mark {
-  position: absolute;
-  top: 26px;
-  left: calc(var(--rail-x) - var(--rail-gutter) - 4px);
-  width: 9px;
-  height: 9px;
-  box-sizing: border-box;
-  border: 1.5px solid var(--text-3);
-  border-radius: 50%;
-  background: var(--bg, var(--surface));
-  transform: translateY(-50%);
-}
-.today-part.is-current .today-rail-mark { border-color: var(--red); background: var(--red); }
-.today-part.is-empty:not(.is-current) .today-rail-mark { border-color: var(--line); }
-.today-rail-time {
-  position: absolute;
-  top: 50%;
-  right: 16px;
-  color: var(--text-3);
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  white-space: nowrap;
-  transform: translateY(-50%);
-}
 .today-calm {
   display: flex;
   flex-wrap: wrap;
@@ -404,28 +334,6 @@
   border-radius: var(--r-md);
 }
 .today-calm-action:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-/* The Now line starts on the rail: its dot sits on the line. */
-.today-timeline .today-now { margin-left: calc(var(--rail-x) - var(--rail-gutter) - 3px); }
-.today-timeline .today-now-dot { width: 7px; height: 7px; }
-
-@media (max-width: 767px) {
-  .today-timeline { --rail-gutter: 24px; --rail-x: 6px; }
-  .today-rail-time { display: none; }
-  .today-part.is-empty .ui-group-header-range { display: none; }
-}
-
-.today-next {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--s-1) var(--s-3);
-  margin: var(--s-2) 0;
-  font-size: 1rem;
-}
-.today-next-label { color: var(--text-2); font-size: 0.875rem; font-weight: 500; }
-.today-next-what { color: var(--text); font-weight: 600; }
-.today-next-when { color: var(--text-2); }
-
 /* ─── Next up (overnight 2, N06) ─────────────────────────────────────── */
 /* One card, the day's focal point when nothing is left today: a 3px project
    stripe, the title on up to two lines, when, one line of why. */
@@ -457,4 +365,108 @@
 .today-nextup-when { margin: 0; color: var(--text-2); font-size: 14px; font-variant-numeric: tabular-nums; }
 .today-nextup-why { margin: 0; color: var(--text-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .today-nextup-actions { display: flex; gap: 4px; justify-content: flex-end; }
-.today-after-first { padding-block: 4px 8px; }
+
+/* ─── Home's focus cards (Dec 2026) ───────────────────────────────────── */
+/* One surface, one heading, one action each: the big week, the welcome. */
+.home-focus {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.home-focus h2,
+.home-slipped h2,
+.home-week h2 {
+  margin: 0;
+  color: var(--text);
+  font: 600 16px/1.35 var(--font-body);
+  text-wrap: balance;
+}
+.home-focus p,
+.home-slipped p,
+.home-week p {
+  margin: 0;
+  color: var(--text-2);
+  font: 450 14px/1.45 var(--font-body);
+  text-wrap: pretty;
+}
+.home-focus-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.home-focus-head .ui-icon-button { margin: -8px -10px -8px 0; }
+.home-focus-list { margin: 0; padding: 0; list-style: none; }
+.home-focus-list li + li { border-top: 1px solid var(--line); }
+.home-focus-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 450 15px/1.35 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.home-focus-list button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-focus-list .is-exam { font-weight: 600; }
+.home-focus-list time { flex: none; color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.home-focus-more,
+.home-week-foot button {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font: 550 14px/1.3 var(--font-body);
+  cursor: pointer;
+}
+.home-focus-foot,
+.home-welcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+}
+.home-focus-foot { padding-top: var(--s-3); border-top: 1px solid var(--line); }
+.home-focus-foot p { flex: 1 1 240px; min-width: 0; }
+.home-welcome > div:first-child { display: grid; flex: 1 1 240px; gap: 2px; min-width: 0; }
+.home-welcome-actions,
+.home-slipped-actions { display: flex; align-items: center; gap: var(--s-1); margin-left: auto; }
+
+.home-slipped {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4) var(--s-3) var(--s-5);
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+  outline: none;
+  scroll-margin-top: 16px;
+}
+.home-slipped-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.home-slipped-bar > svg { flex: none; color: var(--accent-text); }
+.home-slipped-copy { flex: 1 1 200px; min-width: 0; }
+.home-slipped .ui-button--soft { background: var(--surface); }
+
+.home-week { display: grid; gap: var(--s-2); padding-block: var(--s-4); border-block: 1px solid var(--line); }
+.home-week-head,
+.home-week-foot { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
+.home-week-foot { align-items: center; }
+.home-week-foot button { flex: none; }
+.home-week-head p { font-variant-numeric: tabular-nums; }
+.home-week-head strong { color: var(--text); font-weight: 600; }
+.home-week-bar { height: 6px; overflow: hidden; border-radius: var(--r-pill); background: var(--elev-2); }
+.home-week-bar span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width var(--dur) var(--ease); }
+
+@media (max-width: 479px) {
+  .home-focus { padding: var(--s-4); }
+  .home-slipped { padding: var(--s-3) var(--s-4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-week-bar span { transition: none; }
+}

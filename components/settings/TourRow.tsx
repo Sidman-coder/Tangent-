@@ -15,7 +15,7 @@ export default function TourRow() {
     } catch {}
   }, []);
   return (
-    <SettingRow label="Take the tour" help="A two-minute walk through adding, the calendar, projects and Ask Tangent.">
+    <SettingRow label="Take the tour" help="Five quick stops: adding, today, your calendar, Canvas, and what happens when a plan slips.">
       <Button size="sm" variant={toured ? "secondary" : "primary"} onClick={() => window.dispatchEvent(new Event(TOUR_EVENT))}>
         {toured ? "Take it again" : "Start tour"}
       </Button>

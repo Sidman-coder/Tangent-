@@ -8,10 +8,24 @@ import { useRouter } from "next/navigation";
 import { Repeat, ListPlus } from "lucide-react";
 import { putAsk } from "@/lib/ask-handoff";
 import type { TaskCommitment } from "@/lib/types";
-import { addDays, formatDuration } from "@/lib/task-span";
+import { toMinutes } from "@/lib/schedule-slots";
+import { shiftedEnd } from "@/lib/task-edit";
+import { addDays, MIN_DURATION_MIN } from "@/lib/task-span";
 
-/** Round 5A 4.3: "How long" choices; "" is the calendar's default block. */
-const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240];
+/** Minutes from start to end, or null with no end. An evening start with an
+ *  early-morning end runs past midnight ("11 PM to 1 AM"). */
+function lengthOf(start: string, end: string): number | null {
+  const [a, b] = [toMinutes(start), toMinutes(end)];
+  if (a === null || b === null) return null;
+  return b <= a && a >= 18 * 60 && b <= 6 * 60 ? b + 24 * 60 - a : b - a;
+}
+
+/** The next half hour, so a new task doesn't land this morning. */
+function nextHalfHour(): string {
+  const now = new Date();
+  const min = Math.min(Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 30) * 30, 23 * 60 + 30);
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+}
 
 type Frequency = "daily" | "weekly" | "monthly" | "yearly";
 
@@ -76,12 +90,13 @@ export default function AddTaskModal({ initialDate, initialTime, initialCalendar
   const plans = state?.plans ?? [];
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(() => initialDate ?? getUserToday(tz));
-  const [time, setTime] = useState(initialTime ?? "09:00");
+  const [time, setTime] = useState(() => initialTime ?? ((initialDate ?? getUserToday(tz)) === getUserToday(tz) ? nextHalfHour() : "16:00"));
   const [notes, setNotes] = useState("");
   // Round 5A 4.3: a single date, or a range that shows on every day it covers.
   const [spanMode, setSpanMode] = useState<"single" | "range">("single");
   const [rangeEnd, setRangeEnd] = useState("");
-  const [durationMin, setDurationMin] = useState("");
+  /** "HH:MM", or "" for no set end. */
+  const [endTime, setEndTime] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -98,7 +113,7 @@ export default function AddTaskModal({ initialDate, initialTime, initialCalendar
   const [recurringEnabled, setRecurringEnabled] = useState(false);
   const [frequency, setFrequency] = useState<Frequency>("weekly");
   const [daysOfWeek, setDaysOfWeek] = useState<number[]>([]);
-  const [endDate, setEndDate] = useState(() => `${getUserToday(tz).slice(0, 4)}-12-31`);
+  const [endDate, setEndDate] = useState(() => addDays(initialDate ?? getUserToday(tz), 16 * 7));
 
   // A step in a project is usually a goal step, a Personal task a must-do,
   // until the student picks a type themself.
@@ -136,8 +151,14 @@ export default function AddTaskModal({ initialDate, initialTime, initialCalendar
     return "";
   };
 
+  const length = lengthOf(time, endTime);
+
   const handleSubmit = async () => {
     if (!title.trim()) return;
+    if (length !== null && length < MIN_DURATION_MIN) {
+      setError(length <= 0 ? "It ends before it starts. Pick a later end." : `Make it at least ${MIN_DURATION_MIN} minutes.`);
+      return;
+    }
     if (projectId === NEW_PROJECT && !newProject.trim()) {
       setError("Name the new project, or pick Personal.");
       return;
@@ -189,6 +210,7 @@ export default function AddTaskModal({ initialDate, initialTime, initialCalendar
             notes: notes.trim() || undefined,
             planId,
             commitment: type,
+            durationMin: length ?? undefined,
           }),
         });
         const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; count?: number } | null;
@@ -218,7 +240,7 @@ export default function AddTaskModal({ initialDate, initialTime, initialCalendar
             notes: notes.trim() || undefined,
             planId,
             commitment: type,
-            durationMin: durationMin ? Number(durationMin) : undefined,
+            durationMin: length ?? undefined,
             rangeEnd: end || undefined,
           }),
         });
@@ -331,11 +353,124 @@ export default function AddTaskModal({ initialDate, initialTime, initialCalendar
           </div>
 
           <div className="field">
-            <label htmlFor="add-task-time">Time</label>
-            <input id="add-task-time" name="time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            <label htmlFor="add-task-time">Starts</label>
+            <input
+              id="add-task-time"
+              name="time"
+              type="time"
+              value={time}
+              onChange={(e) => {
+                if (endTime) setEndTime(shiftedEnd(time, endTime, e.target.value) ?? "");
+                setTime(e.target.value);
+              }}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="add-task-end-time">Ends (optional)</label>
+            <input id="add-task-end-time" name="end-time" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
           </div>
         </div>
 
+        <div className="field">
+          <label htmlFor="add-task-project">Project</label>
+          <select id="add-task-project" name="project" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+            <option value="">Personal</option>
+            {plans.map((p) => (
+              <option key={p.id} value={p.id}>{p.title}</option>
+            ))}
+            <option value={NEW_PROJECT}>+ New project…</option>
+          </select>
+          {projectId === NEW_PROJECT && (
+            <input
+              className="add-task-new-project"
+              name="new-project"
+              autoFocus
+              placeholder="Name the project"
+              aria-label="New project name"
+              maxLength={120}
+              value={newProject}
+              onChange={(e) => setNewProject(e.target.value)}
+            />
+          )}
+        </div>
+
+        {/* Recurring toggle */}
+        <div className="recurring-toggle-row">
+          <label className="recurring-toggle-label">
+            <span>Repeats</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={recurringEnabled}
+              className={`toggle-switch${recurringEnabled ? " on" : ""}`}
+              onClick={() => {
+                // Weekly starts on the day already picked.
+                if (!recurringEnabled && daysOfWeek.length === 0 && date) setDaysOfWeek([new Date(`${date}T12:00:00`).getDay()]);
+                setRecurringEnabled((v) => !v);
+              }}
+            >
+              <span className="toggle-knob" />
+            </button>
+          </label>
+        </div>
+
+        {recurringEnabled && (
+          <div className="recurring-section">
+            <div className="field">
+              <label htmlFor="add-task-frequency">How often</label>
+              <select id="add-task-frequency" name="frequency" value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </div>
+
+            {frequency === "weekly" && (
+              <div className="field">
+                <label id="add-task-dow">Days of the week</label>
+                <div className="dow-checkboxes" role="group" aria-labelledby="add-task-dow">
+                  {DOW_LABELS.map((label, i) => (
+                    <label key={i} className={`dow-chip${daysOfWeek.includes(i) ? " selected" : ""}`}>
+                      <input
+                        name="days-of-week"
+                        type="checkbox"
+                        checked={daysOfWeek.includes(i)}
+                        onChange={() => toggleDow(i)}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="field">
+              <label htmlFor="add-task-until">Repeat until</label>
+              <input
+                id="add-task-until"
+                name="until"
+                type="date"
+                value={endDate}
+                min={date}
+                onChange={(e) => setEndDate(e.target.value)}
+              />
+            </div>
+
+            <div className="recurring-preview">
+              <span className="recurring-icon"><Repeat size={16} strokeWidth={1.75} /></span>
+              {occurrenceCount > 0
+                ? `${freqLabel(frequency)}: adds ${occurrenceCount} task${occurrenceCount !== 1 ? "s" : ""}`
+                : frequency === "weekly" && daysOfWeek.length === 0
+                  ? "Select at least one day"
+                  : "No days fit before that end date"}
+            </div>
+          </div>
+        )}
+
+        <details className="add-task-more">
+          <summary>More options</summary>
         {/* Round 5A 4.3: one date, or a range (not for repeating tasks). */}
         {!recurringEnabled && (
           <fieldset className="field add-task-type add-task-span">
@@ -365,9 +500,7 @@ export default function AddTaskModal({ initialDate, initialTime, initialCalendar
           </fieldset>
         )}
 
-        {!recurringEnabled && (
-          <div className="add-task-when">
-            {spanMode === "range" && (
+        {!recurringEnabled && spanMode === "range" && (
               <div className="field">
                 <label htmlFor="add-task-end">Until</label>
                 <input
@@ -379,41 +512,7 @@ export default function AddTaskModal({ initialDate, initialTime, initialCalendar
                   onChange={(e) => setRangeEnd(e.target.value)}
                 />
               </div>
-            )}
-            <div className="field">
-              <label htmlFor="add-task-duration">{spanMode === "range" ? "How long each day" : "How long"}</label>
-              <select id="add-task-duration" name="duration" value={durationMin} onChange={(e) => setDurationMin(e.target.value)}>
-                <option value="">Not set</option>
-                {DURATIONS.map((d) => (
-                  <option key={d} value={String(d)}>{formatDuration(d)}</option>
-                ))}
-              </select>
-            </div>
-          </div>
         )}
-
-        <div className="field">
-          <label htmlFor="add-task-project">Project</label>
-          <select id="add-task-project" name="project" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-            <option value="">Personal</option>
-            {plans.map((p) => (
-              <option key={p.id} value={p.id}>{p.title}</option>
-            ))}
-            <option value={NEW_PROJECT}>+ New project…</option>
-          </select>
-          {projectId === NEW_PROJECT && (
-            <input
-              className="add-task-new-project"
-              name="new-project"
-              autoFocus
-              placeholder="Name the project"
-              aria-label="New project name"
-              maxLength={120}
-              value={newProject}
-              onChange={(e) => setNewProject(e.target.value)}
-            />
-          )}
-        </div>
 
         <fieldset className="field add-task-type">
           <legend>Type</legend>
@@ -448,77 +547,7 @@ export default function AddTaskModal({ initialDate, initialTime, initialCalendar
             style={{ resize: "vertical", minHeight: "3.5rem" }}
           />
         </div>
-
-        {/* Recurring toggle */}
-        <div className="recurring-toggle-row">
-          <label className="recurring-toggle-label">
-            <span>Recurring task</span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={recurringEnabled}
-              className={`toggle-switch${recurringEnabled ? " on" : ""}`}
-              onClick={() => setRecurringEnabled((v) => !v)}
-            >
-              <span className="toggle-knob" />
-            </button>
-          </label>
-        </div>
-
-        {recurringEnabled && (
-          <div className="recurring-section">
-            <div className="field">
-              <label htmlFor="add-task-frequency">Frequency</label>
-              <select id="add-task-frequency" name="frequency" value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}>
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
-            </div>
-
-            {frequency === "weekly" && (
-              <div className="field">
-                <label id="add-task-dow">Days of the week</label>
-                <div className="dow-checkboxes" role="group" aria-labelledby="add-task-dow">
-                  {DOW_LABELS.map((label, i) => (
-                    <label key={i} className={`dow-chip${daysOfWeek.includes(i) ? " selected" : ""}`}>
-                      <input
-                        name="days-of-week"
-                        type="checkbox"
-                        checked={daysOfWeek.includes(i)}
-                        onChange={() => toggleDow(i)}
-                        style={{ display: "none" }}
-                      />
-                      {label}
-                    </label>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="field">
-              <label htmlFor="add-task-until">Repeat until</label>
-              <input
-                id="add-task-until"
-                name="until"
-                type="date"
-                value={endDate}
-                min={date}
-                onChange={(e) => setEndDate(e.target.value)}
-              />
-            </div>
-
-            <div className="recurring-preview">
-              <span className="recurring-icon"><Repeat size={16} strokeWidth={1.75} /></span>
-              {occurrenceCount > 0
-                ? `${freqLabel(frequency)} — will create ${occurrenceCount} task${occurrenceCount !== 1 ? "s" : ""}`
-                : frequency === "weekly" && daysOfWeek.length === 0
-                  ? "Select at least one day"
-                  : "No occurrences in range"}
-            </div>
-          </div>
-        )}
+        </details>
 
         {error && (
           <div className="form-error" role="alert">

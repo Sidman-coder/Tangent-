@@ -814,34 +814,48 @@ select option {
 
 /* ── Day-of-week chip grid ───────────────────────────────────────────────────── */
 .dow-checkboxes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-top: 0.25rem;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
 }
-.dow-chip {
-  display: inline-flex;
+/* .modal .field label styles form labels; these are buttons. */
+.modal .field .dow-chip {
+  position: relative;
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 34px;
-  border-radius: var(--r-sm);
+  height: 40px;
+  margin: 0;
   border: 1px solid var(--line);
-  background: var(--bg-elevated);
-  color: var(--muted);
-  font-size: 0.78rem;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
   user-select: none;
 }
-.dow-chip.selected {
+.modal .field .dow-chip.selected {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
 }
-.dow-chip:hover:not(.selected) {
-  border-color: rgb(from var(--accent-hover) r g b / 0.45);
-  color: var(--text);
+.modal .field .dow-chip input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.modal .field .dow-chip:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .modal .field .dow-chip { height: 44px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .modal .field .dow-chip:hover:not(.selected) { border-color: var(--line-strong); color: var(--text); }
 }
 
 /* ── Occurrence preview ──────────────────────────────────────────────────────── */
@@ -2382,37 +2396,6 @@ textarea:focus {
 }
 
 /* ── Recent activity ─────────────────────────────────────────────────────── */
-
-.today-recent {
-  margin-top: 28px;
-  border-top: 1px solid var(--line);
-}
-
-.today-recent > summary {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  width: fit-content;
-  padding: 14px 0;
-  color: var(--text-2);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.today-recent > summary:hover {
-  color: var(--text);
-}
-
-.today-recent > summary span {
-  color: var(--text-3);
-}
-
-.today-recent-list {
-  display: grid;
-  gap: 8px;
-  padding-bottom: 10px;
-}
 
 /* ── Loading ─────────────────────────────────────────────────────────────── */
 
@@ -4346,7 +4329,6 @@ h1, h2, h3, h4, h5, h6 {
 /* The last floating surfaces that were solid: the tour card,
    Grill me and the task Help chat. Same thick glass as Tell Tangent and the
    bell. Scoped through body so their own stylesheets can't win on load order. */
-body .tour-card,
 body .gtk-sheet {
   background: var(--glass-thick);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -4358,7 +4340,6 @@ body .gtk-sheet {
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  body .tour-card,
   body .gtk-sheet {
     background: var(--surface);
     -webkit-backdrop-filter: none;
@@ -4749,6 +4730,32 @@ body .gtk-sheet {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
+.add-task-when > .field:first-child { grid-column: 1 / -1; }
+.add-task-more > summary {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  color: var(--accent-text);
+  font: 550 14px/1.3 var(--font-body);
+  cursor: pointer;
+}
+.add-task-more[open] { display: grid; gap: 12px; }
+.add-task-more > summary::marker,
+.project-settings > summary::marker { content: ""; }
+.add-task-more > summary::before,
+.project-settings > summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.add-task-more[open] > summary::before,
+.project-settings[open] > summary::before { transform: rotate(45deg); }
 .add-task-new-project {
   margin-top: 8px;
 }
@@ -4838,9 +4845,6 @@ body .gtk-sheet {
   color: var(--text-2);
   font-size: 0.86rem;
   cursor: pointer;
-}
-@media (max-width: 480px) {
-  .add-task-when { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   .add-task-type-option { transition: none; }

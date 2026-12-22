@@ -35,6 +35,8 @@ type Props = TodayRowActions & {
   timezone: string;
   busy?: boolean;
   hasQuestions?: boolean;
+  /** The project shown under the title, when it isn't the task's own plan. */
+  projectName?: string;
   /** Open the split preview now ("Too big" in the why-not prompt). */
   askSplit?: boolean;
   onSplitAsked?: () => void;
@@ -46,7 +48,7 @@ type Split =
   | { state: "failed" }
   | { state: "ready"; pieces: SmallerStep[]; saving: boolean };
 
-export default function TodayRow({ task, plans, now, today, timezone, busy, hasQuestions, askSplit, onSplitAsked, onDone, onUndone, onNotToday, onSplit, onDismiss }: Props) {
+export default function TodayRow({ task, plans, now, today, timezone, busy, hasQuestions, projectName, askSplit, onSplitAsked, onDone, onUndone, onNotToday, onSplit, onDismiss }: Props) {
   const [split, setSplit] = useState<Split>({ state: "closed" });
   const [moreOpen, setMoreOpen] = useState(false);
   const overdue = overdueStyle(task, now, timezone);
@@ -55,9 +57,8 @@ export default function TodayRow({ task, plans, now, today, timezone, busy, hasQ
   const busyBlock = isBusyBlock(task);
   const earlier = task.date < today;
   const done = task.completed;
-  // Today's rows sit under their project header; elsewhere the project goes on a subline.
   const planTitle = task.planId ? plans.find((p) => p.id === task.planId)?.title ?? null : null;
-  const project = task.date !== today ? planTitle : null;
+  const project = projectName ?? planTitle;
 
   const preview = async () => {
     setMoreOpen(false);

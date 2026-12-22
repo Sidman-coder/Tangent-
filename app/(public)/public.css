@@ -177,6 +177,17 @@
   font-weight: 700;
 }
 
+/* What happens after a missed step, side by side. */
+.pub-compare { display: grid; gap: var(--s-4); }
+.pub-compare > div { padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-md); }
+.pub-compare > .is-tangent { border-color: transparent; background: var(--accent-soft); }
+.pub-compare h3 { margin: 0 0 var(--s-3); font-size: var(--t-body); font-weight: 600; }
+.pub-compare ul { display: grid; gap: var(--s-3); margin: 0; padding: 0; color: var(--text-2); font-size: var(--t-body); line-height: 1.5; list-style: none; }
+.pub-compare .is-tangent ul { color: var(--text); }
+@media (min-width: 768px) {
+  .pub-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 .pub-split {
   display: grid;
   gap: var(--s-6);
