@@ -1129,6 +1129,11 @@ span.ui-task-check {
 .ui-sheet--side .ui-sheet-footer {
   padding-bottom: var(--s-3);
 }
+/* Its own background would square off the sheet's bottom corners. */
+.ui-sheet--modal .ui-sheet-footer {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
 .ui-sheet--side .ui-sheet-footer {
   padding-bottom: calc(var(--s-3) + env(safe-area-inset-bottom));
 }

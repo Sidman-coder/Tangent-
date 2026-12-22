@@ -1257,3 +1257,12 @@
     }
   }
 }
+
+/* The smallest phones: each row sizes itself, so the views keep their whole names. */
+@media (max-width: 359px) {
+  .calendar-page .cal-bar { display: flex; flex-wrap: wrap; padding-left: 10px; }
+  .calendar-page .cal-bar .cal-title { flex: 1 1 100px; }
+  .calendar-page .cal-bar .cal-bar-views { flex: 1 1 170px; }
+  .calendar-page .cal-bar .cal-bar-tools { flex: none; gap: 0; }
+  .calendar-page .cal-bar .cal-bar-tabs .ui-tab { flex: 1 1 auto; padding-inline: 4px; }
+}

@@ -23,7 +23,7 @@ export const SAMPLE_STATE = {
     t("4", "Buy poster board", 5, "12:00", { kind: "personal" }),
     t("5", "Calc problem set 4.3", 6, "23:59", { source: "canvas", kind: "school" }),
     t("6", "Email Dr. Chann about the booth", 0, "09:00", { kind: "academic-ec" }),
-    t("7", "Soccer practice", 2, "16:30", { kind: "side-ec" }),
+    t("7", "Soccer practice", 2, "16:30", { kind: "side-ec", recurring: { enabled: true, frequency: "weekly", parentId: "rec_soccer" } }),
     t("8", "Chem test review", 4, "19:00", { kind: "personal", calendarId: "cal_school" }),
     t("9", "Robotics: order servo motors", 1, "15:00", { kind: "academic-ec", planId: "p1" }),
     t("10", "Dentist", 8, "10:00", { kind: "personal" }),

@@ -1,6 +1,6 @@
 # TANGENT Research Ledger
 
-Last reviewed: 2026-11-03
+Last reviewed: 2026-12-21
 
 This ledger stores durable external findings that can change TANGENT decisions. It is not a scratchpad, link dump, or substitute for the Project brief.
 
@@ -79,6 +79,40 @@ Keep facts separate from interpretation. Use multiple entries when one source su
 - **Checked:** 2026-11-03
 - **Confidence:** Low–Medium. Simulation, not real users.
 - **Implication:** Directional input for pricing only. Replace with pilot data.
+
+### Following up after a plan slips (checked 2026-12-21)
+
+- **Claim:** Prompting people to monitor their progress toward a goal increases how often they reach it.
+- **Status:** Verified
+- **Evidence:** Meta-analysis of 138 randomized studies (N = 19,951): goal attainment d+ = 0.40 (95% CI 0.32 to 0.48), with larger effects when progress was recorded or made public.
+- **Source:** [Harkin et al., 2016](https://eprints.whiterose.ac.uk/id/eprint/91437/)
+- **Checked:** 2026-12-21
+- **Confidence:** Medium. Strong study design, but [mostly health goals](https://www.apa.org/news/press/releases/2015/10/progress-goals), not schoolwork.
+- **Implication:** Supports showing progress ("Your week") and following up. It does not support any claim about grades.
+
+- **Claim:** In one digital planner's data, most timed tasks finish later than planned and about a third are abandoned.
+- **Status:** Partially verified
+- **Evidence:** 957 users and 24,265 tasks over six weeks: 32.0% abandoned; 77.6% of timed tasks completed later than intended.
+- **Source:** [How do people plan digitally](https://arxiv.org/abs/2609.15904) (preprint)
+- **Checked:** 2026-12-21
+- **Confidence:** Medium-Low. Abstract only; not peer reviewed; not a student sample as far as the abstract says.
+- **Implication:** Slipping is the normal case, so what happens after a miss is the product, not an edge case.
+
+- **Claim:** Planning help plus reminders alone does not improve college grades, credits or retention.
+- **Status:** Partially verified
+- **Evidence:** More than 9,000 students, a one-time planning exercise with text reminders and optional coaching; precise null effects.
+- **Source:** [Oreopoulos et al., NBER w25036](https://www.nber.org/papers/w25036)
+- **Checked:** 2026-12-21
+- **Confidence:** Medium. Read from a search summary; the page refused the fetch.
+- **Implication:** Never promise better grades. Tangent has to do more than remind: move, split and resize the work.
+
+- **Claim:** Student planners charge about $36 to $40 a year, and the ones checked sell importing and scheduling rather than following up on missed work.
+- **Status:** Partially verified
+- **Evidence:** MyStudyLife free, MSL+ $6.99/month or $39.99/year; Shovel $7/month or $36/year; IntelliPlan free with Canvas import, no rescheduling or check-in found. For adults: Motion $19/seat/month, Reclaim free tier then about $10 to $12.
+- **Source:** [MyStudyLife](https://mystudylife.com/), [Shovel](https://shovelapp.io/pricing), [IntelliPlan](https://www.producthunt.com/products/intelliplan), [Motion](https://www.usemotion.com/pricing), [Reclaim](https://reclaim.ai/pricing)
+- **Checked:** 2026-12-21
+- **Confidence:** Medium. Marketing pages only; none of the apps was used, and "not found" is not proof it's missing. Motion and Reclaim do reschedule automatically, for work calendars.
+- **Implication:** The planned $39/year sits inside the range. The angle is follow-through for students, not "AI planner".
 
 ## Superseded claims
 
