@@ -102,7 +102,7 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
 
-  /* Round 5B "You, mapped": the map's own ivory and pastel palette (no purple
+  /* Round 5B "Your Map": the map's own ivory and pastel palette (no purple
      on the map; components/settings/you-map.css). */
   --map-bg: #fbf8f1;
   --map-bg-2: #f3eee3;

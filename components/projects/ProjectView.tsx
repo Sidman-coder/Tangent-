@@ -215,7 +215,8 @@ export default function ProjectView({ id }: { id: string }) {
   }
 
   const color = planSeriesColor(plan);
-  const chips = briefChips(notes, lastDate);
+  // The due date (or round) shows; the rest of the brief is under "How this was planned".
+  const chips = briefChips(notes, lastDate).filter((c) => c.key === "round" || c.key === "due" || c.key === "ends");
   const percent = steps.length === 0 ? 0 : Math.round((done.length / steps.length) * 100);
   const sections = [
     { id: "this-week", title: "This week", tasks: groups.thisWeek },
@@ -260,9 +261,6 @@ export default function ProjectView({ id }: { id: string }) {
     <div className="project-page" style={{ "--project-color": color } as React.CSSProperties}>
       <div className="project-topbar">
         <Link href="/projects" className="project-back"><ChevronLeft size={16} aria-hidden="true" /> Projects</Link>
-        <Button size="sm" icon={<MessageSquareText size={15} strokeWidth={1.75} aria-hidden="true" />} onClick={() => askRef.current?.focus()}>
-          Ask
-        </Button>
       </div>
 
       <header className="project-head">
@@ -410,11 +408,9 @@ export default function ProjectView({ id }: { id: string }) {
           />
         </Card>
 
-        <div className="project-extras">
+        <details className="project-settings">
+          <summary>Workload, color and delete</summary>
           <ProjectStats tasks={steps} today={today} extrasOnly projectName={plan.title} />
-        </div>
-
-        <div className="project-settings">
           <ColorPicker planId={plan.id} color={plan.color} onChanged={() => void refresh()} />
           {confirmDelete ? (
             <ConfirmPanel
@@ -439,7 +435,7 @@ export default function ProjectView({ id }: { id: string }) {
               Delete project
             </Button>
           )}
-        </div>
+        </details>
       </div>
 
     </div>

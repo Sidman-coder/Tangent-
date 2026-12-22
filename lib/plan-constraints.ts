@@ -8,6 +8,7 @@
 // Friday test, Maya's in debate and on the day of her final.
 
 import { avoidWindows, type AvoidWindow } from "./avoid-times";
+import { readRange, statedClocks } from "./clock";
 import { addDaysYMD, weekdayOf } from "./time";
 import { findMonthDates, upcomingYmd } from "./upcoming-date";
 
@@ -114,15 +115,30 @@ function toMin(h: string, m: string | undefined, ap: string | undefined): number
   return hour * 60 + Number(m ?? 0);
 }
 
-function rangeOf(m: RegExpMatchArray): [number, number] | null {
-  const startAp = m[4];
-  const endAp = m[7];
-  const end = toMin(m[5], m[6], endAp);
-  // "4-9pm": the start shares the end's am/pm; "8am-2pm" keeps its own.
-  let start = toMin(m[2], m[3], startAp ?? endAp);
-  if (!startAp && start >= end && start >= 12 * 60 && start - 12 * 60 < end) start -= 12 * 60;
-  if (end <= start || end - start > 12 * 60) return null;
-  return [start, end];
+/** Both ends, read the way every other path reads a clock (lib/clock.ts). */
+function rangeOf(m: RegExpMatchArray, sentence: string): [number, number] | null {
+  const r = readRange(m[2], m[3], m[4], m[5], m[6], m[7], sentence);
+  return r ? [r.start, r.end] : null;
+}
+
+const DAY_AFTER = new RegExp(`^\\s*(?:on\\s+|every\\s+|each\\s+)*(${DAY_SPEC})\\b(?!\\.?,?\\s*(?:from\\s+|at\\s+|between\\s+)?\\d)`, "i");
+const DAY_BEFORE = new RegExp(`\\b${DAY_SPEC}\\.?,?\\s*$`, "i");
+const BARE_DAYS = new RegExp(`\\b(${DAY_WORD})\\s+(?=${DAY_WORD}\\b)`, "gi");
+
+/** The same sentence with the day before its hours, the order PAIR reads:
+ *  "robotics 4:30-6:30 every tuesday" → "robotics tuesday 4:30-6:30", and
+ *  "mon wed 5-7" → "mon, wed 5-7" (beta feedback, Dec 2026). */
+export function dayFirst(sentence: string): string {
+  let s = sentence.replace(BARE_DAYS, "$1, ");
+  for (const c of statedClocks(s).filter((x) => x.end).reverse()) {
+    const before = s.slice(0, c.index);
+    const after = s.slice(c.index + c.length);
+    const day = DAY_AFTER.exec(after);
+    if (!day || DAY_BEFORE.test(before)) continue;
+    const hours = s.slice(c.index, c.index + c.length).replace(/^(?:from|between|at)\s+/i, "").replace(/\sand\s/i, " to ");
+    s = `${before}${day[1]} ${hours}${after.slice(day[0].length)}`;
+  }
+  return s;
 }
 
 function lastMatch(re: RegExp, s: string): { index: number; text: string } | null {
@@ -164,7 +180,7 @@ function labelFor(before: string, after: string): string {
  */
 export function busyWindows(text: string): BusyWindow[] {
   const out: BusyWindow[] = [];
-  for (const sentence of text.split(/[.;!?\n]+/)) {
+  for (const sentence of text.split(/[.;!?\n]+/).map(dayFirst)) {
     let prevEnd = 0;
     let prevBusy = false;
     let prevLabel = "";
@@ -178,7 +194,7 @@ export function busyWindows(text: string): BusyWindow[] {
       // Only "and"/"," between this pair and the last one: the chain goes on.
       const chained = prevEnd > 0 && /^\s*(?:,|and|&|plus|also)?\s*$/i.test(before);
       const busy: boolean = chained ? prevBusy : busyAt >= 0 && busyAt > (use?.index ?? -1);
-      const range = rangeOf(m);
+      const range = rangeOf(m, sentence);
       prevEnd = at + m[0].length;
       prevBusy = busy;
       if (!busy || !range) continue;
@@ -289,7 +305,7 @@ export function busyDays(text: string): number[] {
   const out: number[] = [];
   // "after practice on Tuesday" offers Tuesday; it doesn't take it.
   for (const sentence of text.replace(fresh(AFTER_ACTIVITY), "then").split(/[.;!?\n]+/)) {
-    if (fresh(PAIR).test(sentence)) continue;
+    if (fresh(PAIR).test(dayFirst(sentence))) continue;
     for (const m of Array.from(sentence.matchAll(DAY_ONLY))) {
       const before = sentence.slice(0, m.index ?? 0);
       const act = lastMatch(ACTIVITY, before) ?? lastMatch(CUE, before);
@@ -565,7 +581,7 @@ export function studentSide(chat: string): string {
 export function afterSchoolTaken(text: string): AvoidWindow[] {
   const out: AvoidWindow[] = [];
   for (const sentence of text.split(/[.;!?\n]+/)) {
-    if (fresh(PAIR).test(sentence) || !(fresh(ACTIVITY).test(sentence) || OUT.test(sentence))) continue;
+    if (fresh(PAIR).test(dayFirst(sentence)) || !(fresh(ACTIVITY).test(sentence) || OUT.test(sentence))) continue;
     if (EVENT_RE.test(sentence)) continue;
     const till = /\b(?:till|until|til|to)\s+(\d{1,2})(?::(\d{2}))?\s*(?:pm|p\.m\.)?\b/i.exec(sentence);
     const hour = till ? Number(till[1]) : 18;

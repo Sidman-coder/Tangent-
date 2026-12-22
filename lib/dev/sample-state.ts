@@ -23,7 +23,7 @@ export const SAMPLE_STATE = {
     t("4", "Buy poster board", 5, "12:00", { kind: "personal" }),
     t("5", "Calc problem set 4.3", 6, "23:59", { source: "canvas", kind: "school" }),
     t("6", "Email Dr. Chann about the booth", 0, "09:00", { kind: "academic-ec" }),
-    t("7", "Soccer practice", 2, "16:30", { kind: "side-ec" }),
+    t("7", "Soccer practice", 2, "16:30", { kind: "side-ec", recurring: { enabled: true, frequency: "weekly", parentId: "rec_soccer" } }),
     t("8", "Chem test review", 4, "19:00", { kind: "personal", calendarId: "cal_school" }),
     t("9", "Robotics: order servo motors", 1, "15:00", { kind: "academic-ec", planId: "p1" }),
     t("10", "Dentist", 8, "10:00", { kind: "personal" }),
@@ -52,3 +52,26 @@ export const DENSE_STATE = {
     t("f3", "MATHCOUNTS", 8, "09:30", { kind: "academic-ec" }),
   ],
 } as unknown as AppState;
+
+/** /dev/app/today-big: midterms week, with two steps that slipped (beta
+ *  feedback, Dec 2026). */
+export const BIG_WEEK_STATE = {
+  ...SAMPLE_STATE,
+  tasks: [
+    t("b1", "Chem midterm", 2, "09:00", { source: "canvas", kind: "school" }),
+    t("b2", "Calc BC midterm", 4, "10:30", { source: "canvas", kind: "school" }),
+    t("b3", "Lit essay final draft", 3, "23:59", { source: "canvas", kind: "school" }),
+    t("b4", "World reading log", 4, "23:59", { source: "canvas", kind: "school" }),
+    t("b5", "CSP create task check-in", 4, "23:59", { source: "canvas", kind: "school" }),
+    t("b6", "Study for chem: redox practice", 0, "23:30", { kind: "personal", commitment: "flexible" }),
+    t("b7", "Buy poster board", 1, "16:00", { kind: "personal", commitment: "flexible" }),
+    t("b8", "Sketch the intake arm", 2, "16:00", { kind: "academic-ec", planId: "p1", commitment: "flexible" }),
+    t("b9", "Order servo motors", -1, "15:00", { kind: "academic-ec", planId: "p1", commitment: "flexible" }),
+    t("b10", "Clean up the wiring diagram", -2, "15:00", { kind: "academic-ec", planId: "p1", commitment: "flexible" }),
+    t("b11", "Email Dr. Chann about the booth", 0, "08:00", { kind: "personal", completed: true }),
+    t("b12", "Read Hamlet act 3", 0, "17:00", { kind: "personal", commitment: "flexible", completed: true }),
+  ],
+} as unknown as AppState;
+
+/** /dev/app/today-new: a student's first look at Home, nothing added yet. */
+export const NEW_STATE = { ...SAMPLE_STATE, tasks: [], plans: [] } as unknown as AppState;

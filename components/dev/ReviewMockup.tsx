@@ -136,7 +136,7 @@ export default function ReviewMockup() {
       <Section label="4. Paid: one AI follow-up in place of a fixed question" note="Written from the student's answer and their plan, never a long chat.">
         <QuestionCard n={3} question="You said you ran out of time. Was it the last section, or all the way through?" options={["The last section", "All the way through"]} ai />
       </Section>
-      <Section label="5. Weekly: what you've learned" note="Reached from You, mapped. Each line is the student's own takeaway, linked to the event and the goal.">
+      <Section label="5. Weekly: what you've learned" note="Reached from Your Map. Each line is the student's own takeaway, linked to the event and the goal.">
         <WeekView />
       </Section>
     </div>

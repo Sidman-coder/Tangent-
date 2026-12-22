@@ -498,6 +498,8 @@ button.ui-chip--filter::after {
   gap: 6px;
   min-width: 0;
   overflow: hidden;
+  /* Room for g, j and y: a 1.0 line box clipped them. */
+  line-height: 1.5;
   text-overflow: ellipsis;
 }
 
@@ -1126,6 +1128,11 @@ span.ui-task-check {
 .ui-sheet--modal .ui-sheet-footer,
 .ui-sheet--side .ui-sheet-footer {
   padding-bottom: var(--s-3);
+}
+/* Its own background would square off the sheet's bottom corners. */
+.ui-sheet--modal .ui-sheet-footer {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
 }
 .ui-sheet--side .ui-sheet-footer {
   padding-bottom: calc(var(--s-3) + env(safe-area-inset-bottom));

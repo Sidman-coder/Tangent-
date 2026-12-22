@@ -3,7 +3,7 @@
 // Development-only: a page of the app inside the real shell, with sample data
 // (lib/dev/sample-state.ts), for design review without an account.
 // /dev/app/today, /dev/app/calendar, /dev/app/projects, /dev/app/project, /dev/app/school, /dev/app/settings, /dev/app/settings-account (…-security, -schedule,
-// -notifications, -context (sample facts on the map; -context-dense has ~150), -activity, -data), /dev/app/calendar-dense (busy days),
+// -notifications, -context (sample facts on the map; -context-dense has ~150), -activity, -data), /dev/app/calendar-dense (busy days), /dev/app/today-big (midterms),
 // /dev/app/tangents, /dev/app/notifications (…-empty), /dev/app/draft (an unconfirmed plan; leave the page and the draft pill shows), /dev/app/preview, /dev/app/color, /dev/app/grill, /dev/app/review-mockup (static, overnight 4.5). 404s in production. API calls fail here (no session), so
 // anything loaded from the server shows its empty or error state.
 
@@ -17,6 +17,7 @@ import { SampleKnowsContext } from "@/components/settings/WhatTangentKnows";
 import { SAMPLE_KNOWS, denseKnows } from "@/lib/dev/sample-knows";
 import type { Notification } from "@/lib/types";
 import TaskDetail from "@/components/TaskDetail";
+import RecentChanges from "@/components/RecentChanges";
 import DraftDock from "@/components/drafts/DraftDock";
 import PreviewCard from "@/components/PreviewCard";
 import FirstRun from "@/components/FirstRun";
@@ -43,9 +44,10 @@ import ScheduleSettings from "@/app/(app)/settings/schedule/page";
 import NotificationSettings from "@/app/(app)/settings/notifications/page";
 import ContextSettings from "@/app/(app)/settings/context/page";
 import ActivitySettings from "@/app/(app)/settings/activity/page";
+import PlanSettings from "@/app/(app)/settings/plan/page";
 import DataSettings from "@/app/(app)/settings/data/page";
 import TangentsPage from "@/app/(app)/tangents/page";
-import { DENSE_STATE, SAMPLE_STATE } from "@/lib/dev/sample-state";
+import { BIG_WEEK_STATE, DENSE_STATE, NEW_STATE, SAMPLE_STATE } from "@/lib/dev/sample-state";
 import { addDaysYMD, getUserToday } from "@/lib/time";
 
 function PreviewCalendarSample() {
@@ -204,6 +206,8 @@ function framed(Inner: React.ComponentType): React.ComponentType {
 
 const PAGES: Record<string, React.ComponentType> = {
   today: TodayHome,
+  "today-big": TodayHome,
+  "today-new": TodayHome,
   calendar: CalendarPage,
   projects: ProjectsPage,
   project: function SampleProject() {
@@ -219,6 +223,7 @@ const PAGES: Record<string, React.ComponentType> = {
   "settings-context": framed(ContextSettings),
   "settings-activity": framed(ActivitySettings),
   "settings-data": framed(DataSettings),
+  "settings-plan": framed(PlanSettings),
   tangents: TangentsPage,
   paths: TangentsPage,
   preview: PreviewCalendarSample,
@@ -266,7 +271,7 @@ export default function AppPreview() {
   if (!Page) notFound();
   return (
     <PipelineFlagProvider value={false}>
-      <MockAppStateProvider state={page === "calendar-dense" ? DENSE_STATE : SAMPLE_STATE}>
+      <MockAppStateProvider state={page === "calendar-dense" ? DENSE_STATE : page === "today-big" ? BIG_WEEK_STATE : page === "today-new" ? NEW_STATE : SAMPLE_STATE}>
         <MotionProvider>
           <SampleNotificationsContext.Provider value={notifSample}>
             <SampleKnowsContext.Provider value={knowsSample}>
@@ -278,6 +283,7 @@ export default function AppPreview() {
             </SampleKnowsContext.Provider>
           </SampleNotificationsContext.Provider>
           <TaskDetail />
+          <RecentChanges />
           <DraftDock />
         </MotionProvider>
       </MockAppStateProvider>

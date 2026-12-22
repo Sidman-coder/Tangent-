@@ -1,6 +1,6 @@
 "use client";
 
-// "You, mapped" (Round 5B Phase 2): an ivory constellation of everything
+// "Your Map" (Round 5B Phase 2): an ivory constellation of everything
 // Tangent knows. The student's initials sit in a pearl circle; each fact is a
 // small pastel light on a slowly turning sphere, grouped round a white pill
 // per area; projects orbit outside as small satellites. Faint lines join facts
@@ -155,7 +155,7 @@ export default function YouMap({
   const kickRef = useRef<() => void>(() => {});
 
   // Per-node animation state and the latest screen positions (for the lines).
-  const anim = useRef(new Map<string, { mix: number; op: number; last?: Spot; pw?: number; w?: { tf: string; op: string; zi: string; back: string; flip: string } }>());
+  const anim = useRef(new Map<string, { mix: number; op: number; last?: Spot; pw?: number; w?: { tf: string; op: string; zi: string; back: string; flip: string; front: string } }>());
   const pos = useRef(new Map<string, { x: number; y: number; op: number }>());
 
   const areaKey = level.kind === "root" ? null : level.key;
@@ -249,6 +249,7 @@ export default function YouMap({
     });
     themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
 
+    const sectorHalf = Math.PI / Math.max(1, nodes.filter((n) => n.kind === "area").length);
     const frame = (now: number) => {
       const dt = Math.min(64, now - last);
       last = now;
@@ -318,12 +319,18 @@ export default function YouMap({
         const back = !spot && p.z < -0.15 * rad ? "1" : "";
         // A satellite on the right puts its name on the inside, so it can't run off the stage.
         const flip = n.kind === "sat" && x > R * 0.2 ? "l" : "";
-        const w0 = a.w ?? (a.w = { tf: "", op: "", zi: "", back: "-", flip: "-" });
+        // A narrow stage names only the area facing you, so names never collide.
+        const front = n.kind === "area" && (spot || p.z > Math.cos(sectorHalf)) ? "1" : "";
+        const w0 = a.w ?? (a.w = { tf: "", op: "", zi: "", back: "-", flip: "-", front: "-" });
         if (w0.tf !== tf) el.style.transform = w0.tf = tf;
         if (w0.op !== op) el.style.opacity = w0.op = op;
         if (w0.zi !== zi) el.style.zIndex = w0.zi = zi;
         if (w0.back !== back) el.dataset.back = w0.back = back;
         if (w0.flip !== flip) el.dataset.flip = w0.flip = flip;
+        if (w0.front !== front) {
+          el.dataset.front = w0.front = front;
+          a.pw = 0; // its width just changed
+        }
         pos.current.set(n.id, { x, y, op: a.op });
       }
 
@@ -590,7 +597,7 @@ export default function YouMap({
             return mover(
               <button {...common} className={`you-map-pill${n.count ? "" : " is-empty"}${areaKey === n.group ? " is-open" : ""}`} aria-label={`${n.label}, ${!n.count ? "not asked yet" : n.count === 1 ? "1 fact" : `${n.count} facts`}`} aria-expanded={areaKey === n.group}>
                 <span className="you-map-pill-dot" aria-hidden="true" />
-                {n.label}{" "}
+                <span className="you-map-pill-label">{n.label}</span>{" "}
                 {/* Overnight 2 (F09): the count shows once, on the area's card below.
                     An area with no facts says so in neutral text, never "0" (N11). */}
                 {!n.count && <span className="you-map-pill-none">Not asked yet</span>}

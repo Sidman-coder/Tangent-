@@ -12,13 +12,16 @@ import {
   getUserTimezone,
   recordAction,
   getAllPlans,
+  getSeriesTasks,
+  updateTasksByIds,
 } from "@/lib/store";
 import { getUserToday } from "@/lib/time";
 import type { TaskCommitment, TaskKind } from "@/lib/types";
+import { editFields, priorGroups } from "@/lib/task-edit";
 import { withUser } from "@/lib/request-context";
 import { trackEvent } from "@/lib/analytics";
 import { logServerError } from "@/lib/server-log";
-import { normalizeTime, taskFieldError } from "@/lib/task-input";
+import { isValidTime, normalizeTime, taskFieldError } from "@/lib/task-input";
 import { isMultiDay, spanFieldError } from "@/lib/task-span";
 import { logStepEvent } from "@/lib/student/step-events";
 
@@ -79,6 +82,9 @@ export const POST = withUser(async (req: Request) => {
       planId?: string | null;
       /** Bug bash K10: an all-day event from the calendar import. */
       allDay?: boolean;
+      /** edit_task: the end as "HH:MM" (null = no end), and whether the whole series changes. */
+      endTime?: string | null;
+      scope?: string;
     };
 
     console.log("[api/tasks] POST action:", body.action);
@@ -215,6 +221,53 @@ export const POST = withUser(async (req: Request) => {
       return NextResponse.json({ ok: true, task, state: await getAppState() });
     }
 
+    // The task sheet: name, day, start and end in one undoable change, for this
+    // one or for every one in the series.
+    if (action === "edit_task") {
+      if (!body.id) return NextResponse.json({ ok: false, error: "id is required" }, { status: 400 });
+      if (body.endTime != null && !(body.endTime && isValidTime(body.endTime))) {
+        return NextResponse.json({ ok: false, error: "endTime must be HH:MM" }, { status: 400 });
+      }
+      const before = await updateTask(body.id, {});
+      if (!before) return NextResponse.json({ ok: false, error: "Task not found" }, { status: 404 });
+      const all = body.scope === "all" && Boolean(before.recurring?.parentId);
+      const edit = editFields(
+        before,
+        {
+          title: body.title,
+          date: body.date,
+          time: body.time ?? undefined,
+          endTime: typeof body.endTime === "string" ? normalizeTime(body.endTime) : body.endTime,
+        },
+        all ? "all" : "one"
+      );
+      if ("error" in edit) return NextResponse.json({ ok: false, error: edit.error }, { status: 400 });
+      const { fields } = edit;
+      if (Object.keys(fields).length === 0) return NextResponse.json({ ok: true, task: before, saved: true, lengthSaved: true, actionId: null });
+
+      let task: Awaited<ReturnType<typeof updateTask>> = null;
+      let snapshot: Parameters<typeof recordAction>[2];
+      if (all) {
+        const series = await getSeriesTasks(before);
+        snapshot = { restoredGroups: priorGroups(series, fields) };
+        await updateTasksByIds(series.map((t) => t.id), fields);
+        task = await updateTask(body.id, {});
+      } else {
+        // A range that moves takes its last day along (updateTask), so undo restores that too.
+        const [prior] = priorGroups([before], fields);
+        snapshot = {
+          restoredFields: [{ taskId: before.id, fields: { ...prior.fields, ...(before.endDate && fields.date ? { endDate: before.endDate } : {}) } }],
+        };
+        task = await updateTask(body.id, fields);
+      }
+      if (!task) return NextResponse.json({ ok: false, error: "Task not found" }, { status: 404 });
+      if (fields.date !== undefined || fields.time !== undefined) logStepEvent({ kind: "rescheduled", task });
+      const record = await recordAction("reschedule_task", all ? `Changed every "${task.title}"` : `Changed "${task.title}"`, snapshot);
+      // False until migration 20261114010000 has run: the time saved, the length couldn't.
+      const lengthSaved = fields.durationMin === undefined || (task.durationMin ?? null) === fields.durationMin;
+      return NextResponse.json({ ok: true, task, saved: true, lengthSaved, actionId: record?.id ?? null, state: await getAppState() });
+    }
+
     // Round 5A 4.3: the calendar's resize handle. One undoable change.
     if (action === "resize_task") {
       if (!body.id) return NextResponse.json({ ok: false, error: "id is required" }, { status: 400 });
@@ -298,6 +351,7 @@ export const POST = withUser(async (req: Request) => {
           notes: body.notes?.trim() || undefined,
           ...(addPlanId ? { planId: addPlanId } : {}),
           ...(addCommitment ? { commitment: addCommitment } : {}),
+          ...(body.durationMin ? { durationMin: body.durationMin } : {}),
         },
         {
           frequency: freq,

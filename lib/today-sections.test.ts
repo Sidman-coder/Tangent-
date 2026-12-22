@@ -91,7 +91,8 @@ void (import("./today-sections") as Promise<Mod>).then(({ groupTodayTasks, overd
         ["personal", null, [gym.id]],
       ]
     );
-    assert.deepEqual(ids(afternoon.tasks), [bio1.id, bio2.id, canvas.id, gym.id]);
+    // The part itself runs in time order.
+    assert.deepEqual(ids(afternoon.tasks), [bio1.id, canvas.id, bio2.id, gym.id]);
   });
 
   test("a goal's own task goes under the project made for it, not Personal", () => {

@@ -3,7 +3,7 @@
 import "@/components/get-to-know-you.css";
 import "./you-map.css";
 
-// "What Tangent knows about me" as "You, mapped" (Round 4 §5.4): every fact
+// "What Tangent knows about me" as "Your Map" (Round 4 §5.4): every fact
 // Tangent plans with, as a turning map of the student beside six area cards.
 // Each fact says where it came from (You said / Tangent noticed / Guess,
 // confirm?) and can be edited, forgotten or confirmed. The cards are the
@@ -461,7 +461,7 @@ export default function WhatTangentKnows({ children }: { children?: React.ReactN
     <section id="what-tangent-knows" className="settings-group you-map" aria-labelledby="knows-title">
       {entries === null ? (
         <>
-          <h2 id="knows-title" className="settings-group-title">You, mapped</h2>
+          <h2 id="knows-title" className="settings-group-title">Your Map</h2>
           <div className="settings-card knows-card">
             <span className="settings-skeleton" aria-label="Loading" />
           </div>

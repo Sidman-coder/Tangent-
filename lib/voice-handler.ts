@@ -62,6 +62,7 @@ import { pickCandidates } from "@/lib/ai/pick-candidate";
 import { ASK_WHICH, bulkDeleteMessage, emptiedPlans, isFullClearRequest, parseDeleteScope, planBulkDelete, planRemovalNote, titleList } from "@/lib/delete-scope";
 import { asksForCalendars, makePendingQuestion, pendingQuestionCard, resolvePendingAnswer, taskCandidates, type PendingQuestion } from "@/lib/pending-question";
 import { cleanTitle, hasTimeWords } from "@/lib/quick-add";
+import { clockMinutes, settleTime, statedClock } from "@/lib/clock";
 import { joinSources } from "@/lib/source-read";
 import { grillAlreadyAsked } from "@/lib/context/goal-slots";
 
@@ -366,24 +367,6 @@ function extractDaysOfWeek(text: string): number[] {
     if (num !== undefined) found.add(num);
   }
   return Array.from(found).sort((a, b) => a - b);
-}
-
-/** Deterministic (non-AI) time extraction — handles "6pm", "6:30 pm", and 24-hour "18:30". */
-function extractTime(text: string): string | undefined {
-  const lower = text.toLowerCase();
-  const ampm = lower.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/);
-  if (ampm) {
-    let h = parseInt(ampm[1], 10);
-    const m = ampm[2] ? parseInt(ampm[2], 10) : 0;
-    if (ampm[3] === "pm" && h !== 12) h += 12;
-    if (ampm[3] === "am" && h === 12) h = 0;
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-  }
-  const military = lower.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
-  if (military) {
-    return `${military[1].padStart(2, "0")}:${military[2]}`;
-  }
-  return undefined;
 }
 
 /** The activity name is whatever precedes "every" — e.g. "soccer practice" from
@@ -810,7 +793,9 @@ async function handleVoiceTextInner(
       const activityName = cleanTitle(extractActivityName(text));
       const extractedDays = extractDaysOfWeek(text);
       const daysOfWeek = extractedDays.length > 0 ? extractedDays : [1, 2, 3, 4, 5];
-      const time = extractTime(text) ?? "";
+      const clock = statedClock(text);
+      const time = clock?.start ?? "";
+      const durationMin = clockMinutes(clock) ?? undefined;
       const calendarId = inferCalendarGroup(activityName);
 
       // Master fix B1: a recurring task is a preview too.
@@ -829,6 +814,7 @@ async function handleVoiceTextInner(
                 kind: "commitment",
                 calendarId,
                 notes: `Recurring commitment: "${text}"`,
+                durationMin,
                 repeat: { frequency: "weekly", daysOfWeek },
               }),
             ],
@@ -851,6 +837,7 @@ async function handleVoiceTextInner(
           completed: false,
           calendarId,
           notes: `Recurring commitment added by voice: "${text}"`,
+          ...(durationMin ? { durationMin } : {}),
         },
         { frequency: "weekly", daysOfWeek }
       );
@@ -1463,7 +1450,7 @@ async function handleVoiceTextInner(
             const cmd = retryJson;
             if (cmd.action === "add_task" && typeof cmd.title === "string" && cmd.title) {
               const retryDate = singleRelativeDay(text, tz) ?? (typeof cmd.date === "string" ? cmd.date : today);
-              const retryTime = hasTimeWords(text) && typeof cmd.time === "string" ? cmd.time : "";
+              const retryTime = hasTimeWords(text) && typeof cmd.time === "string" ? settleTime(text, cmd.time).time ?? "" : "";
               if (drafting) {
                 return await respondWithDraft(
                   {
@@ -1560,7 +1547,9 @@ async function handleVoiceTextInner(
     const rawTitle = (cmd.title as string | undefined) ?? "";
     const title = action === "add_task" || action === "add_recurring_task" ? cleanTitle(rawTitle) : rawTitle;
     const response = (cmd.response as string | undefined) ?? "";
-    const time = hasTimeWords(text) ? ((cmd.time as string | undefined) ?? "") : "";
+    // The student's own words beat the model's time (lib/clock.ts).
+    const settled = settleTime(text, typeof cmd.time === "string" ? cmd.time : null);
+    const time = hasTimeWords(text) ? settled.time ?? "" : "";
 
     console.log("[api/voice] Parsed — action:", action);
 
@@ -1761,8 +1750,8 @@ async function handleVoiceTextInner(
       // both in regardless.
       const aiDeadline = typeof cmd.endDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(cmd.endDate) ? cmd.endDate : null;
       const saidDay = hintedDate ?? (aiDate && mentionsDay(text) && !(aiDeadline && mentionsDeadline(text)) ? aiDate : null);
-      const aiTime = typeof cmd.time === "string" && /^\d{1,2}:\d{2}$/.test(cmd.time) ? cmd.time : null;
-      const saidTime = aiTime && mentionsTime(text) ? aiTime : null;
+      const saidTime = statedClock(text)?.start ?? (settled.time && mentionsTime(text) ? settled.time : null);
+      const durationMin = saidTime ? settled.durationMin ?? undefined : undefined;
       const placed = await placeNewTask({ date: saidDay, time: saidTime, deadline: aiDeadline, notes }).catch((e) => {
         console.warn("[api/voice] spacing failed, using the model's time:", e instanceof Error ? e.message : e);
         return { date, time, note: undefined };
@@ -1776,7 +1765,7 @@ async function handleVoiceTextInner(
             requestText: text,
             summary: "Add a task",
             intent: "add_task",
-            ops: [taskOp({ title, date: placed.date, time: placed.time, calendarId, notes, startAction, resources, commitment }, opts.projectId ? { plan_id: opts.projectId } : {})],
+            ops: [taskOp({ title, date: placed.date, time: placed.time, durationMin, calendarId, notes, startAction, resources, commitment }, opts.projectId ? { plan_id: opts.projectId } : {})],
             assumptions: [
               ...(!saidTime ? ["No time given, so Tangent picked an open time"] : []),
               ...(!saidDay ? ["No day given, so Tangent picked the lightest day with room"] : []),
@@ -1789,7 +1778,7 @@ async function handleVoiceTextInner(
       // The title is the title. Every surface renders task.time next to it
       // (TaskRow, the Today hero, the calendar day panel), so folding the time
       // into the title printed it twice: "Study math (15:00)  3:00 PM".
-      const task = await addTask({ title, date: placed.date, time: placed.time, completed: false, commitment, calendarId, notes, startAction, resources, ...(opts.projectId ? { planId: opts.projectId } : {}) });
+      const task = await addTask({ title, date: placed.date, time: placed.time, completed: false, commitment, calendarId, notes, startAction, resources, ...(durationMin ? { durationMin } : {}), ...(opts.projectId ? { planId: opts.projectId } : {}) });
       if (task.wasDuplicate) {
         const dupResponse = `Skipped 1 duplicate (already have "${task.title}" around ${task.time}).`;
         console.log("[api/voice] add_task skipped duplicate:", task.id);

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { Bell, CalendarClock, ChevronRight, Database, History, KeyRound, LifeBuoy, Lightbulb, UserRound, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Bell, CalendarClock, ChevronRight, Database, History, KeyRound, LifeBuoy, Lightbulb, UserRound, type LucideIcon } from "lucide-react";
 import type { SettingsPage } from "@/lib/settings/routes";
 import { usePipelineV2 } from "@/components/PipelineFlag";
 
@@ -19,6 +19,7 @@ export const SETTINGS_NAV: NavItem[] = [
   { page: "notifications", label: "Notifications", description: "When Tangent nudges you, and when it stays quiet.", icon: Bell, group: "The app" },
   { page: "account", label: "Account", description: "Your name, look, and signing out.", icon: UserRound, group: "The app" },
   { page: "security", label: "Security", description: "Your password and how you sign in.", icon: KeyRound, group: "The app" },
+  { page: "plan", label: "Pricing", description: "Tangent is free right now. Here's what stays that way.", icon: BadgeCheck, group: "The app" },
   { page: "activity", label: "AI activity", description: "Everything Tangent changed for you, with undo.", icon: History, group: "Your privacy", v2Only: true },
   { page: "data", label: "Your data", description: "Export it, see what's stored, or delete it.", icon: Database, group: "Your privacy" },
   { page: "privacy", label: "Help and privacy", description: "Where your words go, the policies, and how to reach us.", icon: LifeBuoy, group: "Your privacy" },

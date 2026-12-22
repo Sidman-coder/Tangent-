@@ -10,7 +10,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Tangent: plans around your week, then follows up",
   description:
-    "The planner for high school students. Say what you need to do; Tangent plans it around your real week and checks in until it's done.",
+    "The planner for high school students that follows up. Say what you need to do; Tangent fits it into your real week, and when a step slips it helps you find a new time. On your phone and your computer.",
 };
 
 const STEPS = [
@@ -27,7 +27,7 @@ const STEPS = [
   {
     n: "3",
     title: "It follows up",
-    body: "The day after a step, it asks how it went. Your answer sizes the next steps, so the next round fits better than the last.",
+    body: "Miss a step and Tangent finds it a new time. Too big? It gets split. The day after, it asks how it went and sizes the next steps to match.",
   },
 ];
 
@@ -37,8 +37,16 @@ const FAQ = [
     a: "High school students, 13 and up. It's an invite-only pilot right now: request an invite and we'll let you in as space opens.",
   },
   {
+    q: "Is it an app or a website?",
+    a: "It runs in your browser, on your phone and your computer, and it's the same plan on both. There's nothing to download.",
+  },
+  {
+    q: "I already use a calendar. Why this?",
+    a: "Keep it. A calendar shows what you planned. Tangent is for what happens next: when a step doesn't get done, it helps you move it, split it or drop it, and everything after it still fits.",
+  },
+  {
     q: "What does it cost?",
-    a: "Nothing during the pilot.",
+    a: "Nothing during the pilot, and we don't ask for a card. If a paid plan comes later, you'd choose it yourself.",
   },
   {
     q: "Does it work with Canvas?",
@@ -61,10 +69,10 @@ export default function WelcomePage() {
         <div className="pub-hero-copy">
           <p className="pub-eyebrow">The planner for high school students</p>
           <h1 id="hero-title" className="pub-hero-title">
-            Say what you need to do. Tangent plans it around your week.
+            Plans slip. Tangent follows up.
           </h1>
           <p className="pub-lede">
-            Tests, practice, clubs, a job, a big goal. Tangent turns it into small steps on the days that have room, then checks in until it&apos;s done.
+            Say what you need to do. Tangent fits it into your week in small steps, and when one doesn&apos;t happen, it helps you find a new time. On your phone and your computer.
           </p>
           <div className="pub-actions">
             <Link href="/signin?mode=create" className="ui-button ui-button--md ui-button--primary">
@@ -102,6 +110,30 @@ export default function WelcomePage() {
             </li>
           ))}
         </ol>
+      </section>
+
+      <section className="pub-section" aria-labelledby="slip-title">
+        <h2 id="slip-title" className="pub-h2">
+          What happens when you miss a step
+        </h2>
+        <div className="pub-compare">
+          <div>
+            <h3>In most planners</h3>
+            <ul>
+              <li>It turns red and stays there.</li>
+              <li>You move everything by hand, or you stop opening it.</li>
+              <li>Midterms week looks like any other week.</li>
+            </ul>
+          </div>
+          <div className="is-tangent">
+            <h3>In Tangent</h3>
+            <ul>
+              <li>One tap finds new times that fit your week. Undo if you don&apos;t like them.</li>
+              <li>Too big gets split. Keeps slipping? It asks why.</li>
+              <li>In a big week, it lists what&apos;s due and offers to move what can wait.</li>
+            </ul>
+          </div>
+        </div>
       </section>
 
       <section className="pub-section pub-split" aria-labelledby="diff-title">
@@ -155,7 +187,7 @@ export default function WelcomePage() {
 
       <section className="pub-cta" aria-labelledby="cta-title">
         <h2 id="cta-title" className="pub-h2">
-          Plan your week around you.
+          Make a plan that survives the week.
         </h2>
         <p className="pub-body">Free during the pilot. Ages 13 and up.</p>
         <div className="pub-actions">

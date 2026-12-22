@@ -6,6 +6,7 @@
 // (see needsAgentTools below). It reuses the existing store functions
 // (addTask / addPlan / updateTask) for the "act" side so behavior matches
 // the create_plan / add_task cases already in app/api/voice/route.ts.
+import { fixHalf } from "@/lib/clock";
 import { inferCalendarGroup, parseCalendarGroup } from "@/lib/calendars";
 import { placeNewTask } from "@/lib/spacing";
 import { addTask, addPlan, updateTask, getCalendars, moveTasksToCalendar, getTasksMatchingFilter, recordAction, getAllTasks, getTasksByDate, addPendingConfirmation, getUserTimezone } from "@/lib/store";
@@ -412,7 +413,7 @@ async function executeTool(name: string, input: Record<string, unknown>, request
       // instead of defaulting to today at 9 AM.
       const placed = await placeNewTask({
         date: typeof input.date === "string" ? input.date : null,
-        time: typeof input.time === "string" ? input.time : null,
+        time: typeof input.time === "string" ? fixHalf(requestText, input.time) : null,
         notes,
       }).catch(() => ({ date: today, time: "16:00" }));
       const { date, time } = placed;

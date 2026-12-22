@@ -1,6 +1,6 @@
 "use client";
 
-// Round 5B Phase 3: "Tell Tangent something" at the bottom of "You, mapped".
+// Round 5B Phase 3: "Tell Tangent something" at the bottom of "Your Map".
 // A wide pastel pill with mic and send; what Tangent says back sits in a
 // small thread above it. Whatever it keeps shows up on the map (the parent
 // makes those lights glow).

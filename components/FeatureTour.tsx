@@ -1,13 +1,11 @@
 "use client";
 
-// The Tangent tour: a step-by-step walk through every place, spotlighting the
-// real control and saying what it does in a sentence or two. It moves between
+// The Tangent tour: a short walk through the loop, spotlighting the real control and saying what it does in a sentence or two. It moves between
 // pages itself, waits for each control to appear, and falls back to a centred
 // card when a control isn't on screen (a phone, an empty state).
 //
 // Mounted in app/(app)/layout.tsx, outside AppShell, so it survives full-screen
-// pages. Starts on TOUR_EVENT: after Get to know you the first
-// time, from Today's "Take the tour", or from Settings.
+// pages. Starts on TOUR_EVENT: from Home's welcome card or from Settings.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -35,94 +33,41 @@ type Step = {
   target?: string[];
   title: string;
   body: string;
-  /** Optional: a button that shows the feature live. */
-  demo?: { label: string; run: () => void };
 };
 
+// Five stops (Dec 2026, was fourteen): the loop, not every control.
 const STEPS: Step[] = [
   {
     route: "/",
-    title: "Tangent in two minutes",
-    body: "A quick walk through everything Tangent does. Use the arrow keys or the buttons; Esc ends it any time.",
-  },
-  {
-    route: "/",
     target: [".add-flow.is-hero"],
-    title: "Add anything, typed or spoken",
-    body: "This is the heart of Tangent. Type it, or tap the mic and say it. Tangent works out whether it's a task or a project, asks a question or two when that helps (skip them any time), then puts it on your calendar or in the project, with Undo.",
-    demo: { label: "Try it now", run: () => window.dispatchEvent(new CustomEvent("tangent:open-palette", { detail: { prefill: "prep for my chem final" } })) },
+    title: "Tell it anything",
+    body: "Type it, or tap the mic and say it: “chem test Friday”, “robotics Tuesdays 4:30 to 6:30”. Tangent puts it on your calendar, or breaks something big into steps.",
   },
   {
     route: "/",
-    target: [".add-flow.is-hero .add-mic"],
-    title: "Say it instead of typing",
-    body: "Tap the mic and talk: your words appear as you speak, and it goes through the same Add flow. From any page, ⌘K (Ctrl K on Windows) opens the same box. On a phone, Calendar and Projects have a mic button in the corner.",
-  },
-  {
-    route: "/",
-    target: [".today-sections"],
-    title: "Today, in three parts",
-    body: "Must do is what can't move: appointments, reminders, Canvas deadlines. Today's plan is the flexible work, with Done, Not today and Too big. Coming up holds the next few days. Click any task to open it.",
-  },
-  {
-    route: "/",
-    target: [".add-flow.is-hero .add-pill"],
-    title: "Choose where it goes",
-    body: "Auto lets Tangent decide whether it's a task, a project or a question. Tap it to send the next thing to your calendar or a project instead. Questions Tangent skipped wait in a quiet line under the box; answer whenever you like.",
-  },
-  {
-    route: "/",
-    title: "It spaces your week",
-    body: "Tangent knows how much you can handle in a day. New work lands on lighter days, and if one gets overloaded it suggests a move. Nothing moves without your tap.",
-  },
-  {
-    route: "/",
-    target: [".app-nav-toggle"],
-    title: "Your projects, one click away",
-    body: "Projects in the sidebar opens your 7 most recent projects and Tangents; click it again to close it. The ones you open most stay at the top. All projects shows everything. On a phone, it's the Projects tab.",
+    target: [".today-part", ".today-nextup", ".today-sections"],
+    title: "See what's next",
+    body: "Your day, in order. Check things off here. If one is too big or today won't work, Tangent splits it or finds another day.",
   },
   {
     route: "/calendar",
     target: [".cal-bar"],
-    title: "One bar to steer the calendar",
-    body: "Week, Month or Agenda, back and forward, and what to show: School, Projects or Personal. All in the bar at the top.",
+    title: "Your whole week, in one place",
+    body: "School, projects and everything else together. Tap anything to change its day or time.",
   },
   {
-    route: "/calendar",
-    target: [".calendar-grid-shell", ".calendar-week-shell", ".calendar-agenda-shell"],
-    title: "Your calendar",
-    body: "Dots are things to do; rings are due dates. Click a task to open it, or a date to see the whole day.",
-  },
-  {
-    route: "/projects",
-    target: [".project-card", ".projects-new", ".page-header-actions"],
-    title: "Projects, and how they're going",
-    body: "A final, a science fair, starting a club. Tangent asks a few questions, then lays the steps across your calendar. Open a project to see your pace and next steps, or ask about it right on the project page.",
-  },
-  {
-    route: "/projects",
-    target: ["#projects-tangents", ".projects-new-tangent"],
-    title: "Tangents, next to your projects",
-    body: "A Tangent is a goal a year or more away, like a college or a career. Tangent maps the moves from what you already do, and your projects branch off it. New Tangent starts one.",
-  },
-  {
-    route: "/settings/context",
-    target: ["#onboarding"],
-    title: "Set Tangent up in Settings",
-    body: "Getting to know you has this tour, Tangent's first questions about you, Grill me and your setup answers. Canvas and your Google, Apple or Outlook calendar live under Schedule.",
-  },
-  {
-    route: "/settings/context",
-    target: ["#what-tangent-knows"],
-    title: "What Tangent knows",
-    body: "Everything Tangent has learned about you, in one place. Forget anything wrong, or tell it something new.",
+    route: "/settings/schedule",
+    target: ["#connections"],
+    title: "Connect Canvas",
+    body: "Due dates come in by themselves, and Tangent plans around them. You can bring in Google, Apple or Outlook calendars too.",
   },
   {
     route: "/",
-    title: "That's Tangent",
-    body: "Add it, answer a question or two, and let Tangent place it. You can take this tour again from Settings → Onboarding.",
+    title: "When a plan slips, Tangent catches it",
+    body: "Missed a step? It gets a new time, not a red mark. Every change has Undo. Tangent works on your phone and your computer.",
   },
 ];
+export const TOUR_LENGTH = STEPS.length;
 
 type Rect = { x: number; y: number; w: number; h: number };
 const PAD = 8;
@@ -137,7 +82,10 @@ function findTarget(selectors?: string[]): HTMLElement | null {
   return null;
 }
 
-export default function FeatureTour() {
+const sameRoute = (route: string) => route;
+
+/** `toPath` lets the /dev sample pages stand in for the real ones. */
+export default function FeatureTour({ toPath = sameRoute }: { toPath?: (route: string) => string }) {
   const router = useRouter();
   const pathname = usePathname();
   const reduced = useReducedMotion();
@@ -180,8 +128,8 @@ export default function FeatureTour() {
     if (!step) return;
     setReady(false);
     targetRef.current = null;
-    if (pathname !== step.route) {
-      router.push(step.route);
+    if (pathname !== toPath(step.route)) {
+      router.push(toPath(step.route));
       return;
     }
     let tries = 0;
@@ -199,7 +147,7 @@ export default function FeatureTour() {
     // Give the page a beat to draw (its entrance animation) first.
     timer = window.setTimeout(look, 250);
     return () => window.clearTimeout(timer);
-  }, [step, pathname, router, reduced]);
+  }, [step, pathname, router, reduced, toPath]);
 
   // Track the control while it moves (scroll, resize, layout).
   useLayoutEffect(() => {
@@ -333,25 +281,13 @@ export default function FeatureTour() {
             </button>
           )}
           <span className="tour-spacer" />
-          {step.demo && (
-            <button
-              type="button"
-              className="tour-secondary"
-              onClick={() => {
-                end();
-                step.demo!.run();
-              }}
-            >
-              {step.demo.label}
-            </button>
-          )}
           {isLast ? (
             <button type="button" className="tour-primary" onClick={end}>
               Done
             </button>
           ) : (
             <button type="button" className="tour-primary" onClick={() => go(1)}>
-              {index === 0 ? "Start" : "Next"}
+              Next
             </button>
           )}
         </div>

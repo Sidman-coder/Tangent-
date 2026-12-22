@@ -2,10 +2,11 @@
 
 // Overnight 2, Phase 5 (JUDGMENT-2 N06): the one focal thing on Home when
 // nothing is left today. The next step: its title on up to two lines, when,
-// a Done circle, one line of why when there is one, and Move it (task detail,
-// where the date changes). "Not today" only shows for a step that is today.
+// a Done circle, one line of why when there is one, and Change time (the task's
+// editor). "Not today" only shows for a step that is today.
 
 import { openTask } from "@/components/TaskDetail";
+import { canEditTask } from "@/lib/task-edit";
 import { formatTime12, isAllDayTask } from "@/lib/dates";
 import { noteParts } from "@/lib/note-parts";
 import { seriesColor, taskSeries } from "@/lib/task-colors";
@@ -63,8 +64,8 @@ export default function NextUpCard({ task, plans, now, today, timezone, busy, on
         </div>
       </div>
       <div className="today-nextup-actions">
-        <button type="button" className="today-nudge-go" disabled={busy} onClick={() => openTask(task.id)}>
-          Move it
+        <button type="button" className="today-nudge-go" disabled={busy} onClick={() => openTask(task.id, { edit: canEditTask(task) })}>
+          Change time
         </button>
         {task.date === today && (
           <button type="button" className="today-nudge-go today-daytwo-later" disabled={busy} onClick={() => onNotToday(task)}>

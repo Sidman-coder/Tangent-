@@ -12,7 +12,6 @@ import CommandPalette from "./CommandPalette";
 import GetToKnowYou from "./GetToKnowYou";
 import FirstRun from "./FirstRun";
 import TangentLogo from "@/components/TangentLogo";
-import DesktopNotifPrompt from "./DesktopNotifPrompt";
 import { useAppState, useUserTimezone } from "./AppStateProvider";
 import { getUserToday } from "@/lib/time";
 import { isOnboardingSchoolTask } from "@/lib/school-block";
@@ -419,7 +418,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <NotificationBell open={notifOpen} onOpenChange={setNotifOpen} onUnreadChange={setUnread} />
       <CommandPalette />
       <GetToKnowYou />
-      {!showOnboarding && <DesktopNotifPrompt />}
 
       {firstRun}
     </div>

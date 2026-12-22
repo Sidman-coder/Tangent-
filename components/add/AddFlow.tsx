@@ -51,7 +51,7 @@ import { ASK_EVENT, askOnHome, takeAsk } from "@/lib/ask-handoff";
 import { projectFor } from "@/lib/pipeline/home-route";
 import { routeMessage } from "@/lib/pipeline/talk-route";
 import { putNewPathTitle } from "@/lib/path-handoff";
-import { HOME_INTENT_EVENT, planRequestFor, takeHomeIntent, takeHomePlan, type HomeIntent } from "@/lib/home-intent";
+import { HOME_FILL_EVENT, HOME_INTENT_EVENT, planRequestFor, takeHomeIntent, takeHomePlan, type HomeIntent } from "@/lib/home-intent";
 import { generateQuestions } from "@/lib/questions-client";
 import { putTalkHandoff, takeTalkHandoff } from "@/lib/talk-handoff";
 import type { ChangeSet } from "@/lib/pipeline/changeset";
@@ -628,6 +628,18 @@ export default function AddFlow({
     act();
     window.addEventListener(HOME_INTENT_EVENT, act);
     return () => window.removeEventListener(HOME_INTENT_EVENT, act);
+  }, [variant]);
+
+  // An example tapped on a first visit (StarterCard) lands here, unsent.
+  useEffect(() => {
+    if (variant !== "hero") return;
+    const fill = (event: Event) => {
+      setText((event as CustomEvent<string>).detail);
+      inputRef.current?.scrollIntoView({ block: "center" });
+      inputRef.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener(HOME_FILL_EVENT, fill);
+    return () => window.removeEventListener(HOME_FILL_EVENT, fill);
   }, [variant]);
 
   // A question asked somewhere else (⌘K, the calendar, a Grill offer) is

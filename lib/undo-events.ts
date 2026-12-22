@@ -54,6 +54,29 @@ export function recentUndoable(records: UndoRecord[], limit = RECENT_CHANGES_LIM
     .slice(0, limit);
 }
 
+const CLEARED_KEY = "tangent-changes-cleared";
+const CLEARED_MAX = 60;
+
+/** Changes the student cleared from the list, on this device. The change itself stays made. */
+export function readClearedChanges(): Set<string> {
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(CLEARED_KEY) ?? "[]");
+    return new Set(Array.isArray(raw) ? raw.filter((id): id is string => typeof id === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function clearChanges(ids: string[]): Set<string> {
+  const next = [...Array.from(readClearedChanges()).filter((id) => !ids.includes(id)), ...ids].slice(-CLEARED_MAX);
+  try {
+    window.localStorage.setItem(CLEARED_KEY, JSON.stringify(next));
+  } catch {
+    /* blocked storage: they stay cleared until the panel closes */
+  }
+  return new Set(next);
+}
+
 /** Server messages that mean the action is gone, not that undo failed. */
 export function isExpiredUndoMessage(message: string): boolean {
   return /could not be found|can't be undone|already undone/i.test(message);

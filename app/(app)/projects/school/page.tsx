@@ -6,6 +6,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import OpenCanvasLink from "@/components/OpenCanvasLink";
 import CanvasConnectGuide from "@/components/CanvasConnectGuide";
 import { useCanvasStatus } from "@/components/settings/useCanvasStatus";
 import Button from "@/components/ui/Button";
@@ -87,6 +88,7 @@ export default function SchoolPage() {
       </Link>
       <header className="project-head">
         <h1 className="project-title-input">School</h1>
+        {canvas.homeUrl && <OpenCanvasLink href={canvas.homeUrl} />}
       </header>
       {canvas.syncFailed && (
         <div className="school-sync-note" role="status">

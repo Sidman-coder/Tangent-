@@ -10,6 +10,7 @@ import { canDragTask, columnAt, dropTarget, minutesToTime, nudge, overlapAt } fr
 import { addDays, blockMinutes, dayDiff, formatDuration, isMultiDay, resizeTarget, spanDates, spanEnd } from "@/lib/task-span";
 import { splitForCell } from "@/lib/month-fit";
 import { isAllDayTask } from "@/lib/dates";
+import { formatSpan } from "@/lib/commitments";
 
 // The week as a time grid: seven day columns, hours down the side, each task a
 // block at its time. This is the view people now expect from a calendar - you
@@ -66,6 +67,8 @@ type Props = {
   toYMD: (d: Date) => string;
   /** The hour the grid opens on (school start, or 7 AM). */
   startHour?: number;
+  /** A phone: seven narrow columns, one-letter days, short hours. */
+  compact?: boolean;
 };
 
 function minutesOf(time: string): number {
@@ -125,7 +128,7 @@ function weekday(ymd: string): string {
   return new Date(`${ymd}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" });
 }
 
-export default function WeekView({ days, todayYmd, tasksForDay, colorFor, onOpenDay, onOpenTask, labelFor, onAddAt, onMoveTask, onResizeTask, toYMD, startHour = 7 }: Props) {
+export default function WeekView({ days, todayYmd, tasksForDay, colorFor, onOpenDay, onOpenTask, labelFor, onAddAt, onMoveTask, onResizeTask, toYMD, startHour = 7, compact = false }: Props) {
   const reduced = useReducedMotion() ?? false;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => new Date());
@@ -367,7 +370,13 @@ export default function WeekView({ days, todayYmd, tasksForDay, colorFor, onOpen
     const showsToday = days.some((d) => toYMD(d) === todayYmd);
     const t = new Date();
     const nowHour = t.getHours() + t.getMinutes() / 60;
-    const openAt = showsToday && nowHour - 1 > startHour ? Math.min(nowHour - 1, 20) : startHour;
+    // Late in the day, not so far down that the rest of the week's plans are out of sight.
+    const ahead = days
+      .map(toYMD)
+      .filter((ymd) => !showsToday || ymd > todayYmd)
+      .flatMap((ymd) => tasksForDay(ymd).filter((t) => !isDue(t) && !t.completed && t.time))
+      .map((t) => minutesOf(t.time) / 60 - 0.5);
+    const openAt = showsToday && nowHour - 1 > startHour ? Math.min(nowHour - 1, 20, ...ahead) : startHour;
     el.scrollTop = Math.max(0, (openAt - START_HOUR) * HOUR_PX - 16);
     // Only when the days change, not on every task edit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -392,8 +401,8 @@ export default function WeekView({ days, todayYmd, tasksForDay, colorFor, onOpen
           const ymd = toYMD(d);
           const isToday = ymd === todayYmd;
           return (
-            <button key={ymd} type="button" className={`wk-day-head${isToday ? " is-today" : ""}`} onClick={() => onOpenDay(ymd)}>
-              <span className="wk-dow">{d.toLocaleDateString(undefined, { weekday: "short" })}</span>
+            <button key={ymd} type="button" className={`wk-day-head${isToday ? " is-today" : ""}`} onClick={() => onOpenDay(ymd)} aria-label={d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}>
+              <span className="wk-dow">{d.toLocaleDateString(undefined, { weekday: compact ? "narrow" : "short" })}</span>
               <span className="wk-date">{d.getDate()}</span>
             </button>
           );
@@ -451,7 +460,7 @@ export default function WeekView({ days, todayYmd, tasksForDay, colorFor, onOpen
           <div className="wk-hours" aria-hidden="true">
             {hours.map((h) => (
               <span key={h} className="wk-hour" style={{ top: (h - START_HOUR) * HOUR_PX }}>
-                {h === START_HOUR ? "" : label(h)}
+                {h === START_HOUR ? "" : compact ? label(h).replace(" AM", "a").replace(" PM", "p") : label(h)}
               </span>
             ))}
           </div>
@@ -475,7 +484,7 @@ export default function WeekView({ days, todayYmd, tasksForDay, colorFor, onOpen
                   />
                 ))}
 
-                {placed.map(({ task, lane, of }, i) => {
+                {placed.map(({ task, lane, of }) => {
                   const start = Math.max(minutesOf(task.time), START_HOUR * 60);
                   const top = ((start - START_HOUR * 60) / 60) * HOUR_PX;
                   const color = colorFor(task);
@@ -524,11 +533,8 @@ export default function WeekView({ days, todayYmd, tasksForDay, colorFor, onOpen
                     >
                       <span className="wk-block-title">{labelFor ? labelFor(task) : <TaskTitle task={task} chip={false} />}</span>
                       <span className="wk-block-time">
-                        {time12(task.time)}
-                        {task.durationMin ? ` – ${time12(endTime)}` : ""}
-                        {multi ? ` · ${dayNo}/${dayCount}` : ""}
+                        {task.durationMin ? formatSpan(task.time, endTime) : time12(task.time)}
                       </span>
-                      {multi && <span className="wk-block-part" aria-hidden="true">{dayNo}/{dayCount}</span>}
                       {resizable && (
                         <span
                           className="wk-resize"

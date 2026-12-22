@@ -82,8 +82,7 @@ body :is(button).today-step-btn {
 }
 body :is(button).today-step-btn.is-primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 body :is(button).today-step-btn:disabled { opacity: 0.55; cursor: default; }
-body :is(button).today-step-btn:focus-visible,
-body :is(button).today-fresh-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+body :is(button).today-step-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .today-step-split { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .today-step-split p { margin: 0; color: var(--text-2); font-size: 13px; line-height: 1.45; }
@@ -92,24 +91,6 @@ body :is(button).today-fresh-link:focus-visible { outline: 2px solid var(--accen
 .today-step-split li span { min-width: 0; overflow-wrap: anywhere; }
 .today-step-split li time { flex: none; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
 
-/* Fresh start: always there, never loud. */
-.today-fresh { display: grid; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-.today-fresh-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
-.today-fresh p { margin: 0; color: var(--text-2); font-size: 13px; line-height: 1.45; }
-body :is(button).today-fresh-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  margin-left: auto;
-  padding: 0 4px;
-  border: 0;
-  background: transparent;
-  color: var(--text-2);
-  font: 600 13px/1 var(--font-body);
-  cursor: pointer;
-}
 @media (hover: hover) and (pointer: fine) {
   body :is(button).today-step-btn:hover:not(:disabled):not(.is-primary) { border-color: var(--accent); }
-  body :is(button).today-fresh-link:hover { color: var(--text); }
 }

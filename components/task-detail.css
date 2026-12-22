@@ -58,6 +58,94 @@
   font: 500 14px/1.4 var(--font-body);
 }
 
+/* The time is the way in to changing it. */
+.td-when.is-editable {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+  margin: 0 0 0 -8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.td-when-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .td-when.is-editable:hover {
+    background: var(--accent-soft);
+  }
+}
+
+.td-edit {
+  display: grid;
+  gap: 14px;
+}
+
+/* While editing, only the editor: chips, links and Ask wait behind it. */
+/* Full width: the floating close button sits beside the title, not the fields. */
+.td-body.is-editing { clear: both; margin-top: -40px; }
+.td-body.is-editing .td-head { padding-right: 48px; }
+.td-body.is-editing > :not(.td-head, .td-edit) { display: none; }
+.td-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-2);
+  font: 550 13px/1.3 var(--font-body);
+}
+
+.td-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  /* 16px keeps iPhones from zooming in on focus. */
+  font: 500 16px/1.3 var(--font-body);
+}
+
+.td-field input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.td-when-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+  gap: 12px;
+}
+
+.td-when-fields .is-day {
+  grid-column: 1 / -1;
+}
+
+.td-edit-error {
+  margin: 0;
+  color: var(--danger-text);
+  font: 550 14px/1.4 var(--font-body);
+}
+
+.td-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .td-ifthen {
   margin: 8px 0 0;
   color: var(--text);
@@ -101,12 +189,9 @@
 
 .td-type legend {
   padding: 0;
-  margin-bottom: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  margin-bottom: 6px;
   color: var(--text-2);
+  font: 550 13px/1.3 var(--font-body);
 }
 
 .td-type-options {
@@ -147,23 +232,10 @@
   outline-offset: 2px;
 }
 
-.td-type:disabled .td-type-option {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.td-type p {
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--text-2);
-}
-
 .td-section h3 {
   margin: 0 0 4px;
   color: var(--text-3);
-  font: 600 11.5px/1 var(--font-body);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 600 13px/1.3 var(--font-body);
 }
 
 .td-section p {

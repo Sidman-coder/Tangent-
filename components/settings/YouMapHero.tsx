@@ -1,6 +1,6 @@
 "use client";
 
-// "You, mapped" (Round 5B Phase 2): the map sits on an ivory stage at the top
+// "Your Map" (Round 5B Phase 2): the map sits on an ivory stage at the top
 // of What Tangent knows. Scrolling past it turns the sphere a little (motion's
 // useScroll on the stage); dragging turns it by hand; clicking an area or a
 // point drills in. The title steps aside while an area or fact is open.
@@ -64,7 +64,7 @@ export default function YouMapHero({
           glowIds={glowIds}
         />
         <div className={`you-hero-intro${level.kind === "root" ? "" : " is-away"}`}>
-          <h2 id="knows-title" className="you-hero-title">You, mapped</h2>
+          <h2 id="knows-title" className="you-hero-title">Your Map</h2>
           <p className="you-hero-summary">{summary}</p>
         </div>
         <p className={`you-hero-hint${level.kind === "root" ? "" : " is-away"}`} aria-hidden="true">

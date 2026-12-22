@@ -5,6 +5,6 @@ import { withUser } from "@/lib/request-context";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Round 5B: which confirmed plans used which facts, for the "You, mapped"
+/** Round 5B: which confirmed plans used which facts, for the "Your Map"
  *  satellites. Empty until the facts_used migration has run. */
 export const GET = withUser(async () => NextResponse.json({ usage: await listFactUsage() }));

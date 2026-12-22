@@ -146,12 +146,11 @@ export function aiFirstSuggestion(prefs: Prefs): AiSuggestion | null {
 export type CalendarView = "week" | "month" | "agenda";
 
 /** A view the student saved always wins. Otherwise "This week" opens the
- *  week view; everyone else keeps the current default (agenda on narrow
- *  screens, week on wide ones). */
+ *  week view, and so does everyone else: a phone opens on the week too (beta
+ *  feedback, Dec 2026). */
 export function initialCalendarView(prefs: Prefs, saved: CalendarView | null, narrow: boolean): CalendarView {
   if (saved) return saved;
-  if (prefs.dayView === "week") return "week";
-  return narrow ? "agenda" : "week";
+  return "week";
 }
 
 // ─── Paths ───────────────────────────────────────────────────────────────────

@@ -7,19 +7,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as m from "motion/react-m";
 import { useAppState, useUserTimezone } from "@/components/AppStateProvider";
-import ActionReceipt from "@/components/ActionReceipt";
 import AddFlow from "@/components/add/AddFlow";
-import FreshStart from "@/components/dashboard/FreshStart";
 import { CanvasCard, StartingIntentCard } from "@/components/dashboard/HomeCards";
 import QuestionsInbox from "@/components/dashboard/QuestionsInbox";
 import "@/components/dashboard/today-home.css";
 import { useQuestionSets } from "@/hooks/useQuestionSets";
 import { useGrillQueue } from "@/hooks/useGrillQueue";
+import { bigWeek, planLighten } from "@/lib/big-week";
 import { withoutClearedCanvas } from "@/lib/canvas-clear";
 import { formatTime12, toYMD } from "@/lib/dates";
 import { getGreeting } from "@/lib/greetings";
 import { todayQueue } from "@/lib/grill-queue";
+import { DEFAULT_CAPACITY } from "@/lib/load";
 import { riseIn, staggerChildren } from "@/lib/motion";
+import { clipTitle } from "@/lib/student/context-pack";
 import { prefsOf } from "@/lib/personalize";
 import { isOnboardingSchoolTask } from "@/lib/school-block";
 import { inView, TASK_VIEWS } from "@/lib/task-filters";
@@ -27,12 +28,18 @@ import { addDaysYMD, getUserToday, localNow, wallClockNow } from "@/lib/time";
 import { bumpPutOff, readReplanDay, readSetAside, writeReplanDay, writeSetAside } from "@/lib/today-local";
 import { glanceLine, groupTodayTasks, nothingOnDay } from "@/lib/today-sections";
 import { MAX_AUTO_MOVES, canMoveStep, dayTwoStep, freshStartSteps, missedSteps, nextStepAfter, type SmallerStep } from "@/lib/today-steps";
-import type { ActionRecord, Task } from "@/lib/types";
+import type { Task } from "@/lib/types";
+import { weekRecap, type RecapAction } from "@/lib/week-recap";
 import TodayFilter, { useTodayView } from "./TodayFilter";
 import StepFollowUp, { type FollowUp } from "./StepFollowUp";
 import TodayNudge from "./TodayNudge";
 import TodaySections from "./TodaySections";
 import { useSetupLeft } from "./useSetupLeft";
+import BigWeekCard from "./BigWeekCard";
+import SlippedCard from "./SlippedCard";
+import TodayRow from "./TodayRow";
+import WeekCard from "./WeekCard";
+import WelcomeCard, { useWelcome } from "./WelcomeCard";
 import "./today.css";
 
 type Override = Partial<Pick<Task, "completed" | "date" | "time" | "overdueDismissedAt">>;
@@ -86,7 +93,7 @@ export default function TodayHome() {
   const [overrides, setOverrides] = useState<Record<string, Override>>({});
   const [busyTaskId, setBusyTaskId] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
-  const [recentActions, setRecentActions] = useState<ActionRecord[]>([]);
+  const [recentActions, setRecentActions] = useState<RecapAction[]>([]);
   const [greeting, setGreeting] = useState("");
   const [questionsOpen, setQuestionsOpen] = useState(false);
   const receiptSeq = useRef(0);
@@ -109,9 +116,9 @@ export default function TodayHome() {
 
   const loadRecentActions = useCallback(async () => {
     try {
-      const res = await fetch("/api/actions", { cache: "no-store" });
-      const data = (await res.json()) as { ok?: boolean; actions?: ActionRecord[] };
-      if (data.ok && data.actions) setRecentActions(data.actions.slice(0, 3));
+      const res = await fetch("/api/actions?limit=50", { cache: "no-store" });
+      const data = (await res.json()) as { ok?: boolean; actions?: RecapAction[] };
+      if (data.ok && data.actions) setRecentActions(data.actions);
     } catch {}
   }, []);
   useEffect(() => {
@@ -224,7 +231,7 @@ export default function TodayHome() {
         await refresh();
         void loadRecentActions();
       } catch {
-        showReceipt("That couldn't be undone. Try again from Recent activity.");
+        showReceipt("That couldn't be undone. Try again from Recent changes.");
       }
     },
     [loadRecentActions, refresh, showReceipt]
@@ -345,6 +352,11 @@ export default function TodayHome() {
   const dayTwo = useMemo(() => dayTwoStep(doable, plans, today, (at) => getUserToday(tz, new Date(at))), [doable, plans, today, tz]);
 
   const clearedSteps = useMemo(() => freshStartSteps(doable, { date: today, minutes: now.getHours() * 60 + now.getMinutes() }), [doable, now, today]);
+  // A step a few minutes late hasn't slipped yet; the card waits an hour.
+  const slippedCount = useMemo(() => {
+    const anHourAgo = now.getHours() * 60 + now.getMinutes() - 60;
+    return freshStartSteps(doable, { date: today, minutes: anHourAgo }).length > 0 ? clearedSteps.length : 0;
+  }, [clearedSteps, doable, now, today]);
   const missedCount = useMemo(() => missedSteps(doable, today).length, [doable, today]);
   const replanDay = useRef<string | null>(null);
 
@@ -357,8 +369,33 @@ export default function TodayHome() {
       void loadRecentActions();
       const count = Number(moved) || 0;
       if (count > 0 && typeof actionId === "string") {
-        showReceipt(`Fresh start: ${count} step${count === 1 ? "" : "s"} moved ahead`, () => void undoAction(actionId));
+        showReceipt(`${count} step${count === 1 ? " has a new time" : "s have new times"}`, () => void undoAction(actionId));
+      } else {
+        showReceipt("There's no open room before they're due. Try splitting one or making it shorter.");
       }
+      return true;
+    } catch {
+      showReceipt("That didn't go through. Nothing moved. Try again.");
+      return false;
+    }
+  };
+
+  // Big week: the exams and due dates close together, and what can wait.
+  const crunch = useMemo(() => bigWeek(doable, today), [doable, today]);
+  const canWait = useMemo(() => {
+    if (!crunch) return [];
+    const plan = planLighten(doable, { now: { date: today, minutes: now.getHours() * 60 + now.getMinutes() }, cap: state?.user.capacity ?? DEFAULT_CAPACITY });
+    const ids = new Set(plan?.moves.filter((move) => move.fromDate <= crunch.until).map((move) => move.taskId));
+    return doable.filter((t) => ids.has(t.id));
+  }, [crunch, doable, now, state?.user.capacity, today]);
+  const lighten = async () => {
+    try {
+      const { moved, actionId } = await postJson("/api/today", { action: "lighten" });
+      await refresh();
+      void loadRecentActions();
+      const count = Number(moved) || 0;
+      if (count > 0 && typeof actionId === "string") showReceipt(`Moved ${count} step${count === 1 ? "" : "s"} out of your big week`, () => void undoAction(actionId));
+      else showReceipt("Nothing needed to move.");
       return true;
     } catch {
       showReceipt("That didn't go through. Nothing moved. Try again.");
@@ -395,6 +432,16 @@ export default function TodayHome() {
   const glance = useMemo(() => glanceLine(groups, instant, tz, { pastDue: false }), [groups, instant, tz]);
   const dateLabel = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
 
+  const recap = useMemo(
+    () => weekRecap(tasks, recentActions, today, { weekStart: state?.user.weekStart, dayOf: (iso) => getUserToday(tz, new Date(iso)) }),
+    [recentActions, state?.user.weekStart, tasks, today, tz]
+  );
+  // The view tabs earn their row only on a day long enough to need narrowing.
+  const showFilter = view !== "all" || (leftToday >= 6 && TASK_VIEWS.filter((v) => v.id !== "all" && onToday.some((t) => t.date === today && inView(t, v.id))).length > 1);
+  // Someone who has finished a few things isn't new, whatever this device remembers.
+  const [offerTour, skipWelcome] = useWelcome();
+  const welcome = offerTour && tasks.filter((t) => t.completed).length < 5;
+
   const rowActions = { onDone, onUndone, onNotToday, onSplit, onDismiss };
 
   if (loading && !state) {
@@ -424,7 +471,13 @@ export default function TodayHome() {
         <AddFlow variant="hero" placeholder="Type or say anything…" />
       </m.div>
 
-      {dayTwo && !questionsOpen && (
+      {welcome && !questionsOpen && (
+        <m.div variants={riseIn}>
+          <WelcomeCard onSkip={skipWelcome} />
+        </m.div>
+      )}
+
+      {dayTwo && !welcome && !questionsOpen && (
         <m.section variants={riseIn} className="today-nudge today-daytwo" aria-label="Your new plan">
           <p className="today-nudge-text">
             {dayTwo.madeOn === addDaysYMD(today, -1) ? "Yesterday" : `On ${shortDay(dayTwo.madeOn, today)}`} you planned “{dayTwo.planTitle}”. First up today:{" "}
@@ -456,9 +509,25 @@ export default function TodayHome() {
         />
       )}
 
+      {crunch && !welcome && (
+        <m.div variants={riseIn}>
+          <BigWeekCard week={crunch} today={today} movable={canWait} onLighten={lighten} />
+        </m.div>
+      )}
+      <SlippedCard
+        slipped={slippedCount}
+        only={slippedCount === 1 ? clipTitle(clearedSteps[0].title, 40) : null}
+        pastDue={groups.pastDue}
+        older={groups.olderPastDueCount}
+        onMove={freshStart}
+        row={(task) => (
+          <TodayRow key={task.id} task={task} plans={plans} now={instant} today={today} timezone={tz} busy={busyTaskId === task.id} hasQuestions={questionTaskIds.has(task.id)} askSplit={splitAsk === task.id} onSplitAsked={() => setSplitAsk(null)} {...rowActions} />
+        )}
+      />
+
       <m.div variants={riseIn} className="today-list">
-        <TodayFilter view={view} onChange={setView} controls="today-list" />
-        <div id="today-list" role="tabpanel" aria-labelledby={`today-view-tab-${view}`}>
+        {showFilter && <TodayFilter view={view} onChange={setView} controls="today-list" />}
+        <div id="today-list" {...(showFilter ? { role: "tabpanel", "aria-labelledby": `today-view-tab-${view}` } : {})}>
           <TodaySections
             groups={shownGroups}
             plans={plans}
@@ -467,20 +536,20 @@ export default function TodayHome() {
             timezone={tz}
             busyTaskId={busyTaskId}
             questionTaskIds={questionTaskIds}
+            brandNew={Boolean(state) && plans.length === 0 && !tasks.some((t) => !isOnboardingSchoolTask(t))}
             splitTaskId={splitAsk}
             onSplitAsked={() => setSplitAsk(null)}
-            freshStart={view === "all" && clearedSteps.length > 0 ? <FreshStart count={clearedSteps.length} backlog={missedCount > MAX_AUTO_MOVES} onConfirm={freshStart} /> : null}
             filtered={
               view !== "all" && !nothingOnDay(groups)
                 ? { label: TASK_VIEWS.find((v) => v.id === view)?.label ?? "this view", onShowAll: () => setView("all") }
                 : null
             }
-            // Overnight 2, N16: the question strip sits under the first day
-            // section, and asks nothing before the first confirmed project.
-            afterFirst={
-              questionsOpen ? null : (
-                <TodayNudge today={today} questionCount={hasProject ? questionCount : 0} setupLeft={setupLeft} onAnswer={() => setQuestionsOpen(true)} />
-              )
+            afterDay={
+              <>
+                {recap && <WeekCard recap={recap} />}
+                {/* Asks nothing before the first confirmed project (overnight 2, N16). */}
+                {!questionsOpen && !welcome && <TodayNudge today={today} questionCount={hasProject ? questionCount : 0} setupLeft={setupLeft} onAnswer={() => setQuestionsOpen(true)} />}
+              </>
             }
             {...rowActions}
           />
@@ -497,28 +566,6 @@ export default function TodayHome() {
           <CanvasCard email={user.email} />
         </m.div>
       )}
-
-      {recentActions.length > 0 && (
-        <m.details variants={riseIn} className="today-recent">
-          <summary>Recent activity <span>{recentActions.length}</span></summary>
-          <div className="today-recent-list">
-            {recentActions.map((action) => (
-              <ActionReceipt
-                key={action.id}
-                actionId={action.id}
-                label={action.summary}
-                undoable={action.undoable}
-                initiallyUndone={action.undone}
-                onUndone={() => {
-                  void refresh();
-                  void loadRecentActions();
-                }}
-              />
-            ))}
-          </div>
-        </m.details>
-      )}
-
 
       {followUp && <StepFollowUp key={`${followUp.kind}-${followUp.task.id}`} followUp={followUp} onWhyNot={onWhyNot} onClose={() => setFollowUp(null)} />}
 

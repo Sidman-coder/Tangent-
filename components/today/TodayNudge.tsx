@@ -1,7 +1,7 @@
 "use client";
 
-// One quiet line from Tangent under the composer: questions it skipped asking,
-// and how much setup is left. × hides it until tomorrow. Answer opens the
+// One quiet line from Tangent after the day: questions it skipped asking, or
+// (with none) that it still knows too little to plan well. × hides it until tomorrow. Answer opens the
 // questions in place; setup goes to Settings.
 
 import { useEffect, useState } from "react";
@@ -38,8 +38,8 @@ export default function TodayNudge({ today, questionCount, setupLeft, onAnswer }
   // Overnight 2 (AI-JUDGMENT-1 #3): a growing count ("18 questions") reads as a
   // pile of homework. Past three it just says "a few".
   if (questionCount > 0) parts.push(questionCount === 1 ? "1 question to sharpen your plans" : questionCount <= 3 ? `${questionCount} questions to sharpen your plans` : "a few questions to sharpen your plans");
-  if (setupLeft > 0) parts.push(`setup: ${setupLeft} step${setupLeft === 1 ? "" : "s"} left`);
-  const text = parts.join(" · ");
+  if (parts.length === 0) parts.push("Plans fit better once Tangent knows how you work");
+  const text = parts[0];
 
   return (
     <div className="today-nudge" role="region" aria-label="From Tangent">
@@ -51,9 +51,9 @@ export default function TodayNudge({ today, questionCount, setupLeft, onAnswer }
             Answer
           </button>
         )}
-        {setupLeft > 0 && (
+        {questionCount === 0 && setupLeft > 0 && (
           <Link className="today-nudge-go" href="/settings/context#onboarding">
-            Finish setup
+            Tell it
           </Link>
         )}
         {/* A visible name, not only an icon (overnight 2, N14). */}

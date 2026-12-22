@@ -22,6 +22,7 @@ import {
   suggestRelief,
 } from "@/lib/load";
 import { beforeDeadline, localNow } from "@/lib/time";
+import { dayForTime } from "@/lib/clock";
 import type { AvoidWindow } from "@/lib/avoid-times";
 import { fallbackOpenTime } from "@/lib/schedule-slots";
 import type { Task } from "@/lib/types";
@@ -86,6 +87,11 @@ export async function placeNewTask(input: {
   const date = input.date && YMD.test(input.date) ? input.date : null;
   const time = input.time && HHMM.test(input.time) ? input.time.padStart(5, "0") : null;
   if (date && time) return { date, time };
+
+  // Beta feedback, Dec 2026: "robotics 4:30 to 6:30" names a time and no day.
+  // The time used to be dropped here and a free slot picked instead. A time the
+  // student gave is kept; only the day is worked out.
+  if (time) return { date: dayForTime(await studentNow(), time), time };
 
   const [tasks, { cap }, now, rules] = await Promise.all([getAllTasks(), studentCapacity(), studentNow(), studentRules()]);
   const minutes = minutesFromNotes(input.notes) ?? undefined;

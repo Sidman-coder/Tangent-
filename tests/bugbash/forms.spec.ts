@@ -49,22 +49,19 @@ test.describe("forms: add task", () => {
     await dialog.locator("#add-task-title").fill("   ");
     await expect(add).toBeDisabled();
 
-    const cases: { title: string; date: string; time?: string; dur?: string }[] = [
+    const cases: { title: string; date: string; time?: string; end?: string }[] = [
       { title: "x", date: "2026-12-02" },
       { title: `🎉 مرحبا שלום ${tag}`, date: "2026-12-31", time: "23:58" },
       { title: `<script>alert(1)</script> ${tag}`, date: "2027-01-01", time: "00:00" },
       { title: `'); DROP TABLE tasks;-- ${tag}`, date: "2028-02-29", time: "03:00" },
-      { title: `Across midnight ${tag}`, date: "2026-12-06", time: "23:30", dur: "90" },
+      { title: `Across midnight ${tag}`, date: "2026-12-06", time: "23:30", end: "01:00" },
     ];
     const before = await tasks(page);
     for (const c of cases) {
       dialog = await openAdd(page, c.date);
       await dialog.locator("#add-task-title").fill(c.title);
       if (c.time) await dialog.locator("#add-task-time").fill(c.time);
-      if (c.dur) {
-        const opts = await dialog.locator("#add-task-duration option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
-        await dialog.locator("#add-task-duration").selectOption(opts.includes(c.dur) ? c.dur : opts[opts.length - 1]);
-      }
+      if (c.end) await dialog.locator("#add-task-end-time").fill(c.end);
       // Double submit: two fast clicks make one task.
       await add.dblclick();
       await expect(dialog).toBeHidden({ timeout: 10_000 });

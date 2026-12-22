@@ -533,10 +533,9 @@
   grid-template-columns: minmax(0, 1fr) 320px;
   grid-template-areas:
     "main pace"
-    "main extras"
     "main settings"
     "main .";
-  grid-template-rows: auto auto auto 1fr;
+  grid-template-rows: auto auto 1fr;
   gap: 16px 40px;
 }
 .project-layout--steps .project-main {
@@ -547,17 +546,21 @@
 .project-pace-card {
   grid-area: pace;
 }
-.project-extras {
-  grid-area: extras;
-  min-width: 0;
-}
+/* Workload, color and delete: there when wanted, out of the way of the steps. */
 .project-settings {
-  display: grid;
-  gap: 16px;
   grid-area: settings;
   min-width: 0;
-  padding-top: 4px;
 }
+.project-settings > summary {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  color: var(--text-2);
+  font: 550 14px/1.3 var(--font-body);
+  cursor: pointer;
+}
+.project-settings[open] { display: grid; gap: 16px; }
 .project-settings .project-delete {
   justify-self: start;
 }
@@ -569,7 +572,7 @@
 @media (max-width: 980px) {
   .project-layout--steps {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "pace" "main" "extras" "settings";
+    grid-template-areas: "pace" "main" "settings";
     grid-template-rows: none;
     gap: 24px;
   }
@@ -615,9 +618,12 @@
 
 /* The page's sections (Projects, Tangents) read like School above them. */
 .projects-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.projects-section > h2 { margin: 0; color: var(--text); font: 600 15px/1.3 var(--font-body); }
+.projects-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.projects-section-note { margin: -8px 0 2px; color: var(--text-2); font: 450 14px/1.45 var(--font-body); }
+.projects-section > h2,
+.projects-section-head > h2 { margin: 0; color: var(--text); font: 600 15px/1.3 var(--font-body); }
 
-/* New tangent, beside New project: the route mark in Tangents' teal. */
+/* New Tangent, beside its own heading: the route mark in Tangents' teal. */
 .projects-new-tangent svg { color: var(--series-teal, var(--accent)); }
 
 /* Round 4 §3.4: the round review card. */
@@ -698,3 +704,8 @@
 .school-empty p { margin: 0; }
 .school-sync-note { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
 .school-sync-note p { margin: 0; color: var(--text-2); font: 450 14px/1.45 var(--font-body); }
+
+/* A step's Ask is in its own sheet; on touch, a pill on every row is noise. */
+@media (hover: none) {
+  .project-page .ui-task-help { display: none; }
+}
